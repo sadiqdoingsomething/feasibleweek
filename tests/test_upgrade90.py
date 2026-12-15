@@ -19,7 +19,8 @@ def test_parser_weekday_upcoming_and_midnight():
 def test_semantic_citation_rejected():
  t=ParsedNoticeTask(title=CitedField(value='Lab',source_line_index=0,source_line_text='Task: Lab'),deadline=CitedField(),effort_hours=CitedField(value=9,source_line_index=0,source_line_text='Task: Lab'),earliest_start=CitedField(),optional=CitedField())
  ok,err=validate_parsed_tasks(['Task: Lab'],[t]); assert not ok
-def test_demo_cached_identity(): assert get_demo_bundle() is get_demo_bundle()
+def test_demo_cached_deepcopy():
+ a=get_demo_bundle(); a['synthetic_label']='mutated'; assert get_demo_bundle()['synthetic_label']!='mutated'
 def test_body_limit(): assert TestClient(app).post('/solve',content=b'x'*300000,headers={'content-type':'application/json'}).status_code==413
 def test_greedy_min_block():
  r=req(max_focus_hours_per_day=8,tasks=[TaskInput(id='a',title='A',effort_hours=2,deadline=B+timedelta(hours=5),min_block_slots=4)],fixed_blocks=[FixedBlockInput(id='f',title='F',start=B+timedelta(hours=1),end=B+timedelta(hours=2)),FixedBlockInput(id='g',title='G',start=B+timedelta(hours=3),end=B+timedelta(hours=4))])

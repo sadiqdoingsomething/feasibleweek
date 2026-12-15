@@ -242,6 +242,7 @@ def test_parser_english_banglish_and_bangla_exact_citations() -> None:
 def test_parser_ai_hallucination_rejected_and_no_secret_logged(monkeypatch, caplog) -> None:
     secret = "SUPER_SECRET_KEY_DO_NOT_LOG"
     monkeypatch.setenv("GEMINI_API_KEY", secret)
+    monkeypatch.setenv("ALLOW_AI_NOTICE_EXTRACTION", "true")
     import app.notice_parser as np_mod
 
     # 1. AI returns uncited deadline -> rejected with 422

@@ -221,7 +221,8 @@ def test_sleep_protection_is_never_violated_or_cut() -> None:
 
 def test_earliest_start_respected_and_enforced() -> None:
     # Mon 08:00 -> Tue 12:00, cap 6h/day, sleep 23:00-07:00.
-    # Task cannot start until Tue 08:00, needs 5h before Tue 12:00 (only 4h available).
+    # Task cannot start until Tue 08:00, needs 5h before Tue 12:00 (4h window;
+    # break rule leaves 3.5h usable focus).
     # Even though Mon has 15 open hours, earliest_start makes it INFEASIBLE.
     req = SolveRequest(
         start_datetime=BASE,
@@ -242,8 +243,8 @@ def test_earliest_start_respected_and_enforced() -> None:
     res_infeasible = solve_workload(req)
     assert res_infeasible.status == SolverStatus.INFEASIBLE
     assert res_infeasible.certificate is not None
-    assert res_infeasible.certificate.available_hours == 4.0
-    assert res_infeasible.certificate.shortfall_hours == 1.0
+    assert res_infeasible.certificate.available_hours == 3.5
+    assert res_infeasible.certificate.shortfall_hours == 1.5
 
     # With 3.5h effort, it is FEASIBLE and every scheduled slot is >= earliest_start
     req_ok = req.model_copy(
@@ -379,7 +380,8 @@ def test_invalid_inputs_return_invalid_status() -> None:
     )
     assert solve_workload(r3).status == SolverStatus.INVALID
 
-    # 4. Mixed timezone naive/aware
+    # 4. Mixed timezone naive/aware is normalized, not rejected:
+    # aware deadline keeps its wall time in the naive scenario frame.
     r4 = SolveRequest(
         start_datetime=BASE,
         tasks=[
@@ -391,7 +393,7 @@ def test_invalid_inputs_return_invalid_status() -> None:
             )
         ],
     )
-    assert solve_workload(r4).status == SolverStatus.INVALID
+    assert solve_workload(r4).status == SolverStatus.FEASIBLE
 
 
 def test_greedy_edf_fails_where_cpsat_succeeds() -> None:
