@@ -61,6 +61,10 @@ class SolveRequest(BaseModel):
     sleep_hours_per_night: float = 8.0  # >=6 enforced as INVALID in solver
     sleep_start_hour: int = Field(default=23, ge=0, le=23)
     max_focus_hours_per_day: float = Field(default=8.0, gt=0, le=16.0)
+    # Break rule: no focus run longer than this without a >=30-min break
+    # (sleep/fixed/free slot). Non-splittable tasks are exempt as single
+    # commitments (e.g. a lab), but still count toward runs around them.
+    max_contiguous_focus_hours: float = Field(default=3.0, gt=0, le=8.0)
     start_datetime: datetime
     horizon_days: int = Field(default=7, ge=1, le=14)
     solver_time_limit_s: float = Field(default=2.0, gt=0, le=5.0)
@@ -141,6 +145,8 @@ class RepairIntervention(BaseModel):
     ]
     fixes_infeasibility: bool
     remaining_shortfall_hours: float | None
+    remaining_shortfall_is_estimate: bool = False
+    remaining_shortfall_label: str = "exact"
     before_summary: str
     after_summary: str
     original_preserved: bool = True
@@ -197,6 +203,7 @@ class SolveResponse(BaseModel):
     verdict_headline: str
     verdict_detail: str
     validation_errors: list[str] = Field(default_factory=list)
+    warnings: list[str] = Field(default_factory=list)
     scheduled_blocks: list[ScheduledBlock] = Field(default_factory=list)
     sleep_windows: list[ScheduledBlock] = Field(default_factory=list)
     certificate: Certificate | None = None
@@ -245,6 +252,7 @@ class ParseNoticeResponse(BaseModel):
     mode: Literal["ai_gemini", "deterministic_offline"]
     valid: bool
     errors: list[str] = Field(default_factory=list)
+    warnings: list[str] = Field(default_factory=list)
     source_lines: list[str] = Field(default_factory=list)
     tasks: list[ParsedNoticeTask] = Field(default_factory=list)
     requires_user_confirmation: bool = True

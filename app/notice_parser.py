@@ -8,6 +8,7 @@ Uncited deadlines or effort estimates are strictly rejected. Missing fields stay
 from __future__ import annotations
 
 import json
+import math
 import os
 import re, unicodedata
 from datetime import date, datetime, time, timedelta
@@ -22,6 +23,10 @@ from app.models import (
 
 MAX_NOTICE_CHARS = 8000
 MAX_NOTICE_LINES = 150
+
+def ai_extraction_allowed() -> bool:
+    """AI extraction is opt-in server-side; a configured key alone is not consent."""
+    return os.getenv("ALLOW_AI_NOTICE_EXTRACTION", "false").strip().lower() in {"1","true","yes","on"}
 
 _BANGLA_DIGITS = str.maketrans("০১২৩৪৫৬৭৮৯", "0123456789")
 
@@ -111,30 +116,43 @@ def _extract_time_from_line(norm_line: str) -> time | None:
 def _extract_date_from_line(norm_line: str, ref_dt: datetime) -> date | None:
     lower = norm_line.lower()
 
-    # ISO YYYY-MM-DD
-    m_iso = re.search(r"\b(20\d{2})-(\d{1,2})-(\d{1,2})\b", lower)
+    # ISO YYYY-MM-DD (supported year range only)
+    m_iso = re.search(r"\b(\d{4})-(\d{1,2})-(\d{1,2})\b", lower)
     if m_iso:
+        year = int(m_iso.group(1))
+        if not (2020 <= year <= 2100):
+            return None
         try:
-            return date(int(m_iso.group(1)), int(m_iso.group(2)), int(m_iso.group(3)))
+            return date(year, int(m_iso.group(2)), int(m_iso.group(3)))
         except ValueError:
             return None
 
     # DD/MM/YYYY or DD-MM-YYYY
-    m_dmy = re.search(r"\b(\d{1,2})[/-](\d{1,2})[/-](20\d{2})\b", lower)
+    m_dmy = re.search(r"\b(\d{1,2})[/-](\d{1,2})[/-](\d{4})\b", lower)
     if m_dmy:
+        year = int(m_dmy.group(3))
+        if not (2020 <= year <= 2100):
+            return None
         try:
-            return date(int(m_dmy.group(3)), int(m_dmy.group(2)), int(m_dmy.group(1)))
+            return date(year, int(m_dmy.group(2)), int(m_dmy.group(1)))
         except ValueError:
             return None
 
-    # Relative days in English, Banglish, Bangla
-    if any(tok in lower for tok in ("day after tomorrow", "porshu", "পরশু")):
+    # Relative days in English, Banglish, Bangla. Word boundaries matter:
+    # "sakal"/"bikal" (morning/afternoon) and সকাল/বিকাল contain "kal"/কাল
+    # but are times of day, NOT tomorrow; আগামীকাল is tomorrow explicitly.
+    bn = r"\u0980-\u09FF"
+    if re.search(r"(?<![a-z])(?:day after tomorrow|porshu)(?![a-z])", lower) or re.search(
+        rf"(?<![{bn}])পরশু(?![{bn}])", lower
+    ):
         return (ref_dt + timedelta(days=2)).date()
-    if any(tok in lower for tok in ("tomorrow", "agomikal", "agamikal", "আগামীকাল")) or re.search(
-        r"(?:\bkal\b|কাল)", lower
+    if re.search(r"(?<![a-z])(?:tomorrow|agomikal|agamikal|kal)(?![a-z])", lower) or re.search(
+        rf"(?<![{bn}])(?:আগামীকাল|কাল)(?![{bn}])", lower
     ):
         return (ref_dt + timedelta(days=1)).date()
-    if any(tok in lower for tok in ("today", "ajke", "aaj", "আজকে", "আজ")):
+    if re.search(r"(?<![a-z])(?:today|ajke|aaj)(?![a-z])", lower) or re.search(
+        rf"(?<![{bn}])(?:আজকে|আজ)(?![{bn}])", lower
+    ):
         return ref_dt.date()
 
     # Named weekdays
@@ -154,12 +172,51 @@ def _extract_datetime_from_line(norm_line: str, ref_dt: datetime) -> datetime | 
     return datetime.combine(d, t, tzinfo=ref_dt.tzinfo)
 
 
+def _segment_datetime(norm_line: str, ref_dt: datetime, keywords: tuple[str, ...]) -> datetime | None:
+    """Datetime in the clause after a role keyword (single-line start+deadline)."""
+    lower = norm_line.lower()
+    role_words = ("deadline", "due", "submit", "starts", "start", "release", "effort", "শেষ", "জমা", "শুরু")
+    for kw in keywords:
+        pos = lower.find(kw)
+        if pos < 0:
+            continue
+        seg = norm_line[pos + len(kw):]
+        seg_lower = seg.lower()
+        cut = len(seg)
+        for rw in role_words:
+            if rw == kw:
+                continue
+            j = seg_lower.find(rw)
+            if 0 <= j < cut:
+                cut = j
+        for sep in (",", ";"):
+            j = seg.find(sep)
+            if 0 <= j < cut:
+                cut = j
+        dt = _extract_datetime_from_line(seg[:cut], ref_dt)
+        if dt is not None:
+            return dt
+    return None
+
+
+def _ceil_half_hour(val: float) -> float | None:
+    """Effort is modeled in 30-min slots: always round UP, never down,
+    so 1.1h / 65 minutes cannot be modeled as less work than stated."""
+    if not math.isfinite(val) or val <= 0:
+        return None
+    out = max(0.5, math.ceil(val * 2.0 - 1e-9) / 2.0)
+    return out if out <= 168.0 else None
+
+
 def _extract_effort_from_line(norm_line: str) -> float | None:
     lower = norm_line.lower()
     if any(k in lower for k in ("extension","extend","window","deadline","due ","submit","joma","জমা")) and not any(k in lower for k in ("effort","lagbe","লাগবে","সময় লাগবে","estimated","takes")):
         return None
-    m=re.search(r"(\d+)\s*(?:h|hours?|ghonta|ঘণ্টা)\s*(\d{1,2})\s*(?:m|min|minutes?)\b",lower)
-    if m: return int(m.group(1))+int(m.group(2))/60
+    m=re.search(r"(\d+(?:\.\d+)?)\s*(?:h|hours?|ghonta|ghanta|ঘণ্টা|ঘন্টা)\s*(\d{1,2})\s*(?:m|min|minutes?|minit|মিনিট)\b",lower)
+    if m: return _ceil_half_hour(float(m.group(1))+int(m.group(2))/60)
+    mm=re.search(r"(\d{1,3})\s*(?:minutes?|mins?|minit|মিনিট)\b",lower)
+    if mm and not re.search(r"(?:ঘণ্টা|ঘন্টা|hours?|ghonta)",lower):
+        return _ceil_half_hour(int(mm.group(1))/60)
     patterns = [
         r"(?<!:)(\d+(?:\.\d+)?)\s*(?:hours?|hrs?|h)\b",
         r"(\d+(?:\.\d+)?)\s*(?:ghonta|ghanta)\b",
@@ -170,7 +227,7 @@ def _extract_effort_from_line(norm_line: str) -> float | None:
         if m:
             val = float(m.group(1))
             if 0.0 < val <= 168.0:
-                return round(val * 2.0) / 2.0 if val >= 0.5 else 0.5
+                return _ceil_half_hour(val)
     return None
 
 
@@ -253,7 +310,7 @@ def _parse_offline_deterministic(
                     "earliest_start",
                     "earliest start",
                     "available from",
-                    "starts from",
+                    "starts from","starts","start:",
                     "release",
                     "shuru",
                     "theke",
@@ -261,7 +318,7 @@ def _parse_offline_deterministic(
                 )
             )
             if earliest_field.value is None and is_start_line:
-                dt = _extract_datetime_from_line(norm, ref_dt)
+                dt = _segment_datetime(norm, ref_dt, ("earliest start","available from","starts from","starts","start:","start","release","shuru","শুরু")) or _extract_datetime_from_line(norm, ref_dt)
                 if dt is not None:
                     earliest_field = CitedField(
                         value=dt.isoformat(),
@@ -283,8 +340,8 @@ def _parse_offline_deterministic(
                     "মধ্যে",
                 )
             ) or (not is_start_line and _extract_date_from_line(norm, ref_dt) is not None)
-            if deadline_field.value is None and is_deadline_line and not is_start_line:
-                dt = _extract_datetime_from_line(norm, ref_dt)
+            if deadline_field.value is None and is_deadline_line:
+                dt = (_segment_datetime(norm, ref_dt, ("deadline","due","submit","joma","শেষ","জমা")) if is_start_line else None) or (None if is_start_line else _extract_datetime_from_line(norm, ref_dt))
                 if dt is not None:
                     deadline_field = CitedField(
                         value=dt.isoformat(),
@@ -366,7 +423,7 @@ def _compute_missing_fields(
 
 
 def validate_parsed_tasks(
-    source_lines: list[str], tasks: list[ParsedNoticeTask]
+    source_lines: list[str], tasks: list[ParsedNoticeTask], ref_dt: datetime | None = None
 ) -> tuple[bool, list[str]]:
     """Strictly verify that every non-null field cites an exact line in source_lines.
 
@@ -416,14 +473,64 @@ def validate_parsed_tasks(
                     f"Rejected '{fname}' on task {t_idx}: source_line_text does not match line {cf.source_line_index}."
                 )
 
-        # Semantic check: cited line must actually contain effort/deadline evidence
+        # Semantic check: the cited line must support the exact VALUE,
+        # not merely exist. This is what stops a Gemini hallucination
+        # (wrong title / 2030 deadline / optional=true on a Mandatory
+        # line) from passing on a real citation.
+        ref = ref_dt or datetime.now()
+        if task.title.value is not None and task.title.source_line_text:
+            title_norm = re.sub(r"\s+", " ", str(task.title.value).strip().lower())
+            line_norm = re.sub(r"\s+", " ", task.title.source_line_text.strip().lower())
+            if not title_norm or title_norm not in line_norm:
+                errors.append(f"Task {t_idx} title not supported by cited line.")
         if task.effort_hours.value is not None and task.effort_hours.source_line_text:
             ev=_extract_effort_from_line(_norm_digits(task.effort_hours.source_line_text))
-            if ev is None or abs(ev-float(task.effort_hours.value))>0.01:
+            try:
+                ev_ok = ev is not None and abs(ev-float(task.effort_hours.value))<=0.01
+            except (TypeError, ValueError):
+                ev_ok = False
+            if not ev_ok:
                 errors.append(f"Task {t_idx} effort_hours not supported by cited line.")
-        if task.deadline.value is not None and task.deadline.source_line_text:
-            if _extract_date_from_line(_norm_digits(task.deadline.source_line_text), datetime.now()) is None and not re.search(r"20\d{2}",task.deadline.source_line_text):
-                errors.append(f"Task {t_idx} deadline not supported by cited line.")
+        for dt_name, role_kws in (
+            ("deadline", ("deadline","due","submit","joma","শেষ","জমা")),
+            ("earliest_start", ("earliest start","available from","starts from","starts","start:","start","release","shuru","শুরু")),
+        ):
+            cf = fields[dt_name]
+            if cf.value is None or not cf.source_line_text:
+                continue
+            try:
+                claimed = datetime.fromisoformat(str(cf.value))
+            except ValueError:
+                continue  # reported by ISO check below
+            if not (2020 <= claimed.year <= 2100):
+                errors.append(f"Task {t_idx} '{dt_name}' year must be between 2020 and 2100.")
+                continue
+            norm_line = _norm_digits(cf.source_line_text)
+            candidates = []
+            seg = _segment_datetime(norm_line, ref, role_kws)
+            if seg is not None:
+                candidates.append(seg)
+            whole = _extract_datetime_from_line(norm_line, ref)
+            if whole is not None:
+                candidates.append(whole)
+            # Compare wall-clock fields: a cited "Friday 5pm" supports
+            # 17:00 on that Friday in any offset frame, nothing else.
+            def _wall(d: datetime) -> tuple:
+                return (d.year, d.month, d.day, d.hour, d.minute)
+            if _wall(claimed) not in {_wall(c) for c in candidates}:
+                errors.append(f"Task {t_idx} {dt_name} not supported by cited line.")
+        if task.optional.value is not None and task.optional.source_line_text:
+            line_low = task.optional.source_line_text.lower()
+            neg_optional = any(k in line_low for k in ("not optional","non-optional","non optional"))
+            has_optional = any(k in line_low for k in ("optional","bonus","extra credit","অপশনাল","ঐচ্ছিক"))
+            has_mandatory = any(k in line_low for k in ("mandatory","required","compulsory","বাধ্যতামূলক"))
+            supported = None
+            if neg_optional or has_mandatory:
+                supported = False
+            elif has_optional:
+                supported = True
+            if not isinstance(task.optional.value, bool) or supported is None or task.optional.value is not supported:
+                errors.append(f"Task {t_idx} optional not supported by cited line.")
         # Validate effort numeric bounds when present
         if task.effort_hours.value is not None:
             try:
@@ -469,8 +576,9 @@ def _call_gemini_parser(
         f"Reference datetime for relative dates: {ref_dt.isoformat()}.\n"
         "STRICT RULES:\n"
         "1. NEVER invent or guess missing deadlines or effort hours. If not explicitly stated in the notice, set value=null, source_line_index=null, source_line_text=null.\n"
-        "2. Every non-null field MUST cite the exact 0-based line index and exact verbatim line text from the numbered notice below.\n"
-        "3. Return ONLY JSON matching: {\"tasks\": [{\"title\": {\"value\": str|null, \"source_line_index\": int|null, \"source_line_text\": str|null}, "
+        "2. A date with no stated time means 23:59 that day. Effort hours must be rounded UP to the next 0.5h (1.1h -> 1.5), never down. Title must be copied verbatim from its cited line.\n"
+        "3. Every non-null field MUST cite the exact 0-based line index and exact verbatim line text from the numbered notice below.\n"
+        "4. Return ONLY JSON matching: {\"tasks\": [{\"title\": {\"value\": str|null, \"source_line_index\": int|null, \"source_line_text\": str|null}, "
         "\"deadline\": {\"value\": ISO8601_str|null, \"source_line_index\": int|null, \"source_line_text\": str|null}, "
         "\"effort_hours\": {\"value\": float|null, \"source_line_index\": int|null, \"source_line_text\": str|null}, "
         "\"earliest_start\": {\"value\": ISO8601_str|null, \"source_line_index\": int|null, \"source_line_text\": str|null}, "
@@ -539,18 +647,33 @@ def parse_assignment_notice(req: ParseNoticeRequest) -> ParseNoticeResponse:
         )
 
     ref_dt = req.reference_datetime or datetime.now().replace(microsecond=0)
+    if not (2020 <= ref_dt.year <= 2100) or (
+        ref_dt.utcoffset() is not None and abs(ref_dt.utcoffset().total_seconds()) > 14 * 3600
+    ):
+        return ParseNoticeResponse(
+            mode="deterministic_offline", valid=False,
+            errors=["reference_datetime is out of range; send your current local date/time."],
+            source_lines=source_lines, requires_user_confirmation=True,
+        )
     api_key_present = bool(os.getenv("GEMINI_API_KEY", "").strip())
+    ai_allowed = ai_extraction_allowed()
+    warnings=[]
+    if req.use_ai and not ai_allowed:
+        warnings.append("AI extraction is disabled on this server (ALLOW_AI_NOTICE_EXTRACTION is off); deterministic parsing was used.")
+    elif req.use_ai and not api_key_present:
+        warnings.append("AI extraction is allowed but no Gemini key is configured; deterministic parsing was used.")
 
-    if req.use_ai and api_key_present:
+    if req.use_ai and ai_allowed and api_key_present:
         try:
             tasks = _call_gemini_parser(source_lines, ref_dt)
-            ok, errors = validate_parsed_tasks(source_lines, tasks)
+            ok, errors = validate_parsed_tasks(source_lines, tasks, ref_dt)
             return ParseNoticeResponse(
                 mode="ai_gemini",
                 valid=ok,
                 errors=errors,
                 source_lines=source_lines,
                 tasks=tasks if ok else [],
+                warnings=warnings,
                 requires_user_confirmation=True,
             )
         except Exception as exc:
@@ -567,12 +690,13 @@ def parse_assignment_notice(req: ParseNoticeRequest) -> ParseNoticeResponse:
             )
 
     tasks = _parse_offline_deterministic(source_lines, ref_dt)
-    ok, errors = validate_parsed_tasks(source_lines, tasks)
+    ok, errors = validate_parsed_tasks(source_lines, tasks, ref_dt)
     return ParseNoticeResponse(
         mode="deterministic_offline",
         valid=ok,
         errors=errors,
         source_lines=source_lines,
         tasks=tasks,
+        warnings=warnings,
         requires_user_confirmation=True,
     )

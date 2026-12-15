@@ -1,8 +1,10 @@
 """Deterministic Google OR-Tools CP-SAT workload feasibility and repair engine.
 
-All scheduling decisions, infeasibility certificates, minimal conflict extraction,
-ranked repairs, uncertainty bands, and greedy counterexamples are computed
-deterministically here. Sleep is always a non-negotiable hard constraint.
+Checks feasibility of the supplied workload under an explicit 30-minute
+slot model. Certificates, deletion-minimal conflict subsets (when every
+deletion check resolves), ranked tested single-step repairs, uncertainty
+bands, and greedy counterexamples are computed deterministically here.
+Sleep is always a non-negotiable hard constraint.
 """
 
 from __future__ import annotations
@@ -57,14 +59,32 @@ class _Budget:
 
 
 def _align_dt(dt: datetime, ref: datetime) -> datetime:
-    """Ensure datetime matches reference timezone awareness."""
-    if (dt.tzinfo is None) != (ref.tzinfo is None):
-        raise ValueError(
-            "Mixed timezone-aware and timezone-naive datetimes are not allowed."
-        )
-    if dt.tzinfo is not None and ref.tzinfo is not None:
+    """Normalize dt into the scenario's timezone frame (never rejects).
+
+    Aware scenario start: naive values are read as wall time in that zone,
+    aware values are converted to it (instant preserved). Naive scenario
+    start: aware values keep their wall time (a parsed "14:00+06:00"
+    deadline means 14:00 in the student's week, not 08:00 UTC).
+    """
+    if ref.tzinfo is not None:
+        if dt.tzinfo is None:
+            return dt.replace(tzinfo=ref.tzinfo)
         return dt.astimezone(ref.tzinfo)
-    return dt
+    return dt.replace(tzinfo=None)
+
+
+def normalize_request_timezones(req: SolveRequest) -> SolveRequest:
+    """Return a copy with every datetime in the start_datetime frame."""
+    out = copy.deepcopy(req)
+    ref = out.start_datetime
+    for blk in out.fixed_blocks:
+        blk.start = _align_dt(blk.start, ref)
+        blk.end = _align_dt(blk.end, ref)
+    for task in out.tasks:
+        task.deadline = _align_dt(task.deadline, ref)
+        if task.earliest_start is not None:
+            task.earliest_start = _align_dt(task.earliest_start, ref)
+    return out
 
 
 def _task_required_slots(effort_hours: float) -> int:
@@ -73,6 +93,31 @@ def _task_required_slots(effort_hours: float) -> int:
 
 def _daily_cap_slots(max_focus_hours_per_day: float) -> int:
     return int(math.floor(max_focus_hours_per_day * 2.0 + 1e-9))
+
+
+def _is_aligned(dt: datetime) -> bool:
+    return dt.minute in (0, 30) and dt.second == 0 and dt.microsecond == 0
+
+
+def solve_warnings(req: SolveRequest) -> list[str]:
+    """Non-fatal honesty warnings (never silently hide a modelling clash)."""
+    warnings: list[str] = []
+    # Sleep windows touching horizon, same construction as _GridContext.
+    base = req.start_datetime.replace(hour=0, minute=0, second=0, microsecond=0)
+    windows = []
+    for off in range(-1, req.horizon_days + 1):
+        st = base + timedelta(days=off, hours=req.sleep_start_hour)
+        windows.append((st, st + timedelta(hours=req.sleep_hours_per_night)))
+    for blk in req.fixed_blocks:
+        bs, be = _align_dt(blk.start, req.start_datetime), _align_dt(blk.end, req.start_datetime)
+        overlap = sum(max(0.0, (min(be, we) - max(bs, ws)).total_seconds() / 3600)
+                      for ws, we in windows if bs < we and be > ws)
+        if overlap > 0:
+            warnings.append(
+                f'"{blk.title}" overlaps protected sleep by {overlap:.1f}h; '
+                "sleep stays protected and that part of the block cannot host focus work. "
+                "Move the block or change sleep start if this was not intended.")
+    return warnings
 
 
 def validate_solve_request(req: SolveRequest) -> list[str]:
@@ -86,72 +131,87 @@ def validate_solve_request(req: SolveRequest) -> list[str]:
             f"Too many fixed blocks ({len(req.fixed_blocks)} > {MAX_FIXED_BLOCKS})."
         )
     if not (1 <= req.horizon_days <= MAX_HORIZON_DAYS):
-        errors.append(f"horizon_days must be between 1 and {MAX_HORIZON_DAYS}.")
+        errors.append(f"Horizon must be between 1 and {MAX_HORIZON_DAYS} days.")
     if not (0.0 < req.solver_time_limit_s <= MAX_TIME_LIMIT_S) or not math.isfinite(
         req.solver_time_limit_s
     ):
         errors.append(
-            f"solver_time_limit_s must be in (0, {MAX_TIME_LIMIT_S}]."
+            f"Solver time limit must be between 0 and {MAX_TIME_LIMIT_S} seconds."
         )
 
     if not math.isfinite(req.sleep_hours_per_night) or not (
         6.0 <= req.sleep_hours_per_night <= 12.0
     ):
-        errors.append("sleep_hours_per_night must be at least 6h (sleep is protected) and <= 12h.")
+        errors.append("Sleep each night must be at least 6h (sleep is protected) and at most 12h.")
     if not (0 <= req.sleep_start_hour <= 23):
-        errors.append("sleep_start_hour must be between 0 and 23.")
+        errors.append("Sleep start hour must be between 0 and 23.")
     if not math.isfinite(req.max_focus_hours_per_day) or not (
         0.0 < req.max_focus_hours_per_day <= 24.0
     ):
-        errors.append("max_focus_hours_per_day must be > 0 and <= 24.")
+        errors.append("Max focus per day must be above 0 and at most 24h.")
     elif _daily_cap_slots(req.max_focus_hours_per_day) < 1:
-        errors.append("max_focus_hours_per_day must allow at least 0.5h (1 slot) per day.")
+        errors.append("Max focus per day must allow at least 0.5h per day.")
+    if not math.isfinite(req.max_contiguous_focus_hours) or not (
+        0.5 <= req.max_contiguous_focus_hours <= 8.0
+    ):
+        errors.append("Longest focus stretch before a break must be between 0.5h and 8h.")
 
+    def _year_ok(dt: datetime) -> bool:
+        return 2020 <= dt.year <= 2100
+
+    if not _year_ok(req.start_datetime):
+        errors.append("Week start year must be between 2020 and 2100.")
+    if not _is_aligned(req.start_datetime):
+        errors.append("Week start must align to a 30-minute slot (minute 00 or 30, no seconds) so fixed blocks are not over-blocked.")
     horizon_end = req.start_datetime + timedelta(days=req.horizon_days)
 
     seen_block_ids: set[str] = set()
     for blk in req.fixed_blocks:
         if blk.id in seen_block_ids:
-            errors.append(f"Duplicate fixed block id '{blk.id}'.")
+            errors.append(f"Two fixed blocks are both called \"{blk.title}\"; rename one.")
         seen_block_ids.add(blk.id)
         try:
             b_start = _align_dt(blk.start, req.start_datetime)
             b_end = _align_dt(blk.end, req.start_datetime)
+            if not (_year_ok(b_start) and _year_ok(b_end)):
+                errors.append(f"\"{blk.title}\" year must be between 2020 and 2100.")
             if b_end <= b_start:
                 errors.append(
-                    f"Fixed block '{blk.id}' end must be strictly after start."
+                    f"\"{blk.title}\" must end after it starts."
                 )
         except ValueError as exc:
-            errors.append(f"Fixed block '{blk.id}': {exc}")
+            errors.append(f"\"{blk.title}\": {exc}")
 
     seen_task_ids: set[str] = set()
     for task in req.tasks:
         if task.id in seen_task_ids:
-            errors.append(f"Duplicate task id '{task.id}'.")
+            errors.append(f"Two tasks are both called \"{task.title}\"; rename one.")
         seen_task_ids.add(task.id)
 
         if not math.isfinite(task.effort_hours) or not (0.0 < task.effort_hours <= 168.0):
             errors.append(
-                f"Task '{task.id}' effort_hours must be > 0 and <= 168."
+                f"\"{task.title}\" needs effort between 0.5h and 168h."
             )
         if task.low_effort_hours is not None:
             if not math.isfinite(task.low_effort_hours) or task.low_effort_hours <= 0:
-                errors.append(f"Task '{task.id}' low_effort_hours must be > 0.")
+                errors.append(f"\"{task.title}\" low estimate must be positive.")
+            elif task.low_effort_hours > 168.0:
+                errors.append(f"\"{task.title}\" low estimate must be at most 168h.")
             elif task.low_effort_hours > task.effort_hours + 1e-9:
                 errors.append(
-                    f"Task '{task.id}' low_effort_hours cannot exceed effort_hours."
+                    f"\"{task.title}\" low estimate cannot exceed its expected effort."
                 )
         if task.high_effort_hours is not None:
             if not math.isfinite(task.high_effort_hours) or task.high_effort_hours > 168.0:
                 errors.append(
-                    f"Task '{task.id}' high_effort_hours must be <= 168."
+                    f"\"{task.title}\" high estimate must be at most 168h."
                 )
             elif task.high_effort_hours + 1e-9 < task.effort_hours:
                 errors.append(
-                    f"Task '{task.id}' high_effort_hours cannot be below effort_hours."
+                    f"\"{task.title}\" high estimate cannot be below its expected effort."
                 )
         if task.min_block_slots < 1:
-            errors.append(f"Task '{task.id}' min_block_slots must be >= 1.")
+            errors.append(f"\"{task.title}\" minimum block must be at least 30 minutes.")
 
         try:
             deadline = _align_dt(task.deadline, req.start_datetime)
@@ -160,22 +220,26 @@ def validate_solve_request(req: SolveRequest) -> list[str]:
                 if task.earliest_start is not None
                 else req.start_datetime
             )
+            if not _year_ok(deadline) or (
+                task.earliest_start is not None and not _year_ok(eff_start)
+            ):
+                errors.append(f"\"{task.title}\" year must be between 2020 and 2100.")
             if deadline <= eff_start:
                 errors.append(
-                    f"Task '{task.id}' deadline must be strictly after earliest_start."
+                    f"\"{task.title}\" deadline must be after its earliest start."
                 )
             if deadline <= req.start_datetime:
                 errors.append(
-                    f"Task '{task.id}' deadline must be after start_datetime."
+                    f"\"{task.title}\" deadline is before this week starts — move it into the week."
                 )
             if eff_start >= horizon_end:
                 errors.append(
-                    f"Task '{task.id}' earliest_start is outside the modeled horizon."
+                    f"\"{task.title}\" cannot start inside this week; move its earliest start earlier."
                 )
             if deadline > horizon_end:
-                errors.append(f"Task '{task.id}' deadline is beyond the modeled horizon; increase horizon_days.")
+                errors.append(f"\"{task.title}\" deadline is after this week ends — bring it inside the week or add horizon days.")
         except ValueError as exc:
-            errors.append(f"Task '{task.id}': {exc}")
+            errors.append(f"\"{task.title}\": {exc}")
 
     return errors
 
@@ -229,6 +293,7 @@ class _GridContext:
             not (self.is_sleep[i] or self.is_fixed[i]) for i in range(self.total_slots)
         ]
         self.daily_cap_slots = _daily_cap_slots(req.max_focus_hours_per_day)
+        self.max_contiguous_slots = max(1, int(req.max_contiguous_focus_hours * 2))
 
         self.day_open_slots: dict[object, list[int]] = defaultdict(list)
         for idx in range(self.total_slots):
@@ -250,17 +315,47 @@ class _GridContext:
             and self.slot_ends[idx] <= deadline
         ]
 
-    def available_slots_in_window(self, w_start: datetime, w_end: datetime) -> int:
-        """Exact usable slots inside [w_start, w_end) respecting sleep, fixed, and daily cap."""
-        per_day: dict[object, int] = defaultdict(int)
-        for idx in range(self.total_slots):
-            if (
-                self.is_open[idx]
-                and self.slot_starts[idx] >= w_start
-                and self.slot_ends[idx] <= w_end
-            ):
-                per_day[self.slot_dates[idx]] += 1
-        return sum(min(cnt, self.daily_cap_slots) for cnt in per_day.values())
+    def available_slots_in_window(
+        self, w_start: datetime, w_end: datetime, apply_break_rule: bool = True
+    ) -> int:
+        """Exact usable slots in [w_start, w_end): sleep, fixed, daily cap,
+        and (unless disabled) a >=30-min break after every
+        max_contiguous_focus_hours of focus. DP over (run, taken-today)."""
+        idxs = [
+            idx for idx in range(self.total_slots)
+            if self.slot_starts[idx] >= w_start and self.slot_ends[idx] <= w_end
+        ]
+        if not apply_break_rule:
+            per_day: dict[object, int] = defaultdict(int)
+            for idx in idxs:
+                if self.is_open[idx]:
+                    per_day[self.slot_dates[idx]] += 1
+            return sum(min(c, self.daily_cap_slots) for c in per_day.values())
+        # state: (current_run, taken_today) -> max taken in window
+        states: dict[tuple[int, int], int] = {(0, 0): 0}
+        prev_date = None
+        for idx in idxs:
+            if prev_date is not None and self.slot_dates[idx] != prev_date:
+                collapsed: dict[tuple[int, int], int] = {}
+                for (run, _today), taken in states.items():
+                    key = (run, 0)
+                    collapsed[key] = max(collapsed.get(key, -1), taken)
+                states = collapsed
+            prev_date = self.slot_dates[idx]
+            nxt: dict[tuple[int, int], int] = {}
+            for (run, today), taken in states.items():
+                # skip slot = break
+                key = (0, today)
+                nxt[key] = max(nxt.get(key, -1), taken)
+                if (
+                    self.is_open[idx]
+                    and today < self.daily_cap_slots
+                    and run < self.max_contiguous_slots
+                ):
+                    key = (run + 1, today + 1)
+                    nxt[key] = max(nxt.get(key, -1), taken + 1)
+            states = nxt
+        return max(states.values(), default=0)
 
     def sleep_blocks(self) -> list[ScheduledBlock]:
         return _merge_slot_runs(
@@ -342,10 +437,27 @@ def _solve_cpsat_core(
     if not tasks:
         return SolverStatus.FEASIBLE, "OPTIMAL", time.perf_counter() - t0, {}
 
+    # Aggregate capacity precheck: total required slots can never exceed
+    # usable slots in the whole horizon (open slots capped per day).
+    # This is a valid upper bound for every task window, so exceeding it
+    # is infeasible without building/searching a model at all.
+    total_required = sum(_task_required_slots(t.effort_hours) for t in tasks)
+    aggregate_capacity = grid.available_slots_in_window(
+        grid.start, grid.horizon_end, apply_break_rule=False
+    )
+    if total_required > aggregate_capacity:
+        return (
+            SolverStatus.INFEASIBLE,
+            "INFEASIBLE_AGGREGATE_CAPACITY",
+            time.perf_counter() - t0,
+            {},
+        )
+
     model = cp_model.CpModel()
     x: dict[tuple[str, int], cp_model.IntVar] = {}
     slot_vars: dict[int, list[cp_model.IntVar]] = defaultdict(list)
     objective_terms: list[cp_model.LinearExpr] = []
+    contig_starts: list[tuple[int, int, cp_model.IntVar]] = []  # (start, length, var)
 
     for task in tasks:
         req_slots = _task_required_slots(task.effort_hours)
@@ -376,6 +488,7 @@ def _solve_cpsat_core(
                 if all((s + offset) in allowed_set for offset in range(req_slots)):
                     sv = model.new_bool_var(f"contig_{task.id}_{s}")
                     start_vars.append(sv)
+                    contig_starts.append((s, req_slots, sv))
                     for offset in range(req_slots):
                         cover_map[s + offset].append(sv)
             if not start_vars:
@@ -422,6 +535,22 @@ def _solve_cpsat_core(
         day_vars = [v for idx in open_indices for v in slot_vars.get(idx, [])]
         if day_vars:
             model.add(sum(day_vars) <= grid.daily_cap_slots)
+
+    # Break rule: in any (max_contiguous+1)-slot window, focus <= max,
+    # unless the whole window is one longer non-splittable commitment
+    # (a lab/exam cannot pause; adjacent study still may not extend it).
+    max_run = grid.max_contiguous_slots
+    for w in range(0, grid.total_slots - max_run):
+        window_vars = [
+            v for idx in range(w, w + max_run + 1) for v in slot_vars.get(idx, [])
+        ]
+        if len(window_vars) <= max_run:
+            continue
+        exempt = [
+            sv for (st, length, sv) in contig_starts
+            if length > max_run and st <= w and st + length >= w + max_run + 1
+        ]
+        model.add(sum(window_vars) <= max_run + sum(exempt))
 
     # Feasibility-only subsolves (MUS / uncertainty / repairs) skip the
     # earliest-slot objective: satisfaction returns as soon as a witness or
@@ -495,6 +624,10 @@ def _build_certificate(
     mus: list[TaskInput], minimality_proven: bool, grid: _GridContext
 ) -> Certificate:
     """Compute exact bottleneck window math over the minimal conflict task set."""
+    break_bound = all(
+        t.splittable or _task_required_slots(t.effort_hours) <= grid.max_contiguous_slots
+        for t in mus
+    )
     starts = sorted(
         {
             max(
@@ -533,7 +666,7 @@ def _build_certificate(
             if not contained:
                 continue
             req_slots = sum(_task_required_slots(t.effort_hours) for t in contained)
-            avail_slots = grid.available_slots_in_window(w_start, w_end)
+            avail_slots = grid.available_slots_in_window(w_start, w_end, apply_break_rule=break_bound)
             shortfall = req_slots - avail_slots
             key = (shortfall, -len(contained), w_start, w_end, req_slots, avail_slots, [t.id for t in contained])
             if best_tuple is None or key[0] > best_tuple[0] or (
@@ -545,20 +678,20 @@ def _build_certificate(
         shortfall_slots, _, w_start, w_end, req_slots, avail_slots, task_ids = best_tuple
         shortfall_def = (
             "shortfall_hours = max(0, required_hours - available_hours) in [window_start, window_end], "
-            "where available_hours sums daily min(open_non_sleep_non_fixed_hours, max_focus_hours_per_day)."
+            "where available_hours is the exact max focus slots respecting sleep, fixed blocks, the daily focus cap, and a break after every max_contiguous_focus_hours."
         )
         reason = (
             f"Between {w_start.strftime('%a %H:%M')} and {w_end.strftime('%a %H:%M')}, "
             f"{len(task_ids)} task(s) require {req_slots * 0.5:.1f}h, but only "
             f"{avail_slots * 0.5:.1f}h remain after protected sleep, fixed blocks, "
-            f"and the {grid.req.max_focus_hours_per_day:.1f}h/day focus cap "
+            f"the {grid.req.max_focus_hours_per_day:.1f}h/day focus cap, and a break every {grid.req.max_contiguous_focus_hours:.1f}h "
             f"(shortfall: {shortfall_slots * 0.5:.1f}h)."
         )
     else:
         w_start = starts[0]
         w_end = ends[-1]
         req_slots = sum(_task_required_slots(t.effort_hours) for t in mus)
-        avail_slots = grid.available_slots_in_window(w_start, w_end)
+        avail_slots = grid.available_slots_in_window(w_start, w_end, apply_break_rule=break_bound)
         shortfall_slots = max(0, req_slots - avail_slots)
         task_ids = [t.id for t in mus]
         shortfall_def = (
@@ -697,20 +830,51 @@ def _evaluate_repairs(
     )
     evaluated: list[tuple[tuple[int, float, float, str], RepairIntervention]] = []
     for kind, task, cost_score, desc, disclosure, patched in candidates:
+        # A repair is only real if the patched request itself validates
+        # inside its (possibly +1d) horizon. In particular a +24h
+        # extension at the 14-day horizon cap must not be re-solved on a
+        # truncated grid and reported as "week fits".
+        patched_errors = validate_solve_request(normalize_request_timezones(patched))
+        if patched_errors:
+            st, st_name = SolverStatus.INVALID, "INVALID_PATCHED_REQUEST"
+            p_grid = _GridContext(patched)
+            proof_note = _proof_note(st, st_name)
+            after_summary = (
+                "INVALID: this repair cannot be modeled inside the "
+                f"{patched.horizon_days}-day horizon ({patched_errors[0]}) "
+                "It is not counted as a fix; sleep untouched."
+            )
+            item = RepairIntervention(
+                rank=0, kind=kind, target_task_id=task.id,
+                target_task_title=task.title, description=desc,
+                cost_disclosure=disclosure, cost_score=round(cost_score, 2),
+                resulting_status=st, solver_proof_note=proof_note,  # type: ignore[arg-type]
+                fixes_infeasibility=False, remaining_shortfall_hours=None,
+                remaining_shortfall_is_estimate=False,
+                remaining_shortfall_label="exact",
+                before_summary=before_summary, after_summary=after_summary,
+                original_preserved=True,
+                patched_request=patched.model_dump(mode="json"),
+            )
+            evaluated.append(((1, cost_score, 999.0, task.id), item))
+            continue
         p_grid = _GridContext(patched)
         st, st_name, _, _ = _solve_cpsat_core(patched.tasks, p_grid, time_limit_s, budget=budget, optimize=False)
         proof_note = _proof_note(st, st_name)
         fixes = st == SolverStatus.FEASIBLE
         rem_shortfall = 0.0 if st==SolverStatus.FEASIBLE else None
+        rem_is_estimate = False
         if st == SolverStatus.INFEASIBLE and patched.tasks:
-            p_mus, p_min_ok = patched.tasks, False  # budget: no nested MUS for failed repairs
-            p_cert = _build_certificate(p_mus, p_min_ok, p_grid)
+            # Budget: no nested MUS for failed repairs. The certificate over
+            # ALL remaining tasks is an estimate, never a minimal conflict.
+            p_cert = _build_certificate(patched.tasks, False, p_grid)
             rem_shortfall = p_cert.shortfall_hours
+            rem_is_estimate = True
         elif st == SolverStatus.INFEASIBLE and not patched.tasks:
             rem_shortfall = 0.0
 
         after_summary = (
-            f"{st.value} ({proof_note}): {'unknown' if rem_shortfall is None else f'{rem_shortfall:.1f}h'} remaining shortfall across "
+            f"{st.value} ({proof_note}): {'unknown' if rem_shortfall is None else f'{rem_shortfall:.1f}h' + (' estimated' if rem_is_estimate else '')} remaining shortfall across "
             f"{len(patched.tasks)} task(s); sleep {patched.sleep_hours_per_night:.1f}h/night preserved."
         )
         sort_key = (0 if fixes else 1, cost_score, rem_shortfall if rem_shortfall is not None else 999.0, task.id)
@@ -726,6 +890,8 @@ def _evaluate_repairs(
             solver_proof_note=proof_note,  # type: ignore[arg-type]
             fixes_infeasibility=fixes,
             remaining_shortfall_hours=rem_shortfall,
+            remaining_shortfall_is_estimate=rem_is_estimate,
+            remaining_shortfall_label=("estimate_all_remaining_tasks" if rem_is_estimate else "exact"),
             before_summary=before_summary,
             after_summary=after_summary,
             original_preserved=True,
@@ -752,12 +918,12 @@ def _compute_uncertainty_band(
         low_eff = (
             task.low_effort_hours
             if task.low_effort_hours is not None
-            else max(0.5, task.effort_hours-0.5)
+            else min(task.effort_hours, max(0.5, task.effort_hours-0.5))
         )
         high_eff = (
             task.high_effort_hours
             if task.high_effort_hours is not None
-            else task.effort_hours+0.5
+            else min(168.0, task.effort_hours+0.5)
         )
         low_tasks.append(task.model_copy(update={"effort_hours": low_eff}))
         high_tasks.append(task.model_copy(update={"effort_hours": high_eff}))
@@ -810,6 +976,23 @@ def _run_greedy_edf(
     missed: list[str] = []
     entries: list[tuple[int, str, str | None, str]] = []
 
+    def run_ok(new_slots: list[int], exempt: bool = False) -> bool:
+        """Break rule for greedy too: no focus run over the cap, unless the
+        run is exactly one longer non-splittable commitment with no
+        adjacent focus."""
+        merged = used_slots | set(new_slots)
+        for idx in new_slots:
+            lo = idx
+            while lo - 1 in merged:
+                lo -= 1
+            hi = idx
+            while hi + 1 in merged:
+                hi += 1
+            if hi - lo + 1 > grid.max_contiguous_slots:
+                if not (exempt and lo == min(new_slots) and hi == max(new_slots)):
+                    return False
+        return True
+
     for task in ordered:
         req_slots = _task_required_slots(task.effort_hours)
         allowed = [
@@ -831,7 +1014,7 @@ def _run_greedy_edf(
                     if all(
                         day_counts[d] + cnt <= grid.daily_cap_slots
                         for d, cnt in temp_day.items()
-                    ):
+                    ) and run_ok(run, exempt=req_slots > grid.max_contiguous_slots):
                         chosen = run
                         break
         else:
@@ -842,7 +1025,7 @@ def _run_greedy_edf(
                 # extend run as far as possible up to remaining, respecting min block for final run
                 run=[]
                 j=s
-                while j in allowed_set and j not in chosen and len(run)<remaining and day_counts[grid.slot_dates[j]]+sum(1 for r in run if grid.slot_dates[r]==grid.slot_dates[j])<grid.daily_cap_slots:
+                while j in allowed_set and j not in chosen and len(run)<remaining and day_counts[grid.slot_dates[j]]+sum(1 for r in chosen+run if grid.slot_dates[r]==grid.slot_dates[j])<grid.daily_cap_slots and run_ok(chosen+run+[j]):
                     run.append(j); j+=1
                 if len(run)>=min_len or (remaining<min_len and len(run)==remaining):
                     # avoid leaving a final fragment smaller than min_len when possible
@@ -861,9 +1044,10 @@ def _run_greedy_edf(
                 entries.append((idx, "task", task.id, f"[Greedy] {task.title}"))
 
     greedy_ok = len(missed) == 0
+    missed_titles = [t.title for t in ordered if t.id in set(missed)]
     if not greedy_ok and solver_succeeded:
         explanation = (
-            f"Greedy Earliest-Deadline-First failed on {', '.join(missed)} because it "
+            f"Greedy Earliest-Deadline-First failed on {', '.join(missed_titles)} because it "
             "committed early slots greedily without lookahead; CP-SAT found a valid "
             "global schedule."
         )
@@ -915,7 +1099,8 @@ def solve_workload(
     *,
     solve_fn: Callable[[cp_model.CpSolver, cp_model.CpModel], int] | None = None,
 ) -> SolveResponse:
-    """Run deterministic feasibility proof, certificate extraction, and repairs."""
+    """Check modeled feasibility; extract certificate and ranked repairs if infeasible."""
+    req = normalize_request_timezones(req)
     errors = validate_solve_request(req)
     if errors:
         return SolveResponse(
@@ -925,12 +1110,26 @@ def solve_workload(
             validation_errors=errors,
         )
 
+    warnings = solve_warnings(req)
     grid = _GridContext(req)
-    budget = _Budget(total=min(GLOBAL_BUDGET_S, max(GLOBAL_BUDGET_S, req.solver_time_limit_s)))
+    budget = _Budget(total=GLOBAL_BUDGET_S)
+    # Feasibility first: satisfaction returns as soon as a witness/proof
+    # exists. Only then spend a small bounded slice trying to pull work
+    # earlier; if that slice times out, the feasible witness is kept --
+    # optimization can never turn a proven-feasible week into UNKNOWN.
     status, status_name, wall_time, assignment = _solve_cpsat_core(
-        req.tasks, grid, req.solver_time_limit_s, solve_fn=solve_fn, budget=budget
+        req.tasks, grid, req.solver_time_limit_s, solve_fn=solve_fn,
+        budget=budget, optimize=False,
     )
     effective_limit = budget.last_limit
+    if status == SolverStatus.FEASIBLE and req.tasks and budget.remaining() > 0.4:
+        opt_status, opt_name, opt_wall, opt_assignment = _solve_cpsat_core(
+            req.tasks, grid, min(0.35, req.solver_time_limit_s),
+            solve_fn=solve_fn, budget=budget, optimize=True,
+        )
+        wall_time += opt_wall
+        if opt_status == SolverStatus.FEASIBLE and opt_assignment:
+            status_name, assignment = opt_name, opt_assignment
 
     stats = SolverStats(
         status_name=status_name,
@@ -970,6 +1169,7 @@ def solve_workload(
             ),
             scheduled_blocks=fixed_merged,
             sleep_windows=sleep_windows,
+            warnings=warnings,
             stats=stats,
         )
 
@@ -979,6 +1179,7 @@ def solve_workload(
             verdict_headline="INVALID — Solver model rejected",
             verdict_detail=f"CP-SAT reported {status_name}.",
             validation_errors=[f"CP-SAT status: {status_name}"],
+            warnings=warnings,
             stats=stats,
         )
 
@@ -1010,13 +1211,14 @@ def solve_workload(
             verdict_detail=(
                 f"Scheduled {len(req.tasks)} task(s) ({total_req_h:.1f}h) across "
                 f"{req.horizon_days} days while protecting {req.sleep_hours_per_night:.1f}h/night "
-                f"sleep and <= {req.max_focus_hours_per_day:.1f}h/day focus."
+                f"sleep, <= {req.max_focus_hours_per_day:.1f}h/day focus, and a break every {req.max_contiguous_focus_hours:.1f}h."
             ),
             scheduled_blocks=all_blocks,
             sleep_windows=sleep_windows,
             original_summary=f"{len(req.tasks)} tasks ({total_req_h:.1f}h), {req.sleep_hours_per_night:.1f}h/night sleep.",
             uncertainty=uncertainty,
             greedy_comparison=greedy,
+            warnings=warnings,
             stats=_finalize_stats(),
         )
 
@@ -1045,6 +1247,7 @@ def solve_workload(
         original_summary=f"{len(req.tasks)} tasks ({total_req_h:.1f}h), {req.sleep_hours_per_night:.1f}h/night sleep.",
         uncertainty=uncertainty,
         greedy_comparison=greedy,
+        warnings=warnings,
         renegotiation_draft=draft,
         stats=_finalize_stats(),
     )

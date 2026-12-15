@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import copy
 from datetime import date, datetime, time, timedelta
 from typing import Any
 
@@ -208,9 +209,9 @@ SAMPLE_NOTICES: list[dict[str, str]] = build_sample_notices()
 
 _cache={}
 def get_demo_bundle() -> dict[str, Any]:
+    """Return a deep copy of synthetic labeled SUST demo scenarios (AI-off)."""
     key=date.today().isoformat()
-    if key in _cache: return _cache[key]
-    """Return synthetic labeled SUST demo scenarios with pre-solved outputs (AI-off)."""
+    if key in _cache: return copy.deepcopy(_cache[key])
     crunch_req = build_sust_crunch_request()
     greedy_req = build_greedy_counterexample_request()
     bundle={
@@ -231,4 +232,4 @@ def get_demo_bundle() -> dict[str, Any]:
         "sample_notices": build_sample_notices(crunch_req.start_datetime),
     }
     _cache[key]=bundle
-    return bundle
+    return copy.deepcopy(bundle)

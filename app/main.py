@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import os, time
+import ipaddress, os, re, threading, time
 from collections import defaultdict, deque
 from pathlib import Path
 
@@ -10,7 +10,7 @@ from dotenv import load_dotenv
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from app.demo_data import get_demo_bundle
@@ -21,12 +21,34 @@ from app.models import (
     SolveResponse,
     SolverStatus,
 )
-from app.notice_parser import parse_assignment_notice
+from app.notice_parser import ai_extraction_allowed, parse_assignment_notice
 from app.solver import solve_workload
 
 load_dotenv()
 
 STATIC_DIR = Path(__file__).resolve().parent / "static"
+
+APP_VERSION = "0.3.0"
+
+
+def _build_commit() -> str | None:
+    """Short deployed commit if the host provides one (Render sets
+    RENDER_GIT_COMMIT); sanitized, never a secret."""
+    raw = (os.getenv("RENDER_GIT_COMMIT") or os.getenv("GIT_COMMIT") or "").strip()
+    return raw[:12] if re.fullmatch(r"[0-9a-fA-F]{7,64}", raw) else None
+
+
+def _concurrency_limit() -> int:
+    try:
+        return max(1, min(8, int(os.getenv("MAX_CONCURRENT_SOLVES", "2"))))
+    except ValueError:
+        return 2
+
+
+# CP-SAT is CPU-bound: bound concurrent solve/parse work so a burst
+# cannot queue unbounded CPU behind the rate limiter. Excess requests
+# get an honest 503 + Retry-After instead of hanging.
+_work_semaphore = threading.BoundedSemaphore(_concurrency_limit())
 
 
 def _allowed_origins() -> list[str]:
@@ -36,10 +58,15 @@ def _allowed_origins() -> list[str]:
     return [origin.strip() for origin in raw.split(",") if origin.strip()]
 
 
+# Swagger/ReDoc load CDN scripts, which our CSP (script-src 'self')
+# blocks, leaving /docs blank. Disable them and serve a small
+# self-contained API page at /docs instead; /openapi.json stays.
 app = FastAPI(
     title="FeasibleWeek",
-    description="Deterministic student workload feasibility proof and repair engine.",
-    version="0.2.0",
+    description="Checks student workload feasibility under an explicit 30-minute model; ranked tested single-step repairs, sleep protected.",
+    version=APP_VERSION,
+    docs_url=None,
+    redoc_url=None,
 )
 
 app.add_middleware(
@@ -56,6 +83,25 @@ RATE_LIMIT = 30
 RATE_WINDOW_S = 60.0
 _hits: dict[tuple[str, str], deque] = defaultdict(deque)
 _last_prune = 0.0
+
+
+def _env_flag(name: str) -> bool:
+    return os.getenv(name, "false").strip().lower() in {"1", "true", "yes", "on"}
+
+
+def _client_key(request: Request) -> str:
+    """Rate-limit identity. X-Forwarded-For is honoured ONLY when the
+    operator sets TRUST_PROXY=true (behind a known proxy such as Render);
+    otherwise a client could spoof it to dodge the limit."""
+    if _env_flag("TRUST_PROXY"):
+        forwarded = request.headers.get("x-forwarded-for", "")
+        for part in forwarded.split(","):
+            candidate = part.strip()
+            try:
+                return str(ipaddress.ip_address(candidate))
+            except ValueError:
+                continue
+    return request.client.host if request.client else "?"
 
 
 def _prune_hits(now: float | None = None, force: bool = False) -> int:
@@ -151,7 +197,7 @@ async def limits(request: Request, call_next):
     if request.url.path in ("/solve", "/parse-notice"):
         now = time.monotonic()
         _prune_hits(now)
-        q = _hits[(request.client.host if request.client else "?", request.url.path)]
+        q = _hits[(_client_key(request), request.url.path)]
         while q and q[0] < now - RATE_WINDOW_S:
             q.popleft()
         if len(q) >= RATE_LIMIT:
@@ -174,7 +220,7 @@ async def add_security_headers(request: Request, call_next):  # type: ignore[no-
     response.headers["Referrer-Policy"] = "no-referrer"
     response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
     response.headers["Content-Security-Policy"] = (
-        "default-src 'self'; script-src 'self'; style-src 'self'; "
+        "default-src 'self'; script-src 'self'; style-src 'self'; worker-src 'self'; manifest-src 'self'; connect-src 'self'; "
         "img-src 'self' data:; object-src 'none'; frame-ancestors 'none'; base-uri 'self'"
     )
     if request.url.path in ("/solve", "/parse-notice"):
@@ -187,10 +233,29 @@ async def handle_validation_error(
     request: Request, exc: RequestValidationError
 ) -> JSONResponse:
     """Return honest INVALID / validation failure payload on malformed inputs."""
-    errs = [
-        f"{'.'.join(str(p) for p in err.get('loc', []))}: {err.get('msg', 'invalid')}"
-        for err in exc.errors()
-    ]
+    field_labels = {
+        "tasks": "Tasks", "fixed_blocks": "Classes & fixed blocks",
+        "title": "Title", "effort_hours": "Effort (hours)",
+        "deadline": "Deadline", "earliest_start": "Earliest start",
+        "start": "Start", "end": "End", "start_datetime": "Week start",
+        "horizon_days": "Horizon (days)",
+        "sleep_hours_per_night": "Sleep each night",
+        "sleep_start_hour": "Sleep starts",
+        "max_focus_hours_per_day": "Max focus per day",
+        "max_contiguous_focus_hours": "Longest focus stretch",
+        "notice_text": "Notice text",
+        "reference_datetime": "Reference date",
+    }
+    errs = []
+    for err in exc.errors():
+        loc = [p for p in err.get("loc", []) if p != "body"]
+        label = " · ".join(
+            field_labels.get(str(p), f"#{int(p) + 1}" if str(p).isdigit() else str(p))
+            for p in loc
+        ) or "Request"
+        msg = str(err.get("msg", "invalid"))
+        msg = msg.replace("Value error, ", "").replace("field required", "is missing")
+        errs.append(f"{label}: {msg}")
     if request.url.path == "/parse-notice":
         payload = ParseNoticeResponse(
             mode="deterministic_offline",
@@ -204,8 +269,8 @@ async def handle_validation_error(
         )
     payload_solve = SolveResponse(
         status=SolverStatus.INVALID,
-        verdict_headline="INVALID — Request schema validation failed",
-        verdict_detail="Input JSON failed structural type or field validation.",
+        verdict_headline="Check these fields and try again",
+        verdict_detail="A few fields could not be read. Fix the items below — nothing was solved yet.",
         validation_errors=errs,
     )
     return JSONResponse(
@@ -217,20 +282,36 @@ async def handle_validation_error(
 @app.get("/health")
 def health() -> dict[str, object]:
     """Read-only health check; never exposes secret values."""
-    ai_configured = bool(os.getenv("GEMINI_API_KEY", "").strip())
+    ai_configured = ai_extraction_allowed() and bool(os.getenv("GEMINI_API_KEY", "").strip())
     return {
         "status": "ok",
         "service": "FeasibleWeek",
+        "version": APP_VERSION,
+        "commit": _build_commit(),
         "solver": "ortools-cpsat",
         "ai_configured": ai_configured,
         "ai_study_planner": False,
+        "max_concurrent_solves": _concurrency_limit(),
     }
+
+
+def _busy_response() -> JSONResponse:
+    return JSONResponse(
+        status_code=503,
+        content={"detail": "Solver is busy with other weeks; retry in a few seconds."},
+        headers={"Retry-After": "2"},
+    )
 
 
 @app.post("/solve", response_model=SolveResponse)
 def solve_endpoint(req: SolveRequest) -> JSONResponse:
-    """Run deterministic CP-SAT solver and return honest proof + repairs."""
-    result = solve_workload(req)
+    """Run deterministic CP-SAT check; honest states, certificate, repairs."""
+    if not _work_semaphore.acquire(blocking=False):
+        return _busy_response()
+    try:
+        result = solve_workload(req)
+    finally:
+        _work_semaphore.release()
     http_status = 422 if result.status == SolverStatus.INVALID else 200
     return JSONResponse(
         status_code=http_status,
@@ -241,7 +322,12 @@ def solve_endpoint(req: SolveRequest) -> JSONResponse:
 @app.post("/parse-notice", response_model=ParseNoticeResponse)
 def parse_notice_endpoint(req: ParseNoticeRequest) -> JSONResponse:
     """Parse pasted assignment notice with strict line-citation verification."""
-    result = parse_assignment_notice(req)
+    if not _work_semaphore.acquire(blocking=False):
+        return _busy_response()
+    try:
+        result = parse_assignment_notice(req)
+    finally:
+        _work_semaphore.release()
     http_status = 200 if result.valid else 422
     return JSONResponse(
         status_code=http_status,
@@ -253,6 +339,51 @@ def parse_notice_endpoint(req: ParseNoticeRequest) -> JSONResponse:
 def demo_endpoint() -> dict[str, object]:
     """Return synthetic labeled SUST demo scenarios (works 100% with AI off)."""
     return get_demo_bundle()
+
+
+@app.get("/docs", include_in_schema=False)
+def api_docs() -> HTMLResponse:
+    """Self-contained API help (no CDN, CSP-safe; replaces blank Swagger)."""
+    return HTMLResponse(
+        "<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"utf-8\">"
+        "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">"
+        "<title>FeasibleWeek API</title></head><body>"
+        "<h1>FeasibleWeek API</h1>"
+        "<p>Checks whether a supplied workload fits under an explicit "
+        "30-minute model. Sleep is never cut to make a week fit.</p>"
+        f"<p>Version {APP_VERSION}</p>"
+        "<ul>"
+        "<li><a href=\"/\">Open the app</a></li>"
+        "<li><code>GET /health</code> — service status (AI on/off)</li>"
+        "<li><code>GET /demo</code> — synthetic demo scenarios, pre-solved</li>"
+        "<li><code>POST /solve</code> — modeled feasibility check, "
+        "certificate, ranked tested single-step repairs "
+        "(FEASIBLE / INFEASIBLE / UNKNOWN / INVALID)</li>"
+        "<li><code>POST /parse-notice</code> — Bangla/Banglish/English notice "
+        "parsing with line citations; confirmation always required</li>"
+        "<li><a href=\"/openapi.json\">OpenAPI schema (JSON)</a></li>"
+        "</ul>"
+        "<p>Interactive Swagger UI is intentionally disabled: it loads CDN "
+        "scripts that this service's Content-Security-Policy blocks.</p>"
+        "</body></html>"
+    )
+
+
+@app.get("/redoc", include_in_schema=False)
+def api_redoc() -> HTMLResponse:
+    return api_docs()
+
+
+@app.get("/manifest.webmanifest", include_in_schema=False)
+def manifest() -> FileResponse:
+    return FileResponse(STATIC_DIR / "manifest.webmanifest", media_type="application/manifest+json")
+
+
+@app.get("/sw.js", include_in_schema=False)
+def service_worker() -> FileResponse:
+    # Root path so the worker controls the whole app scope.
+    return FileResponse(STATIC_DIR / "sw.js", media_type="application/javascript",
+                        headers={"Cache-Control": "no-cache", "Service-Worker-Allowed": "/"})
 
 
 if STATIC_DIR.is_dir():
