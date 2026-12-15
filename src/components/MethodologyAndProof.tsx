@@ -1,5 +1,5 @@
 import { FileSearch, ShieldAlert } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { NOTICE_SAMPLES, WEEK_DAYS } from '../data/demoWeek';
 import { CopyBundle, fmtHours } from '../i18n/translations';
 import { Language } from '../types/planner';
@@ -18,8 +18,45 @@ Estimated penalty: -3 hours`;
 
 type ProofSampleKey = 'en' | 'banglish' | 'bn' | 'trap';
 
+interface GreedyBenchmark {
+  version: string;
+  summary: {
+    fixture_count: number;
+    cpsat_correct: number;
+    greedy_correct: number;
+    greedy_false_negatives: number;
+    greedy_false_positives: number;
+  };
+  fixtures: {
+    id: string;
+    expected_status: string;
+    cpsat_status: string;
+    greedy_implied_status: string;
+    greedy_unplaced_modeled_hours: number;
+    certificate_shortfall_hours: number | null;
+  }[];
+  limits: string;
+}
+
 export function MethodologyAndProof({ lang, copy, noticeCopy }: MethodologyAndProofProps) {
   const [sampleKey, setSampleKey] = useState<ProofSampleKey>('en');
+  const [benchmark, setBenchmark] = useState<GreedyBenchmark | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch('/api/methodology', { cache: 'no-store' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        const found = data?.benchmarks?.greedy_vs_cpsat;
+        if (!cancelled && found?.summary && Array.isArray(found.fixtures)) {
+          setBenchmark(found as GreedyBenchmark);
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const rawText = sampleKey === 'trap' ? TRAP_NOTICE_SAMPLE : NOTICE_SAMPLES[sampleKey];
   const parsed = parseClassNotice(rawText);
@@ -211,6 +248,68 @@ export function MethodologyAndProof({ lang, copy, noticeCopy }: MethodologyAndPr
           </div>
         </div>
       </div>
+
+      {benchmark && (
+        <div
+          data-testid="greedy-benchmark-panel"
+          className="rounded-2xl border border-[#0B3B3C]/14 dark:border-teal-200/14 bg-[#FFFDF9] dark:bg-[#0B2527] p-5 space-y-3"
+        >
+          <div>
+            <h3 className="text-sm font-semibold text-[#0B3B3C] dark:text-white">
+              {lang === 'bn'
+                ? 'সাধারণ greedy পদ্ধতি বনাম exact solver'
+                : 'Simple greedy planning vs the exact solver'}
+            </h3>
+            <p className="mt-1 text-xs leading-relaxed text-[#456968] dark:text-[#9EC0BA]">
+              {lang === 'bn'
+                ? `${benchmark.summary.fixture_count}টি তৈরি পরীক্ষামূলক ক্ষেত্রে exact solver ${benchmark.summary.cpsat_correct}টি এবং greedy ${benchmark.summary.greedy_correct}টি সঠিক ধরেছে। Greedy ${benchmark.summary.greedy_false_negatives}টি সম্ভব সপ্তাহকে অসম্ভব বলেছে; কোনো অসম্ভব সপ্তাহকে সম্ভব বলেনি।`
+                : `On ${benchmark.summary.fixture_count} authored test cases, the exact solver matched the expected verdict ${benchmark.summary.cpsat_correct} times and greedy ${benchmark.summary.greedy_correct} times. Greedy called ${benchmark.summary.greedy_false_negatives} feasible weeks infeasible and never called an infeasible week feasible.`}
+            </p>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[620px] text-left text-xs">
+              <caption className="sr-only">
+                {lang === 'bn' ? 'Greedy ও exact solver তুলনা' : 'Greedy and exact solver comparison'}
+              </caption>
+              <thead>
+                <tr className="border-b border-[#0B3B3C]/12 dark:border-teal-200/14 text-[#456968] dark:text-[#9EC0BA]">
+                  <th scope="col" className="py-2 pr-3 font-semibold">{lang === 'bn' ? 'ক্ষেত্র' : 'Case'}</th>
+                  <th scope="col" className="py-2 pr-3 font-semibold">{lang === 'bn' ? 'আসলে' : 'Expected'}</th>
+                  <th scope="col" className="py-2 pr-3 font-semibold">Exact solver</th>
+                  <th scope="col" className="py-2 pr-3 font-semibold">Greedy</th>
+                  <th scope="col" className="py-2 font-semibold">
+                    {lang === 'bn' ? 'Greedy বসাতে পারেনি / প্রমাণিত ঘাটতি' : 'Greedy unplaced / proven shortfall'}
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {benchmark.fixtures.map((row) => (
+                  <tr key={row.id} className="border-b border-[#0B3B3C]/8 dark:border-teal-200/10">
+                    <th scope="row" className="py-2 pr-3 font-medium text-[#0B3B3C] dark:text-white">
+                      {row.id.replaceAll('_', ' ')}
+                    </th>
+                    <td className="py-2 pr-3">{row.expected_status}</td>
+                    <td className="py-2 pr-3">{row.cpsat_status}</td>
+                    <td className="py-2 pr-3">{row.greedy_implied_status}</td>
+                    <td className="py-2">
+                      {fmtHours(row.greedy_unplaced_modeled_hours, lang)}
+                      {' / '}
+                      {row.certificate_shortfall_hours === null
+                        ? '—'
+                        : fmtHours(row.certificate_shortfall_hours, lang)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p className="text-[11px] leading-relaxed text-[#456968] dark:text-[#9EC0BA]">
+            {lang === 'bn'
+              ? 'সীমা: এগুলো তৈরি synthetic ক্ষেত্র, বাস্তব শিক্ষার্থীর তথ্য নয়। Greedy-র বসাতে না পারা ঘণ্টা exact ঘাটতির প্রমাণ নয়।'
+              : benchmark.limits}
+          </p>
+        </div>
+      )}
     </RevealWindow>
   );
 }
