@@ -128,7 +128,7 @@ def test_dark_glass_tokens_and_contrast_surfaces():
     assert contrast((0xB9, 0xCC, 0xC0), (0x12, 0x21, 0x1A)) >= 4.5
     assert ".theme-btn{min-height:44px" in CSS.replace(" ", "")
     sw = (ROOT / "app/static/sw.js").read_text()
-    assert "theme.js" in sw and "feasibleweek-v10" in sw
+    assert "theme.js" in sw and "feasibleweek-v11" in sw
 
 
 # --- undo snapshot preserves pre-repair edits ---

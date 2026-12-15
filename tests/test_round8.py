@@ -24,18 +24,14 @@ def test_full_verdict_card_is_never_sticky_or_fixed():
     assert ".verdict-banner{position:static" in CSS.replace(" ", "")
 
 
-def test_compact_pill_hidden_until_shown_and_below_header():
-    (mini,) = [b for b in _rules(".verdict-mini") if "position:fixed" in b.replace(" ", "")]
-    flat = mini.replace(" ", "")
-    assert "visibility:hidden" in flat
-    assert "opacity:0" in flat
-    assert "pointer-events:none" in flat
-    assert "min-height:44px" in flat  # compact bar, not the tall card
-    z = int(re.search(r"z-index:(\d+)", flat).group(1))
-    assert z < 50  # under the sticky header (z-index:50)
-    show = " ".join(_rules(".verdict-mini.show")).replace(" ", "")
-    assert "visibility:visible" in show
-    assert "opacity:1" in show
+def test_compact_bar_is_in_flow_sticky_never_fixed():
+    # Round 14: no floating overlay at all (bottom dock covered repairs).
+    bodies=[b.replace(" ","") for b in _rules(".verdict-mini")]
+    assert any("position:sticky" in b for b in bodies)
+    # Last (round14) rule wins the cascade: sticky, in flow, always visible.
+    last=[b for b in bodies if "width:100%" in b][-1]
+    assert "position:sticky" in last and "bottom:auto" in last
+    assert "opacity:1" in last and "visibility:visible" in last
 
 
 def test_pill_markup_and_js_sync():
@@ -52,8 +48,7 @@ def test_pill_markup_and_js_sync():
     assert "updateVerdictMiniVisibility" in JS
 
 
-def test_mobile_pill_is_full_width_strip():
-    # Round 12: pill is a bottom dock, never a top overlay on content.
-    mobile = CSS.split("@media(max-width:800px){.verdict-mini{", 1)[1]
-    assert "bottom:10px" in mobile.split("}", 1)[0]
-    assert "left:10px" in mobile.split("}", 1)[0]
+def test_mobile_context_bar_wraps_in_flow():
+    mobile = CSS.split("@media(max-width:800px){",1)[-1]
+    assert ".verdict-mini{top:8px" in mobile.replace(" ","")
+    assert ".context-nav{order:3" in mobile.replace(" ","")

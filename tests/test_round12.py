@@ -14,15 +14,11 @@ HTML = (ROOT / "app/static/index.html").read_text()
 JS = (ROOT / "app/static/app.js").read_text()
 
 
-def test_pill_is_bottom_dock_not_top_overlay():
-    (mini,) = [b for b in re.findall(r"\.verdict-mini\s*\{([^}]*)\}", CSS)
-               if "position:fixed" in b.replace(" ", "")]
-    flat = mini.replace(" ", "")
-    assert "bottom:18px" in flat
-    assert "top:" not in flat
-    assert "max-width:min(560px" in flat
-    # Scroll room so the dock cannot cover the footer.
-    assert ".app-footer{padding-bottom:104px}" in CSS.replace(" ", "")
+def test_no_floating_bottom_dock():
+    # Round 14 supersedes the bottom dock: it still covered repair cards.
+    flat=CSS.replace(" ","")
+    assert ".verdict-mini{position:sticky" in flat
+    assert ".app-footer{padding-bottom:24px}" in flat
 
 
 def test_one_sans_family_no_serif_or_mono_ui():
