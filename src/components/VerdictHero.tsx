@@ -465,8 +465,8 @@ export function VerdictHero({
             {result.feasible ? (
               <>
                 <div
-                  className="h-full bg-[#0F4C4D] dark:bg-teal-400 transition-all duration-500 ease-out flex items-center px-3"
-                  style={{ width: `${Math.max(reqPct, 10)}%` }}
+                  data-testid="capacity-required-segment"
+                  className="h-full min-w-0 flex-1 bg-[#0F4C4D] dark:bg-teal-400 transition-all duration-500 ease-out flex items-center px-3 overflow-hidden"
                 >
                   <span className="text-xs font-mono font-medium text-[#FAF6EE] dark:text-[#041718] tabular-nums whitespace-nowrap">
                     {fmtHours(result.requiredHours, lang)}
@@ -474,8 +474,9 @@ export function VerdictHero({
                 </div>
                 {headroomPct > 0 && (
                   <div
-                    className="h-full bg-[#0F4C4D]/18 dark:bg-teal-300/20 border-l border-[#0F4C4D]/35 dark:border-teal-300/35 flex items-center justify-center transition-all duration-500"
-                    style={{ width: `${headroomPct}%` }}
+                    data-testid="capacity-headroom-segment"
+                    className="h-full shrink-0 bg-[#0F4C4D]/18 dark:bg-teal-300/20 border-l border-[#0F4C4D]/35 dark:border-teal-300/35 flex items-center justify-center transition-all duration-500"
+                    style={{ width: `${headroomPct}%`, minWidth: '3.5rem' }}
                   >
                     <span className="text-[11px] font-mono font-semibold text-[#0B3B3C] dark:text-teal-200 tabular-nums whitespace-nowrap px-1">
                       +{fmtHours(result.headroomHours, lang)}
@@ -486,8 +487,7 @@ export function VerdictHero({
             ) : (
               <>
                 <div
-                  className="h-full bg-[#0F4C4D] dark:bg-teal-400 transition-all duration-500 ease-out flex items-center px-3"
-                  style={{ width: `${availPct}%` }}
+                  className="h-full min-w-0 flex-1 bg-[#0F4C4D] dark:bg-teal-400 transition-all duration-500 ease-out flex items-center px-3 overflow-hidden"
                 >
                   <span className="text-xs font-mono font-medium text-[#FAF6EE] dark:text-[#041718] tabular-nums whitespace-nowrap">
                     {fmtHours(result.availableHours, lang)}
@@ -495,8 +495,8 @@ export function VerdictHero({
                 </div>
                 <div
                   key={`short-${solveTick}-${result.shortfallHours}`}
-                  className="h-full hatched-shortfall animate-shortfall-once border-l-2 border-[#D14334] dark:border-[#F47B6D] flex items-center justify-center px-2"
-                  style={{ width: `${Math.max(shortfallPct, 10)}%` }}
+                  className="h-full shrink-0 hatched-shortfall animate-shortfall-once border-l-2 border-[#D14334] dark:border-[#F47B6D] flex items-center justify-center px-2"
+                  style={{ width: `${shortfallPct}%`, minWidth: '3.5rem' }}
                 >
                   <span className="text-xs font-mono font-semibold text-[#A32A1E] dark:text-[#FFD4CE] tabular-nums whitespace-nowrap">
                     +{fmtHours(result.shortfallHours, lang)}
@@ -536,7 +536,7 @@ export function VerdictHero({
         <div className="lg:col-span-7 space-y-2.5">
           <div className="flex flex-wrap items-center gap-2 text-xs font-semibold tracking-wide text-[#456968] dark:text-[#9EC0BA]">
             <span>
-              {copy.certificateTitle} · {copy.plainEnglishTitle}
+              {result.feasible ? copy.certificateTitleFeasible : copy.certificateTitle} · {copy.plainEnglishTitle}
             </span>
             {!result.feasible && result.minimalityProven && (
               <>
@@ -571,14 +571,29 @@ export function VerdictHero({
           )}
 
           <div className="pt-2 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-[#375858] dark:text-[#A9C9C4]">
-            <span>
+            <span data-testid="sensitivity-band" className="block max-w-xl">
               <strong className="font-medium text-[#0B3B3C] dark:text-white">
                 {copy.sensitivityTitle}:
               </strong>{' '}
-              <span className="font-mono tabular-nums">
-                {result.uncertainty.lowStatus} ({result.uncertainty.lowTotalHours.toFixed(1)}h) /{' '}
-                {result.uncertainty.expectedStatus} ({result.uncertainty.expectedTotalHours.toFixed(1)}h) /{' '}
-                {result.uncertainty.highStatus} ({result.uncertainty.highTotalHours.toFixed(1)}h)
+              <span className="tabular-nums">
+                {[
+                  [copy.sensitivityLow, result.uncertainty.lowStatus, result.uncertainty.lowTotalHours],
+                  [copy.sensitivityExpected, result.uncertainty.expectedStatus, result.uncertainty.expectedTotalHours],
+                  [copy.sensitivityHigh, result.uncertainty.highStatus, result.uncertainty.highTotalHours],
+                ].map(([label, status, total], i) => (
+                  <span key={label as string}>
+                    {i > 0 && <span aria-hidden="true"> · </span>}
+                    {label as string}: {fmtHours(total as number, lang)} —{' '}
+                    {status === 'FEASIBLE'
+                      ? copy.sensitivityFits
+                      : status === 'INFEASIBLE'
+                        ? copy.sensitivityDoesntFit
+                        : copy.sensitivityUnknown}
+                  </span>
+                ))}
+              </span>
+              <span className="mt-1 block leading-relaxed text-[#456968] dark:text-[#9EC0BA]">
+                {copy.sensitivityHelp}
               </span>
             </span>
 

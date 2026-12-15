@@ -104,20 +104,40 @@ export function TopBar({
             </button>
           )}
 
-          <button
-            type="button"
-            onClick={onToggleLang}
-            aria-pressed={lang === 'bn'}
-            aria-label={lang === 'en' ? 'Switch language to Bangla' : 'Switch language to English'}
+          <div
+            role="group"
+            aria-label="Language / ভাষা"
             data-testid="language-toggle"
-            className="relative h-11 w-11 shrink-0 overflow-hidden rounded-full border border-[#0B3B3C]/20 text-[10px] font-bold leading-none text-[#0B3B3C] transition-colors hover:bg-[#0B3B3C]/8 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F4C4D] dark:border-teal-200/25 dark:text-[#D5ECE7] dark:hover:bg-teal-200/10 dark:focus-visible:ring-teal-300 cursor-pointer"
+            className="flex h-11 shrink-0 items-center rounded-full border border-[#0B3B3C]/15 bg-[#FAF6EE]/70 p-0 dark:border-teal-200/20 dark:bg-[#041617]/70"
           >
-            <span aria-hidden="true" className="absolute inset-0">
-              <span className={`absolute left-[5px] top-[6px] ${lang === 'en' ? 'opacity-100' : 'opacity-45'}`}>EN</span>
-              <span className="absolute left-1/2 top-1/2 h-px w-9 -translate-x-1/2 -translate-y-1/2 -rotate-45 bg-current opacity-35" />
-              <span className={`absolute bottom-[5px] right-[3px] text-[9px] ${lang === 'bn' ? 'opacity-100' : 'opacity-45'}`}>বাংলা</span>
-            </span>
-          </button>
+            {(
+              [
+                { value: 'en', label: 'EN', ariaLabel: 'English' },
+                { value: 'bn', label: 'বাংলা', ariaLabel: 'বাংলা (Bangla)' },
+              ] as const
+            ).map((option) => {
+              const active = lang === option.value;
+              return (
+                <button
+                  key={option.value}
+                  type="button"
+                  data-testid={`language-${option.value}`}
+                  aria-pressed={active}
+                  aria-label={option.ariaLabel}
+                  onClick={() => {
+                    if (!active) onToggleLang();
+                  }}
+                  className={`flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full px-3 text-[13px] font-semibold leading-none transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F4C4D] dark:focus-visible:ring-teal-300 cursor-pointer ${
+                    active
+                      ? 'bg-[#0B3B3C] text-[#FAF6EE] shadow-sm dark:bg-teal-300 dark:text-[#041718]'
+                      : 'text-[#375858] hover:text-[#0B3B3C] dark:text-[#A9C9C4] dark:hover:text-white'
+                  }`}
+                >
+                  {option.label}
+                </button>
+              );
+            })}
+          </div>
 
           <div
             role="group"
