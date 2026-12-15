@@ -3,12 +3,12 @@
 [![CI](https://github.com/sadiqdoingsomething/feasibleweek/actions/workflows/ci.yml/badge.svg)](https://github.com/sadiqdoingsomething/feasibleweek/actions/workflows/ci.yml)
 ![Python 3.12](https://img.shields.io/badge/python-3.12-blue)
 ![FastAPI](https://img.shields.io/badge/FastAPI-CP--SAT-0F4C3A)
-![Tests](https://img.shields.io/badge/tests-209%20passing-brightgreen)
+![Tests](https://img.shields.io/badge/tests-230%20passing-brightgreen)
 ![License: MIT](https://img.shields.io/badge/license-MIT-lightgrey)
 
 **Live demo:** https://feasibleweek.onrender.com · **API help:** https://feasibleweek.onrender.com/docs
 
-**Deterministic Student Workload Feasibility & Repair Engine** — 209 tests passing, AI-off by default, English/বাংলা UI.
+**Deterministic Student Workload Feasibility & Repair Engine** — 230 tests passing, AI-off by default, English/বাংলা UI.
 
 FeasibleWeek is a constraint-satisfaction and schedule-repair instrument built with FastAPI and Google OR-Tools CP-SAT. It checks whether a student's supplied assignments, fixed classes, daily focus caps, and protected sleep fit under an explicit 30-minute slot model—and when they do not, produces a conflict certificate and ranked tested single-step repair options (each re-solved).
 
@@ -68,7 +68,7 @@ python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 
-# Run full test suite (209 tests)
+# Run full test suite (230 tests)
 pytest -q
 node --check app/static/app.js
 
@@ -98,7 +98,7 @@ Built-in demo presets (`sust_crunch_week`, `greedy_counterexample`, and sample E
 4. Look at the grid: sleep (dashed), classes (dotted) and focus work (solid, thick edge) stay distinguishable in both themes; **hatched red work is the best-effort partial plan**, and the bar under the verdict shows hours placed vs unplaced (optional work goes unplaced first).
 5. Apply the top ranked fix. Every fix was re-solved; the week turns green and the per-day **free focus time** strip appears.
 6. Switch to বাংলা: verdict, certificate, sensitivity band, grid labels, dates and numerals all switch; backend English stays inside Technical details.
-7. Click **See greedy fail** to compare against Earliest-Deadline-First, then paste a Bangla/Banglish notice to see line-cited extraction.
+7. Click **See simple plan fail** to compare against Earliest-Deadline-First, then paste a Bangla/Banglish notice to see line-cited extraction.
 
 ## Measured results
 
