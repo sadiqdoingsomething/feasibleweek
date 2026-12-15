@@ -125,4 +125,4 @@ Round 23: **272 passed** (`pytest -q`), node --check clean app.js/sw.js. Local-o
 - Round 27: truth-path/anti-slop/security pass. Python suite: 296 tests; frontend: 29 Vitest tests.
 - Round 28: feasible heading (Why it fits / কেন ধরছে), +0.5h capacity headroom min-width no-clip, sensitivity relabelled/explained (Low/Expected/High estimates, Expected matches verdict), sticky-nav scroll-margin 10.5rem below 1180px / 6rem above, reload lands at top on deterministic demo (manual scroll restoration, stale hash stripped). Python suite: 301 passed; frontend: 34 Vitest passed; lint (tsc) clean; Vite build passes (chunk-size warning only). Not screenshot-verified locally.
 
-- Round 29: no-store health/root HTML, footer build commit, verdict→guided demo→ranked fixes→sleep/proof order, optional/required copy truthful. Python suite: 305 tests; frontend: 34 Vitest tests.
+- Round 29: no-store health/root HTML, footer build commit, verdict→guided demo→ranked fixes→sleep/proof order, optional/required copy truthful. Python suite: 309 tests; frontend: 34 Vitest tests.
