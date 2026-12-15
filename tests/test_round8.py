@@ -53,6 +53,7 @@ def test_pill_markup_and_js_sync():
 
 
 def test_mobile_pill_is_full_width_strip():
+    # Round 12: pill is a bottom dock, never a top overlay on content.
     mobile = CSS.split("@media(max-width:800px){.verdict-mini{", 1)[1]
-    assert "top:8px" in mobile.split("}", 1)[0]
-    assert "left:8px" in mobile.split("}", 1)[0]
+    assert "bottom:10px" in mobile.split("}", 1)[0]
+    assert "left:10px" in mobile.split("}", 1)[0]
