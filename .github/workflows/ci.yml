@@ -22,5 +22,13 @@ jobs:
         run: pip install -r requirements.lock
       - name: Python tests
         run: python -m pytest -q
-      - name: Frontend syntax check
-        run: node --check app/static/app.js
+      - name: Frontend syntax check (legacy SPA)
+        run: |
+          node --check app/static/app.js
+          node --check app/static/sw.js
+      - name: Frontend install, test, lint, build (React production UI)
+        run: |
+          npm ci --no-audit --no-fund
+          npm test
+          npm run lint
+          npm run build
