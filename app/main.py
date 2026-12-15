@@ -254,7 +254,7 @@ async def add_security_headers(request: Request, call_next):  # type: ignore[no-
         "default-src 'self'; script-src 'self'; style-src 'self'; worker-src 'self'; manifest-src 'self'; connect-src 'self'; "
         "img-src 'self' data:; font-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'self'"
     )
-    if request.url.path in ("/solve", "/parse-notice", "/api/solve", "/api/parse-notice"):
+    if request.url.path in ("/", "/health", "/api/health", "/solve", "/parse-notice", "/api/solve", "/api/parse-notice") or "text/html" in response.headers.get("content-type", ""):
         response.headers["Cache-Control"] = "no-store"
     return response
 
@@ -432,7 +432,7 @@ def manifest() -> FileResponse:
 def service_worker() -> FileResponse:
     # Root path so the worker controls the whole app scope.
     return FileResponse(STATIC_DIR / "sw.js", media_type="application/javascript",
-                        headers={"Cache-Control": "no-cache", "Service-Worker-Allowed": "/"})
+                        headers={"Cache-Control": "no-store", "Service-Worker-Allowed": "/"})
 
 
 if STATIC_DIR.is_dir():
@@ -444,7 +444,7 @@ def serve_legacy_spa() -> FileResponse:
     """Legacy vanilla SPA, clearly labelled; React is production when built."""
     return FileResponse(
         STATIC_DIR / "index.html",
-        headers={"X-FeasibleWeek-UI": "legacy", "Cache-Control": "no-cache"},
+        headers={"X-FeasibleWeek-UI": "legacy", "Cache-Control": "no-store"},
     )
 
 
@@ -486,11 +486,11 @@ def serve_spa(full_path: str) -> FileResponse:
             raise HTTPException(status_code=404, detail="Not Found")
         return FileResponse(
             react_index,
-            headers={"X-FeasibleWeek-UI": "react", "Cache-Control": "no-cache"},
+            headers={"X-FeasibleWeek-UI": "react", "Cache-Control": "no-store"},
         )
     if full_path == "":
         return FileResponse(
             STATIC_DIR / "index.html",
-            headers={"X-FeasibleWeek-UI": "legacy", "Cache-Control": "no-cache"},
+            headers={"X-FeasibleWeek-UI": "legacy", "Cache-Control": "no-store"},
         )
     raise HTTPException(status_code=404, detail="Not Found")

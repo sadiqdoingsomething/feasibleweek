@@ -29,17 +29,19 @@ from app.solver import solve_workload
 
 PREDICATE = {
     "symbolic": (
-        "FEASIBLE(req) <=> exists an assignment of every mandatory task's "
+        "FEASIBLE(req) <=> exists an assignment of every selected task's (mandatory and optional) "
         "ceil(effort_hours*2) 30-minute slots inside [earliest_start, "
         "deadline) and the horizon, avoiding sleep windows and fixed "
         "blocks, respecting the daily focus cap, the max-contiguous-focus "
         "break rule, splittable/min-block rules, with no slot double-booked."
     ),
     "plain": (
-        "A week is feasible only if every mandatory task can be placed in "
-        "30-minute slots before its deadline without using sleep or class "
-        "time, breaking the daily focus cap, or focusing longer than the "
-        "break rule allows. Optional tasks never make a week infeasible."
+        "A selected week is feasible only if every selected task — mandatory "
+        "and optional — can be placed in 30-minute slots before its deadline "
+        "without using sleep or class time, breaking the daily focus cap, or "
+        "focusing longer than the break rule allows. Optional means it may be "
+        "dropped as a repair; while selected, its hours count in required "
+        "totals and can make the selected week infeasible."
     ),
     "states": {
         "FEASIBLE": "CP-SAT found (and returned) a placement satisfying every modeled constraint.",
