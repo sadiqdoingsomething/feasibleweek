@@ -1,4 +1,4 @@
-import { FileSearch, ShieldAlert, Terminal } from 'lucide-react';
+import { FileSearch, ShieldAlert } from 'lucide-react';
 import { useState } from 'react';
 import { NOTICE_SAMPLES, WEEK_DAYS } from '../data/demoWeek';
 import { CopyBundle, fmtHours } from '../i18n/translations';
@@ -38,8 +38,8 @@ export function MethodologyAndProof({ lang, copy, noticeCopy }: MethodologyAndPr
   const optionalText =
     firstItem && firstItem.optional.value !== null
       ? firstItem.optional.value
-        ? 'true (Optional)'
-        : 'false (Required)'
+        ? lang === 'bn' ? 'ঐচ্ছিক' : 'Optional'
+        : lang === 'bn' ? 'বাধ্যতামূলক' : 'Required'
       : copy.nullValueLabel;
 
   return (
@@ -58,7 +58,6 @@ export function MethodologyAndProof({ lang, copy, noticeCopy }: MethodologyAndPr
         {/* Left 5 cols: CP-SAT Methodology */}
         <div className="lg:col-span-5 rounded-2xl border border-[#0B3B3C]/14 dark:border-teal-200/14 bg-[#FFFDF9] dark:bg-[#0B2527] p-5 space-y-4">
           <div className="flex items-center gap-2 text-sm font-semibold text-[#0B3B3C] dark:text-white">
-            <Terminal className="w-4 h-4 text-[#0F4C4D] dark:text-teal-300" aria-hidden="true" />
             <span>{copy.methodTitle}</span>
           </div>
 
@@ -142,7 +141,7 @@ export function MethodologyAndProof({ lang, copy, noticeCopy }: MethodologyAndPr
                   key={i}
                   className="font-mono text-xs text-[#0B3B3C] dark:text-[#DCECE8] leading-relaxed"
                 >
-                  <span className="text-[#456968] dark:text-[#8FB4AE] mr-2">[{i}]</span>
+                  <span className="text-[#456968] dark:text-[#8FB4AE] mr-2">{lang === 'bn' ? 'লাইন' : 'Line'} {i + 1}</span>
                   <span>{line}</span>
                 </div>
               ))}
@@ -151,7 +150,7 @@ export function MethodologyAndProof({ lang, copy, noticeCopy }: MethodologyAndPr
             {/* Line-cited structured fields */}
             <div className="rounded-xl border border-[#0B3B3C]/12 dark:border-teal-200/14 bg-[#FAF6EE] dark:bg-[#061A1B] p-3.5 space-y-2.5">
               <div className="text-[11px] font-semibold text-[#456968] dark:text-[#9EC0BA]">
-                Extracted JSON-equivalent fields
+                {lang === 'bn' ? 'যা পাওয়া গেছে' : 'What was found'}
               </div>
               {firstItem && (
                 <dl className="space-y-2 text-xs font-mono">
@@ -160,7 +159,7 @@ export function MethodologyAndProof({ lang, copy, noticeCopy }: MethodologyAndPr
                     <dd className="text-right text-[#0B3B3C] dark:text-white font-semibold">
                       {firstItem.title.value ?? copy.nullValueLabel}{' '}
                       <span className="text-[#0F4C4D] dark:text-teal-300">
-                        ({firstItem.title.sourceLineIndex !== null ? `line [${firstItem.title.sourceLineIndex}]` : 'null'})
+                        ({firstItem.title.sourceLineIndex !== null ? `${lang === 'bn' ? 'লাইন' : 'line'} ${(firstItem.title.sourceLineIndex ?? 0) + 1}` : 'null'})
                       </span>
                     </dd>
                   </div>
@@ -176,7 +175,7 @@ export function MethodologyAndProof({ lang, copy, noticeCopy }: MethodologyAndPr
                     >
                       {deadlineText}{' '}
                       <span className="text-[#0F4C4D] dark:text-teal-300">
-                        ({firstItem.deadlineDay.sourceLineIndex !== null ? `line [${firstItem.deadlineDay.sourceLineIndex}]` : 'null'})
+                        ({firstItem.deadlineDay.sourceLineIndex !== null ? `${lang === 'bn' ? 'লাইন' : 'line'} ${(firstItem.deadlineDay.sourceLineIndex ?? 0) + 1}` : 'null'})
                       </span>
                     </dd>
                   </div>
@@ -192,7 +191,7 @@ export function MethodologyAndProof({ lang, copy, noticeCopy }: MethodologyAndPr
                     >
                       {effortText}{' '}
                       <span className="text-[#0F4C4D] dark:text-teal-300">
-                        ({firstItem.effortHours.sourceLineIndex !== null ? `line [${firstItem.effortHours.sourceLineIndex}]` : 'null'})
+                        ({firstItem.effortHours.sourceLineIndex !== null ? `${lang === 'bn' ? 'লাইন' : 'line'} ${(firstItem.effortHours.sourceLineIndex ?? 0) + 1}` : 'null'})
                       </span>
                     </dd>
                   </div>
@@ -202,7 +201,7 @@ export function MethodologyAndProof({ lang, copy, noticeCopy }: MethodologyAndPr
                     <dd className="text-right text-[#0B3B3C] dark:text-white font-semibold">
                       {optionalText}{' '}
                       <span className="text-[#0F4C4D] dark:text-teal-300">
-                        ({firstItem.optional.sourceLineIndex !== null ? `line [${firstItem.optional.sourceLineIndex}]` : 'null'})
+                        ({firstItem.optional.sourceLineIndex !== null ? `${lang === 'bn' ? 'লাইন' : 'line'} ${(firstItem.optional.sourceLineIndex ?? 0) + 1}` : 'null'})
                       </span>
                     </dd>
                   </div>

@@ -20,7 +20,6 @@ interface TasksAndFixedPanelProps {
   copy: CopyBundle['tasksPanel'];
 }
 
-const DEADLINE_TIME_OPTIONS = ['12:00', '14:00', '15:00', '17:00', '18:00', '20:00', '22:00', '23:30'];
 
 const CORE_DEMO_FIXED_IDS = new Set([
   'cse331_lec',
@@ -270,19 +269,15 @@ export function TasksAndFixedPanel({
                       ))}
                     </select>
 
-                    <select
+                    <input
+                      type="time"
+                      step={1800}
                       aria-label={`Deadline time for ${task.title}`}
                       disabled={isDropped}
                       value={task.deadlineTime}
                       onChange={(e) => onUpdateTask(task.id, { deadlineTime: e.target.value })}
                       className="min-h-[44px] rounded-xl border border-[#0B3B3C]/16 dark:border-teal-200/18 bg-[#FAF6EE] dark:bg-[#061A1B] px-2.5 font-mono text-xs font-medium text-[#0B3B3C] dark:text-[#E7F2EF]"
-                    >
-                      {DEADLINE_TIME_OPTIONS.map((tm) => (
-                        <option key={tm} value={tm}>
-                          {tm}
-                        </option>
-                      ))}
-                    </select>
+                    />
                   </div>
 
                   {/* Optional & Splittable Toggles */}
@@ -358,18 +353,14 @@ export function TasksAndFixedPanel({
               </option>
             ))}
           </select>
-          <select
+          <input
+            type="time"
+            step={1800}
             aria-label="New task deadline time"
             value={newTaskTime}
             onChange={(e) => setNewTaskTime(e.target.value)}
             className="min-h-[44px] rounded-xl border border-[#0B3B3C]/18 dark:border-teal-200/18 bg-[#FFFDF9] dark:bg-[#0B2527] px-2.5 font-mono text-xs text-[#0B3B3C] dark:text-white"
-          >
-            {DEADLINE_TIME_OPTIONS.map((t) => (
-              <option key={t} value={t}>
-                {t}
-              </option>
-            ))}
-          </select>
+          />
           <button
             type="submit"
             className="min-h-[44px] px-4 py-2 rounded-xl text-sm font-semibold bg-[#0B3B3C] text-[#FAF6EE] hover:bg-[#0F4C4D] dark:bg-teal-300 dark:text-[#041718] dark:hover:bg-teal-200 transition-colors cursor-pointer whitespace-nowrap"
@@ -461,11 +452,11 @@ export function TasksAndFixedPanel({
               onChange={(e) => setNewFixedKind(e.target.value as FixedBlock['kind'])}
               className="min-h-[44px] rounded-xl border border-[#0B3B3C]/18 dark:border-teal-200/18 bg-[#FFFDF9] dark:bg-[#0B2527] px-2.5 text-xs text-[#0B3B3C] dark:text-white"
             >
-              <option value="class">class</option>
-              <option value="lab">lab</option>
-              <option value="work">work</option>
-              <option value="personal">personal</option>
-              <option value="other">other</option>
+              <option value="class">{lang === 'bn' ? 'ক্লাস' : 'class'}</option>
+              <option value="lab">{lang === 'bn' ? 'ল্যাব' : 'lab'}</option>
+              <option value="work">{lang === 'bn' ? 'কাজ' : 'work'}</option>
+              <option value="personal">{lang === 'bn' ? 'ব্যক্তিগত' : 'personal'}</option>
+              <option value="other">{lang === 'bn' ? 'অন্যান্য' : 'other'}</option>
             </select>
             <select
               aria-label="Fixed block day"

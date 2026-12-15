@@ -136,7 +136,7 @@ export function FixSuggestions({
                     </p>
 
                     <div className="font-mono text-[11px] text-[#456968] dark:text-[#8FB4AE]">
-                      {fix.costDisclosure}
+                      {lang === 'bn' ? (fix.costDisclosureBn ?? fix.costDisclosure) : fix.costDisclosure}
                     </div>
                   </div>
 
@@ -220,7 +220,7 @@ export function FixSuggestions({
                             </span>
                           </div>
                           <div className="font-mono text-[11px] text-[#456968] dark:text-[#8FB4AE]">
-                            {fix.costDisclosure}
+                            {lang === 'bn' ? (fix.costDisclosureBn ?? fix.costDisclosure) : fix.costDisclosure}
                           </div>
                         </div>
 

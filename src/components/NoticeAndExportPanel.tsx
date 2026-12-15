@@ -1,5 +1,5 @@
 import { Calendar, Check, Download, FileText, Info, Plus, Upload } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { NOTICE_SAMPLES, WEEK_DAYS } from '../data/demoWeek';
 import { CopyBundle, fmtHours } from '../i18n/translations';
 import {
@@ -29,8 +29,6 @@ interface NoticeAndExportPanelProps {
   copy: CopyBundle['noticePanel'];
 }
 
-const TIME_OPTIONS = ['08:00', '12:00', '14:00', '17:00', '18:00', '20:00', '22:00', '23:30'];
-
 function downloadBlob(filename: string, content: string, mime: string) {
   const blob = new Blob([content], { type: mime });
   const url = URL.createObjectURL(blob);
@@ -56,19 +54,30 @@ export function NoticeAndExportPanel({
     parseClassNotice(NOTICE_SAMPLES.en)
   );
   const [confirmed, setConfirmed] = useState(false);
+  const [parserPending, setParserPending] = useState(true);
   const [importFeedback, setImportFeedback] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const runParse = async (raw: string) => {
     setConfirmed(false);
+    setParserPending(true);
     setParseOutput(parseClassNotice(raw));
     try {
       const apiOut = await parseNoticeViaApiOrFallback(raw);
       setParseOutput(apiOut);
     } catch {
-      // Keep client fallback result if request aborts/fails
+      // Keep accurate local-privacy-labelled result if request aborts/fails
+    } finally {
+      setParserPending(false);
     }
   };
+
+  // Backend parser is authoritative when online: check on first load too,
+  // instead of leaving the initial sample labelled as local fallback.
+  useEffect(() => {
+    void runParse(NOTICE_SAMPLES.en);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const handleLoadSample = (sampleKey: keyof typeof NOTICE_SAMPLES) => {
     const text = NOTICE_SAMPLES[sampleKey];
@@ -198,9 +207,13 @@ export function NoticeAndExportPanel({
               data-testid="notice-parser-source"
               className="mt-1.5 font-mono text-[11px] text-[#0F4C4D] dark:text-teal-300"
             >
-              {parseOutput.parserSource === 'fastapi-deterministic'
-                ? copy.parserSourceFastApi
-                : copy.parserSourceFallback}
+              {parserPending
+                ? lang === 'bn'
+                  ? 'সার্ভারে পড়া হচ্ছে…'
+                  : 'Reading on the server…'
+                : parseOutput.parserSource === 'fastapi-deterministic'
+                  ? copy.parserSourceFastApi
+                  : copy.parserSourceFallback}
             </p>
           </div>
 
@@ -283,7 +296,7 @@ export function NoticeAndExportPanel({
                         : 'text-[#456968] dark:text-[#8FB4AE]'
                     }`}
                   >
-                    <span className="opacity-65 mr-2">[{i}]</span>
+                    <span className="opacity-65 mr-2">{lang === 'bn' ? 'লাইন' : 'Line'} {i + 1}</span>
                     <span>{line || ' '}</span>
                   </div>
                 ))}
@@ -309,7 +322,7 @@ export function NoticeAndExportPanel({
                         <div className="min-w-0 flex-1 space-y-1">
                           <label className="text-[11px] font-medium text-[#456968] dark:text-[#9EC0BA] block">
                             {item.title.sourceLineIndex !== null
-                              ? `${copy.citedLinePrefix} [${item.title.sourceLineIndex}]`
+                              ? `${copy.citedLinePrefix} ${(item.title.sourceLineIndex ?? 0) + 1}`
                               : copy.notInNotice}
                           </label>
                           <input
@@ -352,7 +365,7 @@ export function NoticeAndExportPanel({
                           <div>
                             <span className="block text-[11px] text-[#456968] dark:text-[#9EC0BA] mb-1">
                               {item.deadlineDay.sourceLineIndex !== null
-                                ? `${copy.citedLinePrefix} [${item.deadlineDay.sourceLineIndex}]`
+                                ? `${copy.citedLinePrefix} ${(item.deadlineDay.sourceLineIndex ?? 0) + 1}`
                                 : copy.notInNotice}
                             </span>
                             <select
@@ -377,7 +390,7 @@ export function NoticeAndExportPanel({
                           </div>
                           <div>
                             <span className="block text-[11px] text-[#456968] dark:text-[#9EC0BA] mb-1">
-                              Start
+                              {lang === 'bn' ? 'শুরু' : 'Start'}
                             </span>
                             <input
                               type="time"
@@ -396,7 +409,7 @@ export function NoticeAndExportPanel({
                           </div>
                           <div>
                             <span className="block text-[11px] text-[#456968] dark:text-[#9EC0BA] mb-1">
-                              End
+                              {lang === 'bn' ? 'শেষ' : 'End'}
                             </span>
                             <input
                               type="time"
@@ -419,8 +432,8 @@ export function NoticeAndExportPanel({
                           <div>
                             <span className="block text-[11px] text-[#456968] dark:text-[#9EC0BA] mb-1">
                               {item.deadlineDay.sourceLineIndex !== null
-                                ? `Due · ${copy.citedLinePrefix} [${item.deadlineDay.sourceLineIndex}]`
-                                : `Due · ${copy.notInNotice}`}
+                                ? `${lang === 'bn' ? 'জমা' : 'Due'} · ${copy.citedLinePrefix} ${(item.deadlineDay.sourceLineIndex ?? 0) + 1}`
+                                : `${lang === 'bn' ? 'জমা' : 'Due'} · ${copy.notInNotice}`}
                             </span>
                             <select
                               value={item.deadlineDay.value ?? ''}
@@ -450,9 +463,12 @@ export function NoticeAndExportPanel({
 
                           <div>
                             <span className="block text-[11px] text-[#456968] dark:text-[#9EC0BA] mb-1">
-                              Time
+                              {lang === 'bn' ? 'সময়' : 'Time'}
                             </span>
-                            <select
+                            <input
+                              type="time"
+                              step={1800}
+                              aria-label={lang === 'bn' ? 'জমার সময়' : 'Deadline time'}
                               value={item.deadlineTime.value ?? '23:30'}
                               onChange={(e) =>
                                 updateItem(item.id, (prev) => ({
@@ -460,21 +476,15 @@ export function NoticeAndExportPanel({
                                   deadlineTime: { ...prev.deadlineTime, value: e.target.value },
                                 }))
                               }
-                              className="min-h-[40px] w-full rounded-lg border border-[#0B3B3C]/16 dark:border-teal-200/18 bg-[#FFFDF9] dark:bg-[#0B2527] px-2 font-mono text-[#0B3B3C] dark:text-white"
-                            >
-                              {TIME_OPTIONS.map((tm) => (
-                                <option key={tm} value={tm}>
-                                  {tm}
-                                </option>
-                              ))}
-                            </select>
+                              className="min-h-[44px] w-full rounded-lg border border-[#0B3B3C]/16 dark:border-teal-200/18 bg-[#FFFDF9] dark:bg-[#0B2527] px-2 font-mono text-[#0B3B3C] dark:text-white"
+                            />
                           </div>
 
                           <div>
                             <span className="block text-[11px] text-[#456968] dark:text-[#9EC0BA] mb-1">
                               {item.effortHours.sourceLineIndex !== null
-                                ? `Effort · ${copy.citedLinePrefix} [${item.effortHours.sourceLineIndex}]`
-                                : `Effort · ${copy.notInNotice}`}
+                                ? `${lang === 'bn' ? 'সময়' : 'Effort'} · ${copy.citedLinePrefix} ${(item.effortHours.sourceLineIndex ?? 0) + 1}`
+                                : `${lang === 'bn' ? 'সময়' : 'Effort'} · ${copy.notInNotice}`}
                             </span>
                             <select
                               value={item.effortHours.value ?? ''}
@@ -505,8 +515,8 @@ export function NoticeAndExportPanel({
                           <div>
                             <span className="block text-[11px] text-[#456968] dark:text-[#9EC0BA] mb-1">
                               {item.optional.sourceLineIndex !== null
-                                ? `Type · ${copy.citedLinePrefix} [${item.optional.sourceLineIndex}]`
-                                : 'Type (default req)'}
+                                ? `${lang === 'bn' ? 'ধরন' : 'Type'} · ${copy.citedLinePrefix} ${(item.optional.sourceLineIndex ?? 0) + 1}`
+                                : lang === 'bn' ? 'ধরন (ধরে নেওয়া: বাধ্যতামূলক)' : 'Type (assumed required)'}
                             </span>
                             <select
                               value={
@@ -527,8 +537,8 @@ export function NoticeAndExportPanel({
                               }
                               className="min-h-[40px] w-full rounded-lg border border-[#0B3B3C]/16 dark:border-teal-200/18 bg-[#FFFDF9] dark:bg-[#0B2527] px-2 text-[#0B3B3C] dark:text-white"
                             >
-                              <option value="required">Required</option>
-                              <option value="optional">Optional</option>
+                              <option value="required">{lang === 'bn' ? 'বাধ্যতামূলক' : 'Required'}</option>
+                              <option value="optional">{lang === 'bn' ? 'ঐচ্ছিক' : 'Optional'}</option>
                             </select>
                           </div>
                         </div>

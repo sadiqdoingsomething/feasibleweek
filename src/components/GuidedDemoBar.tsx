@@ -58,7 +58,7 @@ export function GuidedDemoBar({
       aria-labelledby="guided-demo-heading"
       className="no-print rounded-2xl border border-[#0B3B3C]/14 dark:border-teal-200/16 bg-[#FFFDF9]/90 dark:bg-[#0B2527]/90 backdrop-blur-md px-4 py-3.5 sm:px-5"
     >
-      <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 mb-3">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <h2
             id="guided-demo-heading"
@@ -73,14 +73,14 @@ export function GuidedDemoBar({
         <button
           type="button"
           onClick={onStep1ResetCrunch}
-          className="min-h-[36px] inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium text-[#375858] dark:text-[#A9C9C4] hover:text-[#0B3B3C] dark:hover:text-white hover:bg-[#0B3B3C]/6 dark:hover:bg-teal-200/10 transition-colors cursor-pointer"
+          className="min-h-[44px] min-w-[44px] justify-center inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium text-[#375858] dark:text-[#A9C9C4] hover:text-[#0B3B3C] dark:hover:text-white hover:bg-[#0B3B3C]/6 dark:hover:bg-teal-200/10 transition-colors cursor-pointer"
         >
           <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
           <span>{copy.restartLabel}</span>
         </button>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+      <div className="grid grid-cols-1 min-[560px]:grid-cols-2 min-[1100px]:grid-cols-4 gap-2.5">
         {steps.map((step) => {
           const done = completedSteps.includes(step.num);
           const isCurrent = activeStep === step.num;

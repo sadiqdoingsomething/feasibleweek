@@ -3,6 +3,7 @@ import { WEEK_DAYS } from '../data/demoWeek';
 import { CopyBundle, fmtHours } from '../i18n/translations';
 import {
   AppliedFixRecord,
+  EngineSource,
   FixedBlock,
   Language,
   SleepSchedule,
@@ -21,6 +22,8 @@ interface PrintableReceiptProps {
   lang: Language;
   copy: CopyBundle['receipt'];
   engineCopy: CopyBundle['engine'];
+  displayedEngineSource?: EngineSource;
+  solvePending?: boolean;
 }
 
 export function PrintableReceipt({
@@ -33,11 +36,15 @@ export function PrintableReceipt({
   lang,
   copy,
   engineCopy,
+  displayedEngineSource,
+  solvePending = false,
 }: PrintableReceiptProps) {
-  const engineLabel =
-    result.engineSource === 'cpsat-backend'
+  const shownSource = displayedEngineSource ?? result.engineSource;
+  const engineLabel = solvePending
+    ? engineCopy.pendingBadge
+    : shownSource === 'cpsat-backend'
       ? engineCopy.liveBadge
-      : result.engineSource === 'prebaked-cpsat-demo'
+      : shownSource === 'prebaked-cpsat-demo'
         ? engineCopy.prebakedBadge
         : engineCopy.fallbackBadge;
 
@@ -83,41 +90,45 @@ export function PrintableReceipt({
             }`}
           >
             {result.feasible
-              ? `FEASIBLE (+${fmtHours(result.headroomHours, lang)})`
-              : `INFEASIBLE (-${fmtHours(result.shortfallHours, lang)})`}
+              ? `${lang === 'bn' ? 'ধরে' : 'Fits'} (+${fmtHours(result.headroomHours, lang)})`
+              : `${lang === 'bn' ? 'ধরে না' : 'Does not fit'} (-${fmtHours(result.shortfallHours, lang)})`}
           </div>
           <div className="mt-0.5 font-mono text-[11px] tabular-nums text-[#375858] dark:text-[#A9C9C4]">
-            {fmtHours(result.requiredHours, lang)} req / {fmtHours(result.availableHours, lang)} avail
+            {fmtHours(result.requiredHours, lang)} {lang === 'bn' ? 'দরকার' : 'needed'} / {fmtHours(result.availableHours, lang)} {lang === 'bn' ? 'পাওয়া যাবে' : 'available'}
           </div>
         </div>
 
         <div className="rounded-xl border border-[#0B3B3C]/12 dark:border-teal-200/14 bg-[#FAF6EE]/80 dark:bg-[#061A1B]/75 p-3.5">
           <div className="text-[#456968] dark:text-[#9EC0BA] font-medium">{copy.engineLabel}</div>
           <div className="mt-1 font-semibold text-[#0B3B3C] dark:text-white">{engineLabel}</div>
-          <div className="mt-0.5 font-mono text-[11px] text-[#456968] dark:text-[#8FB4AE]">
-            {result.engineSource}
+          <div className="mt-0.5 text-[11px] text-[#456968] dark:text-[#8FB4AE]">
+            {solvePending
+              ? lang === 'bn' ? 'আবার যাচাই হচ্ছে' : 'Re-checking now'
+              : shownSource === 'ts-fallback'
+                ? lang === 'bn' ? 'ব্রাউজারের হিসাব, প্রমাণ নয়' : 'Browser estimate, not a proof'
+                : lang === 'bn' ? 'নির্ভুল সলভারে যাচাই করা' : 'Checked with the exact solver'}
           </div>
         </div>
 
         <div className="rounded-xl border border-[#0B3B3C]/12 dark:border-teal-200/14 bg-[#FAF6EE]/80 dark:bg-[#061A1B]/75 p-3.5">
           <div className="text-[#456968] dark:text-[#9EC0BA] font-medium">{copy.sleepLabel}</div>
           <div className="mt-1 font-mono font-semibold text-[#0B3B3C] dark:text-white tabular-nums">
-            {sleep.sleepStart}–{sleep.sleepEnd} ({sleep.sleepHours.toFixed(1)}h/night)
+            {sleep.sleepStart}–{sleep.sleepEnd} ({fmtHours(sleep.sleepHours, lang)}{lang === 'bn' ? '/রাত' : '/night'})
           </div>
           <div className="mt-0.5 text-[11px] text-[#456968] dark:text-[#8FB4AE]">
             {result.sleepCompression.isCompressed
-              ? `Compressed -${result.sleepCompression.compressedPerNightHours.toFixed(1)}h/night`
-              : 'Baseline 8.0h intact'}
+              ? lang === 'bn' ? `প্রতি রাতে ${fmtHours(result.sleepCompression.compressedPerNightHours, lang)} কম` : `Compressed by ${result.sleepCompression.compressedPerNightHours.toFixed(1)}h/night`
+              : lang === 'bn' ? '৮ ঘণ্টা ঘুম অক্ষুণ্ণ' : '8.0h sleep intact'}
           </div>
         </div>
 
         <div className="rounded-xl border border-[#0B3B3C]/12 dark:border-teal-200/14 bg-[#FAF6EE]/80 dark:bg-[#061A1B]/75 p-3.5">
           <div className="text-[#456968] dark:text-[#9EC0BA] font-medium">{copy.capLabel}</div>
           <div className="mt-1 font-mono font-semibold text-[#0B3B3C] dark:text-white tabular-nums">
-            {dailyCapHours.toFixed(1)}h / day
+            {fmtHours(dailyCapHours, lang)} {lang === 'bn' ? '/ দিন' : '/ day'}
           </div>
           <div className="mt-0.5 text-[11px] text-[#456968] dark:text-[#8FB4AE]">
-            Max 3.0h contiguous before break
+            {lang === 'bn' ? 'টানা ৩ ঘণ্টা পর বিরতি' : 'Break after 3.0h of focus'}
           </div>
         </div>
       </div>
@@ -126,15 +137,15 @@ export function PrintableReceipt({
       <div className="grid grid-cols-1 md:grid-cols-2 gap-5 text-xs">
         <div className="rounded-xl border border-[#0B3B3C]/12 dark:border-teal-200/14 bg-[#FFFDF9] dark:bg-[#0B2527] p-4 space-y-2">
           <div className="font-semibold text-[#0B3B3C] dark:text-white">
-            {copy.inputsLabel} ({activeTasks.length} tasks, {enabledFixed.length} fixed)
+            {copy.inputsLabel} ({activeTasks.length} {lang === 'bn' ? 'কাজ' : 'tasks'}, {enabledFixed.length} {lang === 'bn' ? 'স্থির ব্লক' : 'fixed blocks'})
           </div>
           <ul className="space-y-1 font-mono text-[11px] text-[#254A4B] dark:text-[#C4DDD8]">
             {activeTasks.map((t) => {
               const d = WEEK_DAYS[t.deadlineDay];
               return (
                 <li key={t.id}>
-                  · {t.title} — {t.effortHours.toFixed(1)}h (due {d.shortEn} {t.deadlineTime})
-                  {t.optional ? ' [optional]' : ''}
+                  · {t.title} — {fmtHours(t.effortHours, lang)} ({lang === 'bn' ? 'জমা' : 'due'} {lang === 'bn' ? d.shortBn : d.shortEn} {t.deadlineTime})
+                  {t.optional ? (lang === 'bn' ? ' [ঐচ্ছিক]' : ' [optional]') : ''}
                 </li>
               );
             })}
@@ -142,7 +153,7 @@ export function PrintableReceipt({
               const d = WEEK_DAYS[fb.day];
               return (
                 <li key={fb.id} className="text-[#456968] dark:text-[#8FB4AE]">
-                  · [fixed] {fb.title} ({d.shortEn} {fb.startTime}–{fb.endTime})
+                  · [{lang === 'bn' ? 'স্থির' : 'fixed'}] {fb.title} ({lang === 'bn' ? d.shortBn : d.shortEn} {fb.startTime}–{fb.endTime})
                 </li>
               );
             })}
@@ -159,12 +170,11 @@ export function PrintableReceipt({
             <ul className="space-y-1.5 font-mono text-[11px] text-[#254A4B] dark:text-[#C4DDD8]">
               {appliedFixes.map((af, idx) => (
                 <li key={`${af.id}-${idx}`}>
-                  {idx + 1}. {lang === 'bn' ? af.titleBn : af.title} — {af.beforeStatus} (
-                  {af.beforeShortfallHours.toFixed(1)}h short) → {af.afterStatus} (
+                  {idx + 1}. {lang === 'bn' ? af.titleBn : af.title} — {lang === 'bn' ? 'আগে' : 'before'} {fmtHours(af.beforeShortfallHours, lang)} {lang === 'bn' ? 'ঘাটতি' : 'short'} → {lang === 'bn' ? 'পরে' : 'after'}{' '}
                   {af.afterStatus === 'FEASIBLE'
-                    ? `+${af.afterHeadroomHours.toFixed(1)}h headroom`
-                    : `${af.afterShortfallHours.toFixed(1)}h short`}
-                  ) [{af.engineSource}]
+                    ? `+${fmtHours(af.afterHeadroomHours, lang)} ${lang === 'bn' ? 'বাড়তি' : 'spare'}`
+                    : `${fmtHours(af.afterShortfallHours, lang)} ${lang === 'bn' ? 'ঘাটতি' : 'short'}`}
+                  {' '}({af.engineSource === 'ts-fallback' ? (lang === 'bn' ? 'ব্রাউজারের হিসাব' : 'browser estimate') : (lang === 'bn' ? 'নির্ভুল সলভার' : 'exact solver')})
                 </li>
               ))}
             </ul>
