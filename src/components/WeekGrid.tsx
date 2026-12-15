@@ -23,7 +23,8 @@ interface WeekGridProps {
   heroCopy: CopyBundle['hero'];
 }
 
-const SLOT_PX = 20; // 30 minutes = 20px => 1 hour = 40px, 24h = 960px
+const SLOT_PX = 20; // waking 30 minutes = 20px
+const SLEEP_SLOT_PX = 7; // sleep slots compressed so waking blocks get room
 const HOURS = Array.from({ length: 24 }, (_, i) => i);
 
 interface PositionedFixedBlock {
@@ -87,6 +88,14 @@ export function WeekGrid({
   const sleepStartSlot = timeToSlot(sleep.sleepStart);
   const sleepEndSlot = timeToSlot(sleep.sleepEnd);
   const sleepWraps = sleepStartSlot > sleepEndSlot;
+  const isSleepSlot = (slot: number) =>
+    sleepWraps ? slot < sleepEndSlot || slot >= sleepStartSlot : slot >= sleepStartSlot && slot < sleepEndSlot;
+  const slotY = (slot: number) => {
+    let y = 0;
+    for (let i = 0; i < Math.min(slot, 48); i += 1) y += isSleepSlot(i) ? SLEEP_SLOT_PX : SLOT_PX;
+    return y;
+  };
+  const slotSpan = (start: number, end: number) => Math.max(14, slotY(end) - slotY(start));
 
   const activeTasks = tasks.filter((t) => !t.dropped);
   const enabledFixed = fixedBlocks.filter((f) => f.enabled);
@@ -193,7 +202,7 @@ export function WeekGrid({
         <div className="max-h-[680px] overflow-y-auto overflow-x-auto">
           <div className="min-w-[700px] lg:min-w-0">
             {/* Sticky Day Headers + Dedicated Deadline Gutter INSIDE the Grid */}
-            <div className="sticky top-0 z-30 grid grid-cols-[54px_repeat(7,minmax(0,1fr))] border-b border-[#0B3B3C]/14 dark:border-teal-200/16 bg-[#FAF6EE]/96 dark:bg-[#081F21]/96 backdrop-blur-md">
+            <div className="sticky top-0 z-30 grid grid-cols-[54px_repeat(7,minmax(0,1fr))] border-b border-[#0B3B3C]/14 dark:border-teal-200/16 bg-[#FAF6EE] dark:bg-[#081F21]">
               {/* Time axis corner */}
               <div className="px-2 py-2.5 text-[11px] font-mono text-[#456968] dark:text-[#8FB4AE] border-r border-[#0B3B3C]/10 dark:border-teal-200/12 flex flex-col justify-between">
                 <span>24h</span>
@@ -252,15 +261,15 @@ export function WeekGrid({
             {/* 24-Hour Body Grid */}
             <div
               className="relative grid grid-cols-[54px_repeat(7,minmax(0,1fr))]"
-              style={{ height: `${48 * SLOT_PX}px` }}
+              style={{ height: `${slotY(48)}px` }}
             >
               {/* Left Time Axis Column */}
               <div className="relative border-r border-[#0B3B3C]/12 dark:border-teal-200/14 bg-[#FAF6EE]/60 dark:bg-[#071D1E]/60">
-                {HOURS.map((hr) => (
+                {HOURS.filter((hr) => !isSleepSlot(hr * 2) || hr * 2 === sleepEndSlot || hr * 2 === sleepStartSlot).map((hr) => (
                   <div
                     key={hr}
                     className="absolute inset-x-0 px-1.5 text-right font-mono text-[10px] tabular-nums text-[#456968] dark:text-[#8FB4AE] -translate-y-1.5"
-                    style={{ top: `${hr * 2 * SLOT_PX}px` }}
+                    style={{ top: `${slotY(hr * 2)}px` }}
                   >
                     {hr === 0 ? '' : `${String(hr).padStart(2, '0')}:00`}
                   </div>
@@ -276,7 +285,7 @@ export function WeekGrid({
                   <div
                     key={hr}
                     className="absolute inset-x-0 border-t border-[#0B3B3C]/7 dark:border-teal-200/8"
-                    style={{ top: `${hr * 2 * SLOT_PX}px` }}
+                    style={{ top: `${slotY(hr * 2)}px` }}
                   />
                 ))}
               </div>
@@ -290,7 +299,7 @@ export function WeekGrid({
                     className="pointer-events-none absolute left-[54px] right-0 z-10 sleep-ribbon-band flex items-center justify-center px-4"
                     style={{
                       top: 0,
-                      height: `${sleepEndSlot * SLOT_PX}px`,
+                      height: `${slotY(sleepEndSlot)}px`,
                     }}
                   >
                     <div className="flex items-center gap-2 text-xs font-medium text-teal-100/90 tracking-wide">
@@ -306,8 +315,8 @@ export function WeekGrid({
                     aria-label={`${copy.sleepRibbonLabel} ${sleep.sleepStart}–24:00`}
                     className="pointer-events-none absolute left-[54px] right-0 z-10 sleep-ribbon-band flex items-center justify-center px-4"
                     style={{
-                      top: `${sleepStartSlot * SLOT_PX}px`,
-                      height: `${(48 - sleepStartSlot) * SLOT_PX}px`,
+                      top: `${slotY(sleepStartSlot)}px`,
+                      height: `${slotY(48) - slotY(sleepStartSlot)}px`,
                     }}
                   >
                     <div className="flex items-center gap-2 text-[11px] font-medium text-teal-100/90 tracking-wide">
@@ -323,8 +332,8 @@ export function WeekGrid({
                   aria-label={`${copy.sleepRibbonLabel} ${sleep.sleepStart}–${sleep.sleepEnd}`}
                   className="pointer-events-none absolute left-[54px] right-0 z-10 sleep-ribbon-band flex items-center justify-center px-4"
                   style={{
-                    top: `${sleepStartSlot * SLOT_PX}px`,
-                    height: `${(sleepEndSlot - sleepStartSlot) * SLOT_PX}px`,
+                    top: `${slotY(sleepStartSlot)}px`,
+                    height: `${slotY(sleepEndSlot) - slotY(sleepStartSlot)}px`,
                   }}
                 >
                   <div className="flex items-center gap-2 text-xs font-medium text-teal-100/90 tracking-wide">
@@ -355,8 +364,8 @@ export function WeekGrid({
                       <div
                         className="absolute inset-x-1 rounded-md border border-dashed border-[#0B3B3C]/15 dark:border-teal-200/15 bg-[#F3EDE0]/55 dark:bg-[#071D1E]/55 z-10 flex items-center px-2 text-[10px] text-[#456968] dark:text-[#8FB4AE]"
                         style={{
-                          top: `${sleepEndSlot * SLOT_PX + 1}px`,
-                          height: `${(16 - sleepEndSlot) * SLOT_PX - 2}px`,
+                          top: `${slotY(sleepEndSlot) + 1}px`,
+                          height: `${slotSpan(sleepEndSlot, 16) - 2}px`,
                         }}
                       >
                         <span className="truncate">07:00–08:00</span>
@@ -370,14 +379,14 @@ export function WeekGrid({
                         <div
                           key={dlTime}
                           className="pointer-events-none absolute inset-x-0 z-20 border-t-2 border-dashed border-[#D14334]/75 dark:border-[#F47B6D]/80"
-                          style={{ top: `${dlSlot * SLOT_PX}px` }}
+                          style={{ top: `${slotY(dlSlot)}px` }}
                         />
                       );
                     })}
 
                     {/* Fixed Classes & Breaks (with lane layout if overlapping) */}
                     {dayFixed.map(({ fb, startSlot, endSlot, lane, laneCount }) => {
-                      const heightPx = Math.max(20, (endSlot - startSlot) * SLOT_PX - 2);
+                      const heightPx = Math.max(20, slotSpan(startSlot, endSlot) - 2);
                       const widthPct = 100 / laneCount;
                       const leftPct = lane * widthPct;
                       return (
@@ -388,7 +397,7 @@ export function WeekGrid({
                           transition={{ duration: 0.28, delay: dayIdx * 0.04 }}
                           className="absolute z-20 rounded-lg border border-[#0B3B3C]/18 dark:border-teal-200/20 bg-[#EAE2D3] dark:bg-[#153A3C] px-2 py-1 overflow-hidden flex flex-col justify-between"
                           style={{
-                            top: `${startSlot * SLOT_PX + 1}px`,
+                            top: `${slotY(startSlot) + 1}px`,
                             height: `${heightPx}px`,
                             left: `calc(${leftPct}% + 3px)`,
                             width: `calc(${widthPct}% - 6px)`,
@@ -411,7 +420,7 @@ export function WeekGrid({
 
                     {/* Scheduled Study Slices (Exact, Partial, or Greedy EDF comparison) */}
                     {daySlices.map((sl) => {
-                      const heightPx = Math.max(18, (sl.endSlot - sl.startSlot) * SLOT_PX - 2);
+                      const heightPx = Math.max(18, slotSpan(sl.startSlot, sl.endSlot) - 2);
                       const startStr = slotToTime(sl.startSlot);
                       const endStr = slotToTime(sl.endSlot);
                       const isGreedy = gridViewMode === 'greedy';
@@ -443,12 +452,12 @@ export function WeekGrid({
                           }}
                           className={`absolute inset-x-1 z-20 rounded-lg px-2 py-1 overflow-hidden flex flex-col justify-between ${sliceStyleClass}`}
                           style={{
-                            top: `${sl.startSlot * SLOT_PX + 1}px`,
+                            top: `${slotY(sl.startSlot) + 1}px`,
                             height: `${heightPx}px`,
                           }}
                         >
                           <div className="text-[11px] font-semibold leading-tight break-words">
-                            {isGreedy ? `[EDF] ${sl.title}` : sl.isPartial ? `[${copy.partialTag}] ${sl.title}` : sl.title}
+                            {sl.title}
                           </div>
                           {heightPx >= 34 && (
                             <div
@@ -513,7 +522,7 @@ export function WeekGrid({
               id: s.id,
               start: s.startSlot,
               timeLabel: `${slotToTime(s.startSlot)}–${slotToTime(s.endSlot)} (${fmtHours(s.hours, lang)})`,
-              title: s.isPartial ? `[${copy.partialTag}] ${s.title}` : s.title,
+              title: s.title,
               kind:
                 gridViewMode === 'greedy'
                   ? ('greedy' as const)
