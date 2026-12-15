@@ -109,3 +109,5 @@ Visual direction: **Glossy glass feasibility instrument** (round-3 reconciliatio
 5. **Full Bangla dynamic text**: verdict, certificate, repairs, grid tags, greedy/overflow captions and notice review render in Bangla (bn-BD numerals/dates) when বাংলা is selected; task titles stay as entered.
 6. **Editing is first-class**: tasks and fixed blocks edit inline and re-solve; original + current request persist together so Undo survives reload; Reset/demo clears parsed-evidence state.
 7. **Export**: Markdown summary and ICS calendar are generated client-side from backend-truth blocks only.
+
+Round 10: Light/Dark/System theme is a token swap (floating glass in both, near-opaque for contrast, reduced-transparency/contrast solid fallbacks); segmented toggle in header, saved preference, system follows OS.

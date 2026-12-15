@@ -3,12 +3,12 @@
 [![CI](https://github.com/sadiqdoingsomething/feasibleweek/actions/workflows/ci.yml/badge.svg)](https://github.com/sadiqdoingsomething/feasibleweek/actions/workflows/ci.yml)
 ![Python 3.12](https://img.shields.io/badge/python-3.12-blue)
 ![FastAPI](https://img.shields.io/badge/FastAPI-CP--SAT-0F4C3A)
-![Tests](https://img.shields.io/badge/tests-78%20passing-brightgreen)
+![Tests](https://img.shields.io/badge/tests-152%20passing-brightgreen)
 ![License: MIT](https://img.shields.io/badge/license-MIT-lightgrey)
 
 **Live demo:** https://feasibleweek.onrender.com · **API help:** https://feasibleweek.onrender.com/docs
 
-**Deterministic Student Workload Feasibility & Repair Engine** — 78 tests passing, AI-off by default, English/বাংলা UI.
+**Deterministic Student Workload Feasibility & Repair Engine** — 152 tests passing, AI-off by default, English/বাংলা UI.
 
 FeasibleWeek is a constraint-satisfaction and schedule-repair instrument built with FastAPI and Google OR-Tools CP-SAT. It checks whether a student's supplied assignments, fixed classes, daily focus caps, and protected sleep fit under an explicit 30-minute slot model—and when they do not, produces a conflict certificate and ranked tested single-step repair options (each re-solved).
 
@@ -68,7 +68,7 @@ python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 
-# Run full test suite (78 tests)
+# Run full test suite (152 tests)
 pytest -q
 node --check app/static/app.js
 
@@ -80,7 +80,7 @@ Open `http://127.0.0.1:8000/`.
 
 ### Render / Docker Deployment
 
-The included [`Dockerfile`](Dockerfile) targets `python:3.12-slim`, runs as non-root `appuser`, binds `${PORT:-8000}`, and includes a `/health` `HEALTHCHECK`. Set any optional environment variables (`ALLOW_AI_NOTICE_EXTRACTION` default `false`, `GEMINI_API_KEY`, `GEMINI_MODEL`, `ALLOWED_ORIGINS`, `TRUST_PROXY` default `false` — set `true` only behind a trusted proxy such as Render so rate limiting uses `X-Forwarded-For`) in Render's dashboard environment settings rather than `.env` files.
+The included [`Dockerfile`](Dockerfile) targets `python:3.12-slim`, runs as non-root `appuser`, binds `${PORT:-8000}`, and includes a `/health` `HEALTHCHECK`. Set any optional environment variables (`ALLOW_AI_NOTICE_EXTRACTION` default `false`, `GEMINI_API_KEY`, `GEMINI_MODEL`, `ALLOWED_ORIGINS`, `GIT_COMMIT` (shown in `/health` and the footer, default `dev`), `APP_ENV=production` (hides `/docs` and `/redoc`), `MAX_CONCURRENT_SOLVES`, `GEMINI_TIMEOUT_S` (default 8, max 20), `TRUST_PROXY` default `false` — set `true` only behind a trusted proxy such as Render so rate limiting uses `X-Forwarded-For`) in Render's dashboard environment settings rather than `.env` files.
 
 ---
 
@@ -89,6 +89,28 @@ The included [`Dockerfile`](Dockerfile) targets `python:3.12-slim`, runs as non-
 Built-in demo presets (`sust_crunch_week`, `greedy_counterexample`, and sample English/Banglish/Bangla notices) are **synthetic** scenarios created solely to demonstrate infeasibility certificates, sleep protection, live repairs, and greedy failure modes.
 
 ---
+
+## 90-second demo
+
+1. Open the app (system theme is applied before first paint; toggle System / Light / Dark in the header). The pre-solved crunch week loads first.
+2. Read the verdict banner: **"This week doesn't fit — short by X hours"**, with the sleep-protected note. The verdict is the first thing on screen and announced to screen readers.
+3. Open **Why this week cannot fit**: required vs available hours, the clash set, and the capacity basis.
+4. Look at the grid: sleep (dashed), classes (dotted) and focus work (solid, thick edge) stay distinguishable in both themes; **hatched red work is the best-effort partial plan**, and the bar under the verdict shows hours placed vs unplaced (optional work goes unplaced first).
+5. Apply the top ranked fix. Every fix was re-solved; the week turns green and the per-day **free focus time** strip appears.
+6. Switch to বাংলা: verdict, certificate, sensitivity band, grid labels, dates and numerals all switch; backend English stays inside Technical details.
+7. Click **See greedy fail** to compare against Earliest-Deadline-First, then paste a Bangla/Banglish notice to see line-cited extraction.
+
+## Measured results
+
+| Metric | Before | After |
+|---|---|---|
+| Audit score (reviewer rubric) | 61 | 72 |
+| Fix #1 repair evaluation | 2.03 s | 0.27 s |
+| N8 worst-case solve | 8.19 s | 0.048 s |
+
+Figures are the maintainer's recorded benchmark runs; the "Audit score" row is the reviewer rubric figure supplied with the round-11 brief.
+
+(Plain-text form: 61 → 72, 2.03 s → 0.27 s, 8.19 s → 0.048 s.)
 
 ## Honest Limitations
 
@@ -103,3 +125,9 @@ Built-in demo presets (`sust_crunch_week`, `greedy_counterexample`, and sample E
 Round 5: guided 60-second demo, “Something changed” disruption recovery, `.ics` import, and installable PWA shell (manifest + service worker; solve/parse POSTs are never cached).
 
 Round 6: Bangla কাল word-boundary fix (সকাল/বিকাল are times of day, not tomorrow), greedy daily-cap across split runs, `[hidden]` CSS precedence, invalid persisted-state discard, feasibility-first solve with bounded optimization slice, aggregate-capacity precheck, year bounds (2020–2100), version/commit in `/health` and page footer, bounded solve/parse concurrency (503 + `Retry-After` when busy), semantic cited-value validation for Gemini output, effort always rounded up to the next 30 minutes, and repair horizon validation.
+
+Round 9: DeepSeek + UI/UX fixes — ICS floating wall-time export and TZID/all-day import, parser negative/range/word effort and title bounds, certificate capacity-basis/model-assumption disclosure, anchoring gap preservation, Bangla guided tour and aria-labels, stale-solve abort, unified numeric bounds, PNG/maskable PWA icons, 44px touch targets, near-opaque glass contrast, deterministic prebaked first load (saved week opt-in), and progressive disclosure. Evidence: [`TEST_EVIDENCE.md`](TEST_EVIDENCE.md).
+
+Round 10: startup UI/UX + Light/Dark/System theme toggle (saved, Bangla labels, floating glass in both themes, no-flash head bootstrap), mixed non-splittable certificate capacity (break rule kept, exempt only as that one commitment), overlapping fixed-block warnings with both titles in the grid, undo snapshot preserving pre-repair edits, ICS RRULE expansion (DAILY/WEEKLY/MONTHLY/YEARLY, INTERVAL/COUNT/UNTIL/BYDAY/BYMONTHDAY, EXDATE, RECURRENCE-ID overrides, duplicate skip, unsupported-rule notice), and context-switch cost in the optimizer (block-start penalty, focus_blocks/context_switches telemetry). Version 0.4.0.
+
+Round 11 (Claude): best-effort partial plan + per-day slack for infeasible weeks, full Bangla client templates (`i18n.js`), Gemini prompt-injection fence + timeout, `/demo` rate limiting, production-hidden `/docs`, commit `dev` fallback, dark-theme token completeness, service-worker shell v8. Evidence: [`TEST_EVIDENCE.md`](TEST_EVIDENCE.md).

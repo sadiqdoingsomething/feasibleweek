@@ -8,8 +8,8 @@ WORKDIR /app
 
 RUN addgroup --system appuser && adduser --system --ingroup appuser appuser
 
-COPY requirements.txt ./
-RUN pip install --no-cache-dir -r requirements.txt
+COPY requirements.txt requirements.lock ./
+RUN pip install --no-cache-dir -r requirements.lock
 
 COPY app ./app
 

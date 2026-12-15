@@ -1,0 +1,91 @@
+# FeasibleWeek — Test Evidence
+
+Reproducible checks (run from the repository root):
+
+```bash
+python -m pytest -q
+node --check app/static/app.js
+node --check app/static/sw.js
+node --check app/static/theme.js
+node --check app/static/i18n.js
+```
+
+## Round 9 (DeepSeek + UI/UX audit)
+
+Covered by `tests/test_round9.py`:
+
+- Parser: negative effort rejected, effort ranges use the high end,
+  word effort ("half an hour" / "an hour"), "1 hour 30" = 1.5h,
+  deadline line never becomes the title, titles bounded to 160 chars.
+- Bounds unified: `BOUNDS` in `app/models.py` mirrors solver validation,
+  SPA `BOUNDS`, and HTML input min/max (focus 0.5–16h, effort ≤168h).
+- Certificate disclosure: `capacity_basis` + `model_assumptions`
+  (30-minute slots, sleep never cut, minimality proven or explicitly
+  not proven) rendered in the proof panel and Markdown export.
+- Anchoring: earliest→deadline gap measured before the whole-day shift
+  and preserved; anchored dates shown with original → anchored detail.
+- Stale solve: `AbortController` + sequence guard; superseded solves
+  are aborted and late responses ignored.
+- ICS: export uses floating wall time (09:00 stays 09:00) with RFC 5545
+  line folding; import handles `TZID`, all-day events, `DURATION`
+  (weeks/days/time), and escaped text; outside-week blocks reported.
+- Bangla tour steps, tour buttons/timer, and aria-labels localize.
+- Deterministic first load: pre-solved crunch week first for every
+  visitor; saved week is opt-in via "Restore my saved week"; prebaked
+  `demo-fallback.json` (dates shifted client-side) covers cold/offline.
+- Progressive disclosure: schedule/tasks/evidence Show/Hide toggles
+  (`aria-expanded`/`aria-controls`), collapsed by default on mobile.
+- PWA: PNG 192/512 `any` + 512 `maskable` icons, apple-touch-icon,
+  service-worker shell cache v6.
+- Touch targets ≥44px; glass contrast ≥4.5:1 for muted ink over the
+  strongest background tint, `prefers-contrast` solid fallback.
+
+Result (local, Round 9): **105 passed** (`pytest -q`), `node --check`
+clean for `app.js` and `sw.js`, smoke 200 for `/`, `/health`, `/demo`,
+`/docs`, manifest, service worker, fallback demo, and PNG icons.
+
+## Round 10 (startup UI/UX + theme + ChatGPT P1s)
+
+Covered by `tests/test_round10.py`:
+
+- Theme: System/Light/Dark segmented toggle, saved in localStorage,
+  system follows OS live, Bangla labels (সিস্টেম/হালকা/গাঢ়), no-flash
+  same-origin `theme.js` bootstrap before CSS, dark floating-glass
+  tokens with AA contrast checks, service-worker shell v7.
+- Certificate: mixed long non-splittable + splittable clash keeps the
+  break rule (14.0h available / 2.0h shortfall, not 16h/0h).
+- Overlapping fixed blocks warn with both titles/times and the grid
+  label shows both.
+- Undo fix snapshots the exact pre-repair week (edits preserved).
+- ICS RRULE executed in Node: WEEKLY BYDAY+COUNT+EXDATE, DAILY
+  INTERVAL+UNTIL, MONTHLY, RECURRENCE-ID override, unsupported FREQ
+  reported with first occurrence only; duplicate import skipped.
+- Context-switch cost: optimizer penalizes block starts (48), stats
+  report focus_blocks/context_switches, verdict detail discloses them.
+
+Result (local, Round 10): **113 passed** (`pytest -q`), `node --check`
+clean for `app.js`, `theme.js`, and `sw.js`, smoke 200 for `/`,
+`/health` (v0.4.0, AI off), `/demo` (INFEASIBLE, 5.0h shortfall),
+`/docs`, manifest, service worker, and theme bootstrap.
+
+## Round 11 (Claude integration)
+
+Covered by `tests/test_round11.py`, `tests/test_round11_api.py`, and
+`tests/test_theme_round11.py`:
+
+- Partial plan + slack: infeasible weeks return placed/unplaced hours,
+  unplaced work (optional first), partial blocks, and per-day slack
+  with an explicit basis (best-effort, not a proof).
+- Bangla client templates in `app/static/i18n.js`; service-worker
+  shell v8 caches it.
+- Gemini notice text is fenced as untrusted data (delimiter
+  look-alikes neutralized) with a bounded timeout
+  (`GEMINI_TIMEOUT_S`, default 8s, max 20s).
+- `/demo` is rate-limited like `/solve` and `/parse-notice`;
+  `/docs` returns 404 when `APP_ENV=production`; `/health` commit
+  falls back to `dev` when no host commit is provided.
+- Dark theme: every light color token is reset in dark mode with
+  AA contrast checks.
+
+Result (local, Round 11): **152 passed** (`pytest -q`), `node --check`
+clean for `app.js`, `i18n.js`, `theme.js`, and `sw.js`.
