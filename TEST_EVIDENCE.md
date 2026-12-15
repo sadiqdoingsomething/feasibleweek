@@ -115,8 +115,10 @@ Round 23: **272 passed** (`pytest -q`), node --check clean app.js/sw.js. Local-o
 - Architecture: static SPA remains deployed surface; React src/ integrated as frontend source calling /api/* FastAPI aliases; fallback estimator non-authoritative.
 
 ## Round25 one-stack production path
-- Python suite: 286 tests (278 round24 + 8 round25 serving/honesty contracts).
-- Frontend: 18 Vitest tests (13 round24 + 5 fallback parity golden), lint (tsc) and Vite build pass.
+- Python suite: 291 tests (278 round24 + 8 round25 serving/honesty contracts).
+- Frontend: 24 Vitest tests (13 round24 + 5 fallback parity golden), lint (tsc) and Vite build pass.
 - Bundle: dist 636K total; JS 578.39 kB (gzip 161.96 kB, Vite >500 kB chunk warning), CSS 62.23 kB (gzip 10.91 kB), index 0.88 kB.
 - Serving smoke (real dist): / 200 react shell, /week/grid SPA fallback, hashed assets immutable, /health + /api/health ui=react, /api/demo + /methodology 200, /legacy labelled legacy, /api/nope JSON 404, CSP script/style/font-src 'self' (external fonts removed).
 - Architecture: Dockerfile multi-stage Node build -> Python serves dist same-origin; legacy fallback when dist missing. Not pushed/deployed; screenshot/browser matrix (EN/Bangla x light/dark x mobile/desktop, scroll pop-up, print) still required.
+
+- Round 26: header crowding/overlap fix (wrap/collapse 360–1024px, 44px targets) + pending solver-source state (no fallback flash after Apply best fix). Python suite: 291 tests; frontend: 24 Vitest tests.
