@@ -206,11 +206,14 @@ def build_sample_notices(base: datetime | None = None) -> list[dict[str, str]]:
 SAMPLE_NOTICES: list[dict[str, str]] = build_sample_notices()
 
 
+_cache={}
 def get_demo_bundle() -> dict[str, Any]:
+    key=date.today().isoformat()
+    if key in _cache: return _cache[key]
     """Return synthetic labeled SUST demo scenarios with pre-solved outputs (AI-off)."""
     crunch_req = build_sust_crunch_request()
     greedy_req = build_greedy_counterexample_request()
-    return {
+    bundle={
         "synthetic_label": "SYNTHETIC DEMO DATA — Realistic SUST Sylhet CSE student week",
         "ai_required": False,
         "scenarios": {
@@ -227,3 +230,5 @@ def get_demo_bundle() -> dict[str, Any]:
         },
         "sample_notices": build_sample_notices(crunch_req.start_datetime),
     }
+    _cache[key]=bundle
+    return bundle

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>FeasibleWeek — Workload Feasibility &amp; Repair Ledger</title>
+  <title>FeasibleWeek — Can you actually finish this week?</title>
   <link rel="stylesheet" href="/static/styles.css">
 </head>
 <body>
@@ -16,31 +16,31 @@
         <span id="synthetic-badge" class="badge-meta" hidden>SYNTHETIC DEMO</span>
       </div>
       <p class="brand-subtitle">
-        Deterministic CP-SAT feasibility proof &amp; repair ledger &middot; Sleep protected as a hard constraint
+        Your week, honestly. We check if it fits — without cutting your sleep.
       </p>
     </div>
 
     <div class="header-actions" role="toolbar" aria-label="Scenario controls">
       <button type="button" id="btn-demo-crunch" class="btn btn-secondary">
-        SUST Crunch Demo
+        Try the crunch week
       </button>
       <button type="button" id="btn-demo-greedy" class="btn btn-secondary">
-        Greedy Counterexample
+        See greedy fail
       </button>
       <button type="button" id="btn-revert" class="btn btn-secondary" hidden>
-        Revert to Original
+        Undo fix
       </button>
       <button type="button" id="btn-resolve-top" class="btn btn-primary">
-        Re-solve Now
+        Check my week
       </button>
     </div>
   </header>
 
-  <main class="ledger-main">
+  <main class="ledger-main"><div class="scroll-progress" aria-hidden="true"></div><section class="hero reveal"><p class="eyebrow">Student wellbeing · proof, not another planner</p><h2>Can you actually finish this week?</h2><p>Other planners fill your calendar and hope. FeasibleWeek proves whether the week fits without sacrificing sleep — and shows the smallest fix.</p><div class="hero-chips"><span>🌙 Sleep protected</span><span>✓ Every fix re-checked</span><span>বাংলা notice supported</span></div></section>
     <!-- 1. VERDICT BAND FIRST (Sticky on mobile, aria-live for updates) -->
     <section
       id="verdict-banner"
-      class="verdict-banner"
+      class="verdict-banner glass reveal"
       data-status="UNKNOWN"
       aria-live="polite"
       aria-labelledby="verdict-headline"
@@ -53,7 +53,7 @@
         <div id="verdict-telemetry" class="verdict-telemetry"></div>
       </div>
 
-      <h2 id="verdict-headline" class="verdict-headline">Loading deterministic solver demo&hellip;</h2>
+      <h2 id="verdict-headline" class="verdict-headline">Checking your week…</h2>
       <p id="verdict-detail" class="verdict-detail"></p>
 
       <div id="validation-errors-box" class="alert-box" role="alert" hidden></div>
@@ -61,7 +61,7 @@
       <!-- Scenario Band Strip + Honesty Caption -->
       <div id="uncertainty-strip" class="uncertainty-strip" hidden>
         <div class="uncertainty-pills">
-          <span class="scenario-label">Effort Scenario Band:</span>
+          <span class="scenario-label">If work takes longer:</span>
           <span id="band-low" class="scenario-pill">Low: &mdash;</span>
           <span id="band-expected" class="scenario-pill">Expected: &mdash;</span>
           <span id="band-high" class="scenario-pill">High: &mdash;</span>
@@ -74,12 +74,12 @@
     <!-- 2. PRIMARY LEDGER: WEEK GRID + PROOF RECEIPT & REPAIRS -->
     <div class="primary-grid">
       <!-- Week Schedule Geometry -->
-      <section class="panel panel-schedule" aria-labelledby="schedule-heading">
+      <section class="panel panel-schedule glass reveal" aria-labelledby="schedule-heading">
         <div class="panel-header">
           <div>
-            <h2 id="schedule-heading">Week Time Geometry (30-min Slots)</h2>
+            <h2 id="schedule-heading">Your week, hour by hour</h2>
             <p id="schedule-subtitle" class="panel-sub">
-              Proportional 24h timeline per day &middot; Sleep &amp; fixed blocks immutable
+              Sleep and classes stay fixed. Focus work moves around them.
             </p>
           </div>
           <div class="toggle-group" role="group" aria-label="Schedule algorithm view">
@@ -89,7 +89,7 @@
               class="btn btn-toggle"
               aria-pressed="true"
             >
-              CP-SAT Proof
+              Smart check
             </button>
             <button
               type="button"
@@ -97,7 +97,7 @@
               class="btn btn-toggle"
               aria-pressed="false"
             >
-              Greedy EDF
+              Simple greedy
             </button>
           </div>
         </div>
@@ -106,10 +106,10 @@
         <div id="overflow-annotation" class="overflow-annotation" role="note" hidden></div>
 
         <div class="legend-row" aria-label="Grid legend">
-          <span class="legend-item legend-sleep">[SLEEP] Protected</span>
-          <span class="legend-item legend-fixed">[FIXED] Commitment</span>
-          <span class="legend-item legend-focus">[FOCUS] CP-SAT Task</span>
-          <span class="legend-item legend-greedy">[GREEDY] EDF Baseline</span>
+          <span class="legend-item legend-sleep">Sleep protected</span>
+          <span class="legend-item legend-fixed">Class / fixed</span>
+          <span class="legend-item legend-focus">Focus work</span>
+          <span class="legend-item legend-greedy">Greedy</span>
           <span class="legend-item legend-deadline">| Deadline</span>
         </div>
 
@@ -120,19 +120,19 @@
         <div id="week-grid-mobile" class="week-grid-mobile" role="region" aria-label="Daily schedule timeline"></div>
       </section>
 
-      <!-- Proof Receipt + Ranked Repairs -->
+      <!-- Why this week cannot fit + Ranked Repairs -->
       <aside class="right-rail" aria-label="Certificate and repair actions">
-        <section class="panel panel-proof" aria-labelledby="proof-heading">
+        <section class="panel panel-proof glass reveal" aria-labelledby="proof-heading">
           <div class="panel-header">
-            <h2 id="proof-heading">Proof Receipt</h2>
+            <h2 id="proof-heading">Why this week cannot fit</h2>
             <span id="proof-minimality-tag" class="mono-tag" hidden></span>
           </div>
           <div id="proof-body" class="proof-body"></div>
           <div id="draft-container" class="draft-container" hidden>
             <div class="draft-header">
-              <h3>Grounded Renegotiation Draft</h3>
+              <h3>Message you can send</h3>
               <button type="button" id="btn-copy-draft" class="btn btn-secondary btn-sm">
-                Copy Draft
+                Copy message
               </button>
             </div>
             <pre id="renegotiation-draft" class="draft-pre"></pre>
@@ -140,9 +140,9 @@
           </div>
         </section>
 
-        <section class="panel panel-repairs" aria-labelledby="repairs-heading">
+        <section class="panel panel-repairs glass reveal" aria-labelledby="repairs-heading">
           <div class="panel-header">
-            <h2 id="repairs-heading">Smallest fixes first (each re-checked)</h2>
+            <h2 id="repairs-heading">Smallest fixes first</h2>
           </div>
           <details id="cost-disclosure-details" class="technical-details" hidden>
             <summary>How repairs are ranked (technical details)</summary>
@@ -155,21 +155,21 @@
 
     <!-- 3. INPUT LEDGER: CONSTRAINTS, TASKS & CITED NOTICE PARSER -->
     <div class="bottom-grid">
-      <section class="panel panel-tasks" aria-labelledby="tasks-heading">
+      <section class="panel panel-tasks glass reveal" aria-labelledby="tasks-heading">
         <div class="panel-header">
           <div>
-            <h2 id="tasks-heading">Constraints &amp; Tasks</h2>
-            <p class="panel-sub">Edit parameters and re-solve via CP-SAT</p>
+            <h2 id="tasks-heading">Your tasks &amp; sleep</h2>
+            <p class="panel-sub">Change anything, then check again</p>
           </div>
           <button type="button" id="btn-solve-bottom" class="btn btn-primary">
-            Run CP-SAT Solver
+            Check my week
           </button>
         </div>
 
         <div class="policy-grid">
           <label class="field">
-            <span>Sleep / night (h, protected)</span>
-            <input type="number" id="inp-sleep" min="0" max="23.5" step="0.5">
+            <span>Sleep each night (hours, protected)</span>
+            <input type="number" id="inp-sleep" min="6" max="12" step="0.5">
           </label>
           <label class="field">
             <span>Sleep starts (hour 0&ndash;23)</span>
@@ -201,7 +201,7 @@
         </div>
 
         <form id="add-task-form" class="add-task-form">
-          <h3>Add Task Manually</h3>
+          <h3>Add a task</h3>
           <div class="add-task-fields">
             <label class="field">
               <span>Title</span>
@@ -229,16 +229,16 @@
               <input type="checkbox" id="new-splittable" checked>
               <span>Splittable (30-min blocks)</span>
             </label>
-            <button type="submit" class="btn btn-secondary">Add Task to Ledger</button>
+            <button type="submit" class="btn btn-secondary">Add task</button>
           </div>
         </form>
       </section>
 
       <!-- Cited Notice Evidence Panel -->
-      <section class="panel panel-evidence" aria-labelledby="evidence-heading">
+      <section class="panel panel-evidence glass reveal" aria-labelledby="evidence-heading">
         <div class="panel-header">
           <div>
-            <h2 id="evidence-heading">Notice Parser &amp; Citation Evidence</h2>
+            <h2 id="evidence-heading">Paste a class notice</h2>
             <p class="panel-sub">
               English, Banglish &amp; Bangla &middot; Missing fields stay <code>null</code> &middot; Confirmation required
             </p>
@@ -264,7 +264,7 @@
             <span>Use Gemini AI extraction (only if configured on server)</span>
           </label>
           <button type="button" id="btn-parse-notice" class="btn btn-primary">
-            Parse &amp; Verify Citations
+            Read notice
           </button>
         </div>
 
@@ -272,12 +272,12 @@
 
         <div id="evidence-workspace" class="evidence-workspace" hidden>
           <div class="source-lines-pane">
-            <h3>Source Lines (Exact Index)</h3>
+            <h3>Original notice lines</h3>
             <ol id="source-lines-list" class="source-lines-list"></ol>
           </div>
 
           <div class="extracted-pane">
-            <h3>Extracted Fields (Hover/Focus to Inspect Citation)</h3>
+            <h3>What we found — check each line</h3>
             <div id="extracted-tasks-list" class="extracted-tasks-list"></div>
 
             <div class="confirm-gate">
@@ -286,7 +286,7 @@
                 <span>I confirm every extracted/edited field against the highlighted source lines.</span>
               </label>
               <button type="button" id="btn-confirm-add" class="btn btn-primary" disabled>
-                Confirm &amp; Add to Tasks
+                Looks right — add tasks
               </button>
             </div>
           </div>

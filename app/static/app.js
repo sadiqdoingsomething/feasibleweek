@@ -143,8 +143,12 @@
 
   function toDatetimeLocalValue(iso) {
     if (!iso) return "";
-    return iso.slice(0, 16);
+    const m=String(iso).match(/^(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2})/); if(m) return `${m[1]}T${m[2]}`;
+    const d=new Date(iso); if(Number.isNaN(d.getTime())) return "";
+    const p=n=>String(n).padStart(2,"0"); return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
   }
+  function localNowIso(){const d=new Date(),p=n=>String(n).padStart(2,"0"),off=-d.getTimezoneOffset(),sign=off>=0?"+":"-",ao=Math.abs(off);return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}${sign}${p(Math.floor(ao/60))}:${p(ao%60)}`;}
+  function uid(prefix){return prefix+"_"+(crypto.randomUUID?crypto.randomUUID().slice(0,8):Date.now()+"_"+Math.random().toString(16).slice(2,8));}
 
   function requestsDiffer(a, b) {
     return JSON.stringify(a) !== JSON.stringify(b);
@@ -618,7 +622,7 @@
         : "repair-badge-fail";
       badge.textContent = rep.fixes_infeasibility
         ? "Week fits"
-        : `Still short ${rep.remaining_shortfall_hours.toFixed(1)}h`;
+        : rep.remaining_shortfall_hours==null?"No conclusion yet":`Still short ${rep.remaining_shortfall_hours.toFixed(1)}h`;
 
       top.appendChild(rank);
       top.appendChild(badge);
@@ -655,8 +659,8 @@
       btn.type = "button";
       btn.className = rep.fixes_infeasibility ? "btn btn-primary" : "btn btn-secondary";
       btn.textContent = rep.fixes_infeasibility
-        ? "Apply & Live Re-solve"
-        : "Preview Partial Patch";
+        ? "Apply fix"
+        : "Preview";
       btn.addEventListener("click", () => {
         runSolve(rep.patched_request);
       });
@@ -752,7 +756,7 @@
     els.newEarliest.value = toDatetimeLocalValue(scenario.request.start_datetime);
     const d = new Date(scenario.request.start_datetime);
     d.setDate(d.getDate() + 2);
-    els.newDeadline.value = toDatetimeLocalValue(d.toISOString());
+    els.newDeadline.value = toDatetimeLocalValue(`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}T${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`);
 
     renderAll();
   }
@@ -936,7 +940,7 @@
     if (!title || !dl) return;
     const es = els.newEarliest.value ? els.newEarliest.value : null;
     state.currentRequest.tasks.push({
-      id: `task_${Date.now()}`,
+      id: uid("task"),
       title,
       effort_hours: effort,
       earliest_start: es,
@@ -956,9 +960,7 @@
       els.parseErrorBox.textContent = "Paste an assignment notice before parsing.";
       return;
     }
-    const refDt =
-      (state.currentRequest && state.currentRequest.start_datetime) ||
-      new Date().toISOString();
+const refDt = localNowIso();
     try {
       const resp = await fetch("/parse-notice", {
         method: "POST",
@@ -1004,7 +1006,7 @@
       const optional = optStr === "true";
 
       state.currentRequest.tasks.push({
-        id: `parsed_${Date.now()}_${added}`,
+        id: uid("parsed"),
         title,
         effort_hours: effort,
         earliest_start: es,
@@ -1024,5 +1026,8 @@
     }
   });
 
+  const io=new IntersectionObserver(es=>es.forEach(e=>e.target.classList.toggle("inview",e.isIntersecting)),{threshold:.12});
+  document.querySelectorAll(".reveal").forEach((el,i)=>{el.style.transitionDelay=(i%4*45)+"ms";io.observe(el);});
+  addEventListener("scroll",()=>{const h=document.documentElement,p=h.scrollTop/Math.max(1,h.scrollHeight-h.clientHeight);document.querySelector(".scroll-progress")?.style.setProperty("--p",p);},{passive:true});
   document.addEventListener("DOMContentLoaded", init);
 })();

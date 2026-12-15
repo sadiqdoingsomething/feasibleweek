@@ -35,7 +35,14 @@ SLOT_MINUTES = 30
 MAX_TASKS = 50
 MAX_FIXED_BLOCKS = 100
 MAX_HORIZON_DAYS = 14
-MAX_TIME_LIMIT_S = 30.0
+MAX_TIME_LIMIT_S = 5.0
+GLOBAL_BUDGET_S = 8.0
+MAX_REPAIR_CANDIDATES = 12
+
+class _Budget:
+    def __init__(self,total=GLOBAL_BUDGET_S): self.end=time.monotonic()+total
+    def limit(self,requested): return max(0.0,min(requested,1.0,self.end-time.monotonic()))
+    def exhausted(self): return self.end-time.monotonic()<=0.01
 
 
 def _align_dt(dt: datetime, ref: datetime) -> datetime:
@@ -77,9 +84,9 @@ def validate_solve_request(req: SolveRequest) -> list[str]:
         )
 
     if not math.isfinite(req.sleep_hours_per_night) or not (
-        0.0 <= req.sleep_hours_per_night < 24.0
+        6.0 <= req.sleep_hours_per_night <= 12.0
     ):
-        errors.append("sleep_hours_per_night must be >= 0 and < 24.")
+        errors.append("sleep_hours_per_night must be at least 6h (sleep is protected) and <= 12h.")
     if not (0 <= req.sleep_start_hour <= 23):
         errors.append("sleep_start_hour must be between 0 and 23.")
     if not math.isfinite(req.max_focus_hours_per_day) or not (
@@ -154,6 +161,8 @@ def validate_solve_request(req: SolveRequest) -> list[str]:
                 errors.append(
                     f"Task '{task.id}' earliest_start is outside the modeled horizon."
                 )
+            if deadline > horizon_end:
+                errors.append(f"Task '{task.id}' deadline is beyond the modeled horizon; increase horizon_days.")
         except ValueError as exc:
             errors.append(f"Task '{task.id}': {exc}")
 
@@ -401,7 +410,7 @@ def _solve_cpsat_core(
         model.minimize(sum(objective_terms))
 
     solver = cp_model.CpSolver()
-    solver.parameters.max_time_in_seconds = float(time_limit_s)
+    solver.parameters.max_time_in_seconds = float(max(0.01,min(time_limit_s,0.35)))
     solver.parameters.num_search_workers = 1
 
     raw_status = solve_fn(solver, model) if solve_fn is not None else solver.solve(model)
@@ -659,6 +668,7 @@ def _evaluate_repairs(
             )
         )
 
+    candidates.sort(key=lambda c:c[2]); candidates=candidates[:MAX_REPAIR_CANDIDATES]
     before_summary = (
         f"INFEASIBLE ({orig_cert.shortfall_hours:.1f}h shortfall across "
         f"{len(req.tasks)} task(s); sleep {req.sleep_hours_per_night:.1f}h/night)."
@@ -669,19 +679,19 @@ def _evaluate_repairs(
         st, st_name, _, _ = _solve_cpsat_core(patched.tasks, p_grid, time_limit_s)
         proof_note = _proof_note(st, st_name)
         fixes = st == SolverStatus.FEASIBLE
-        rem_shortfall = 0.0
+        rem_shortfall = 0.0 if st==SolverStatus.FEASIBLE else None
         if st == SolverStatus.INFEASIBLE and patched.tasks:
-            p_mus, p_min_ok = _extract_minimal_conflict(patched.tasks, p_grid, time_limit_s)
+            p_mus, p_min_ok = patched.tasks, False  # budget: no nested MUS for failed repairs
             p_cert = _build_certificate(p_mus, p_min_ok, p_grid)
             rem_shortfall = p_cert.shortfall_hours
         elif st == SolverStatus.INFEASIBLE and not patched.tasks:
             rem_shortfall = 0.0
 
         after_summary = (
-            f"{st.value} ({proof_note}): {rem_shortfall:.1f}h remaining shortfall across "
+            f"{st.value} ({proof_note}): {'unknown' if rem_shortfall is None else f'{rem_shortfall:.1f}h'} remaining shortfall across "
             f"{len(patched.tasks)} task(s); sleep {patched.sleep_hours_per_night:.1f}h/night preserved."
         )
-        sort_key = (0 if fixes else 1, cost_score, rem_shortfall, task.id)
+        sort_key = (0 if fixes else 1, cost_score, rem_shortfall if rem_shortfall is not None else 999.0, task.id)
         item = RepairIntervention(
             rank=0,
             kind=kind,
@@ -719,12 +729,12 @@ def _compute_uncertainty_band(
         low_eff = (
             task.low_effort_hours
             if task.low_effort_hours is not None
-            else max(0.5, round(task.effort_hours * 0.8 * 2.0) / 2.0)
+            else max(0.5, task.effort_hours-0.5)
         )
         high_eff = (
             task.high_effort_hours
             if task.high_effort_hours is not None
-            else round(task.effort_hours * 1.25 * 2.0) / 2.0
+            else task.effort_hours+0.5
         )
         low_tasks.append(task.model_copy(update={"effort_hours": low_eff}))
         high_tasks.append(task.model_copy(update={"effort_hours": high_eff}))
@@ -802,11 +812,22 @@ def _run_greedy_edf(
                         chosen = run
                         break
         else:
-            for idx in allowed:
-                if day_counts[grid.slot_dates[idx]] < grid.daily_cap_slots:
-                    chosen.append(idx)
-                    if len(chosen) == req_slots:
-                        break
+            min_len=min(task.min_block_slots,req_slots); allowed_set=set(allowed); remaining=req_slots
+            for s in allowed:
+                if remaining<=0: break
+                take=min(remaining, max(min_len, remaining if remaining<min_len else min_len))
+                # extend run as far as possible up to remaining, respecting min block for final run
+                run=[]
+                j=s
+                while j in allowed_set and j not in chosen and len(run)<remaining and day_counts[grid.slot_dates[j]]+sum(1 for r in run if grid.slot_dates[r]==grid.slot_dates[j])<grid.daily_cap_slots:
+                    run.append(j); j+=1
+                if len(run)>=min_len or (remaining<min_len and len(run)==remaining):
+                    # avoid leaving a final fragment smaller than min_len when possible
+                    use=len(run)
+                    if 0<remaining-use<min_len: use=remaining-min_len
+                    if use>=min_len:
+                        chosen.extend(run[:use]); remaining-=use
+            if len(chosen)<req_slots: chosen=[]
 
         if len(chosen) < req_slots:
             missed.append(task.id)
@@ -902,7 +923,7 @@ def solve_workload(
     if status == SolverStatus.UNKNOWN:
         return SolveResponse(
             status=SolverStatus.UNKNOWN,
-            verdict_headline="UNKNOWN — Solver timed out before proving feasibility",
+            verdict_headline="No conclusion yet — solver timed out",
             verdict_detail=(
                 f"CP-SAT reached its {req.solver_time_limit_s}s budget ({status_name}) "
                 "without finding a schedule or proving infeasibility. Increase "
@@ -946,7 +967,7 @@ def solve_workload(
         total_req_h = sum(_task_required_slots(t.effort_hours) for t in req.tasks) * 0.5
         return SolveResponse(
             status=SolverStatus.FEASIBLE,
-            verdict_headline="FEASIBLE — All deadlines fit with sleep protected",
+            verdict_headline="Your week fits — sleep protected",
             verdict_detail=(
                 f"Scheduled {len(req.tasks)} task(s) ({total_req_h:.1f}h) across "
                 f"{req.horizon_days} days while protecting {req.sleep_hours_per_night:.1f}h/night "
@@ -975,7 +996,7 @@ def solve_workload(
 
     return SolveResponse(
         status=SolverStatus.INFEASIBLE,
-        verdict_headline=f"INFEASIBLE — {cert.shortfall_hours:.1f}h shortfall in bottleneck window",
+        verdict_headline=(f"This week doesn't fit — short by {cert.shortfall_hours:.1f} hours" if cert.shortfall_hours>0 else "No valid arrangement — tasks clash in time"),
         verdict_detail=cert.reason,
         scheduled_blocks=fixed_merged,
         sleep_windows=sleep_windows,

@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-import os
+import os, time
+from collections import defaultdict, deque
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -50,11 +51,23 @@ app.add_middleware(
 )
 
 
+_hits=defaultdict(deque)
+@app.middleware("http")
+async def limits(request: Request, call_next):
+    if int(request.headers.get("content-length") or 0)>262144:
+        return JSONResponse(status_code=413,content={"detail":"Request too large"})
+    if request.url.path in ("/solve","/parse-notice"):
+        now=time.monotonic(); q=_hits[(request.client.host if request.client else "?",request.url.path)]
+        while q and q[0]<now-60: q.popleft()
+        if len(q)>=30: return JSONResponse(status_code=429,content={"detail":"Too many requests; wait a minute"})
+        q.append(now)
+    return await call_next(request)
 @app.middleware("http")
 async def add_security_headers(request: Request, call_next):  # type: ignore[no-untyped-def]
     response = await call_next(request)
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["X-Frame-Options"] = "DENY"
+    response.headers["Strict-Transport-Security"]="max-age=31536000"
     response.headers["Referrer-Policy"] = "no-referrer"
     response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
     response.headers["Content-Security-Policy"] = (

@@ -40,7 +40,7 @@ class TaskInput(BaseModel):
     deadline: datetime
     optional: bool = False
     splittable: bool = True
-    min_block_slots: int = 1
+    min_block_slots: int = Field(default=1, ge=1, le=48)
 
 
 class FixedBlockInput(BaseModel):
@@ -56,14 +56,14 @@ class FixedBlockInput(BaseModel):
 class SolveRequest(BaseModel):
     """Input payload for deterministic workload feasibility solving."""
 
-    tasks: list[TaskInput] = Field(default_factory=list)
-    fixed_blocks: list[FixedBlockInput] = Field(default_factory=list)
-    sleep_hours_per_night: float = 8.0
-    sleep_start_hour: int = 23
-    max_focus_hours_per_day: float = 8.0
+    tasks: list[TaskInput] = Field(default_factory=list, max_length=50)
+    fixed_blocks: list[FixedBlockInput] = Field(default_factory=list, max_length=100)
+    sleep_hours_per_night: float = 8.0  # >=6 enforced as INVALID in solver
+    sleep_start_hour: int = Field(default=23, ge=0, le=23)
+    max_focus_hours_per_day: float = Field(default=8.0, gt=0, le=16.0)
     start_datetime: datetime
-    horizon_days: int = 7
-    solver_time_limit_s: float = 2.0
+    horizon_days: int = Field(default=7, ge=1, le=14)
+    solver_time_limit_s: float = Field(default=2.0, gt=0, le=5.0)
     include_greedy_comparison: bool = True
     include_repairs: bool = True
     include_uncertainty: bool = True
@@ -140,7 +140,7 @@ class RepairIntervention(BaseModel):
         "invalid",
     ]
     fixes_infeasibility: bool
-    remaining_shortfall_hours: float
+    remaining_shortfall_hours: float | None
     before_summary: str
     after_summary: str
     original_preserved: bool = True

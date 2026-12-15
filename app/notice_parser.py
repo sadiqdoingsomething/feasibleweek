@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import json
 import os
-import re
+import re, unicodedata
 from datetime import date, datetime, time, timedelta
 from typing import Any
 
@@ -92,7 +92,9 @@ def _extract_time_from_line(norm_line: str) -> time | None:
                 k in phrase
                 for k in ("rat", "raat", "bikal", "bikel", "shondha", "sondha", "রাত", "বিকাল", "সন্ধ্যা")
             )
-            if is_pm_hint and 1 <= hr <= 11:
+            if ("rat" in phrase or "raat" in phrase or "রাত" in phrase) and hr == 12:
+                hr = 0
+            elif is_pm_hint and 1 <= hr <= 11:
                 hr += 12
             elif ("dupur" in phrase or "দুপুর" in phrase) and 1 <= hr <= 5:
                 hr += 12
@@ -138,7 +140,7 @@ def _extract_date_from_line(norm_line: str, ref_dt: datetime) -> date | None:
     # Named weekdays
     for name, wd in _WEEKDAYS.items():
         if re.search(rf"(?:^|\W){re.escape(name)}(?:$|\W)", lower):
-            delta = (wd - ref_dt.weekday()) % 7
+            delta = (wd - ref_dt.weekday()) % 7 or 7
             return (ref_dt + timedelta(days=delta)).date()
 
     return None
@@ -149,11 +151,15 @@ def _extract_datetime_from_line(norm_line: str, ref_dt: datetime) -> datetime | 
     if d is None:
         return None
     t = _extract_time_from_line(norm_line) or time(23, 59)
-    return datetime.combine(d, t)
+    return datetime.combine(d, t, tzinfo=ref_dt.tzinfo)
 
 
 def _extract_effort_from_line(norm_line: str) -> float | None:
     lower = norm_line.lower()
+    if any(k in lower for k in ("extension","extend","window","deadline","due ","submit","joma","জমা")) and not any(k in lower for k in ("effort","lagbe","লাগবে","সময় লাগবে","estimated","takes")):
+        return None
+    m=re.search(r"(\d+)\s*(?:h|hours?|ghonta|ঘণ্টা)\s*(\d{1,2})\s*(?:m|min|minutes?)\b",lower)
+    if m: return int(m.group(1))+int(m.group(2))/60
     patterns = [
         r"(?<!:)(\d+(?:\.\d+)?)\s*(?:hours?|hrs?|h)\b",
         r"(\d+(?:\.\d+)?)\s*(?:ghonta|ghanta)\b",
@@ -194,12 +200,10 @@ def _split_blocks(lines: list[str]) -> list[list[tuple[int, str]]]:
     final_blocks: list[list[tuple[int, str]]] = []
     for para in paragraphs:
         header_hits = [k for k, (_, txt) in enumerate(para) if header_re.match(txt)]
-        if len(header_hits) > 1 and any(
-            re.match(r"^\s*\d+[\.\)]\s+", para[k][1]) for k in header_hits
-        ):
+        if len(header_hits) > 1:
             sub: list[tuple[int, str]] = []
             for idx, txt in para:
-                if re.match(r"^\s*\d+[\.\)]\s+", txt) and sub:
+                if header_re.match(txt) and sub:
                     final_blocks.append(sub)
                     sub = [(idx, txt)]
                 else:
@@ -412,6 +416,14 @@ def validate_parsed_tasks(
                     f"Rejected '{fname}' on task {t_idx}: source_line_text does not match line {cf.source_line_index}."
                 )
 
+        # Semantic check: cited line must actually contain effort/deadline evidence
+        if task.effort_hours.value is not None and task.effort_hours.source_line_text:
+            ev=_extract_effort_from_line(_norm_digits(task.effort_hours.source_line_text))
+            if ev is None or abs(ev-float(task.effort_hours.value))>0.01:
+                errors.append(f"Task {t_idx} effort_hours not supported by cited line.")
+        if task.deadline.value is not None and task.deadline.source_line_text:
+            if _extract_date_from_line(_norm_digits(task.deadline.source_line_text), datetime.now()) is None and not re.search(r"20\d{2}",task.deadline.source_line_text):
+                errors.append(f"Task {t_idx} deadline not supported by cited line.")
         # Validate effort numeric bounds when present
         if task.effort_hours.value is not None:
             try:
@@ -499,7 +511,7 @@ def _call_gemini_parser(
 
 def parse_assignment_notice(req: ParseNoticeRequest) -> ParseNoticeResponse:
     """Parse an assignment notice and enforce exact source-line citation rules."""
-    text = req.notice_text or ""
+    text = unicodedata.normalize("NFC", req.notice_text or "")
     if len(text) > MAX_NOTICE_CHARS:
         return ParseNoticeResponse(
             mode="deterministic_offline",
