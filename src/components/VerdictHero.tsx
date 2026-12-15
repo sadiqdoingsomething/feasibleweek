@@ -7,6 +7,7 @@ import {
   RotateCcw,
 } from 'lucide-react';
 import { motion, useReducedMotion } from 'motion/react';
+import { AnimatedWords } from './AnimatedWords';
 import { WEEK_DAYS } from '../data/demoWeek';
 import { CopyBundle, fmtHours, fmtNum } from '../i18n/translations';
 import {
@@ -258,24 +259,25 @@ export function VerdictHero({
       {/* Main Verdict Headline */}
       <h1
         id="verdict-heading"
+        aria-label={result.feasible ? `${copy.fitsPrefix} ${fmtNum(animatedDelta, lang, 1)}h ${copy.headroomSuffix}` : `${copy.doesntFitPrefix} ${fmtNum(animatedDelta, lang, 1)} ${copy.shortBySuffix}`}
         className="font-serif text-[clamp(1.75rem,3.6vw,2.85rem)] font-semibold leading-[1.15] tracking-tight text-[#0B3B3C] dark:text-[#F0F7F5] max-w-4xl"
         style={{ textWrap: 'balance' }}
       >
         {result.feasible ? (
           <>
-            {copy.fitsPrefix}{' '}
+            <AnimatedWords text={copy.fitsPrefix} lang={lang} animateKey={`fits-${lang}`} />{' '}
             <span className="tabular-nums text-[#0F4C4D] dark:text-teal-300">
               {fmtNum(animatedDelta, lang, 1)}h
             </span>{' '}
-            {copy.headroomSuffix}
+            <AnimatedWords text={copy.headroomSuffix} lang={lang} animateKey={`fits-suffix-${lang}`} delay={0.18} />
           </>
         ) : (
           <>
-            {copy.doesntFitPrefix}{' '}
+            <AnimatedWords text={copy.doesntFitPrefix} lang={lang} animateKey={`short-${lang}`} />{' '}
             <span className="tabular-nums text-[#D14334] dark:text-[#F47B6D]">
               {fmtNum(animatedDelta, lang, 1)}
             </span>{' '}
-            <span className="text-[#D14334] dark:text-[#F47B6D]">{copy.shortBySuffix}</span>
+            <AnimatedWords text={copy.shortBySuffix} lang={lang} animateKey={`short-suffix-${lang}`} delay={0.18} className="text-[#D14334] dark:text-[#F47B6D]" />
           </>
         )}
       </h1>
@@ -560,13 +562,13 @@ export function VerdictHero({
           </p>
           {result.proofNote && shownEngineSource !== 'ts-fallback' && (
             <p data-testid="proof-note" className="text-xs font-medium text-[#0F4C4D] dark:text-teal-300">
-              {result.proofNote === 'proven_optimal'
+              <AnimatedWords lang={lang} animateKey={`proof-${result.proofNote}-${lang}`} text={result.proofNote === 'proven_optimal'
                 ? copy.proofBest
                 : result.proofNote === 'best_found_feasible'
                   ? copy.proofWorking
                   : result.proofNote === 'proven_infeasible'
                     ? copy.proofNoFit
-                    : copy.proofUnknown}
+                    : copy.proofUnknown} />
             </p>
           )}
 

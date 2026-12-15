@@ -1,3 +1,4 @@
+import { AnimatedWords } from './AnimatedWords';
 import { Flag, Lock, Moon } from 'lucide-react';
 import { motion } from 'motion/react';
 import { WEEK_DAYS } from '../data/demoWeek';
@@ -121,10 +122,10 @@ export function WeekGrid({
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h2
-            id="schedule-heading"
+            id="schedule-heading" aria-label={copy.sectionTitle}
             className="font-serif text-2xl sm:text-[1.75rem] font-semibold tracking-tight text-[#0B3B3C] dark:text-[#EEF6F4]"
           >
-            {copy.sectionTitle}
+            <AnimatedWords text={copy.sectionTitle} lang={lang} />
           </h2>
           <p className="mt-1 text-sm text-[#456968] dark:text-[#9EC0BA]">
             {copy.sectionSubtitle}

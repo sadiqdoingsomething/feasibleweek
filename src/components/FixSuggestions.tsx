@@ -1,3 +1,4 @@
+import { AnimatedWords } from './AnimatedWords';
 import { ArrowRight, Check, CheckCircle2, ChevronDown, ChevronUp, Copy, Eye } from 'lucide-react';
 import { motion, useReducedMotion } from 'motion/react';
 import { useState } from 'react';
@@ -59,10 +60,10 @@ export function FixSuggestions({
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h2
-            id="fixes-heading"
+            id="fixes-heading" aria-label={copy.sectionTitle}
             className="font-serif text-2xl sm:text-[1.75rem] font-semibold tracking-tight text-[#0B3B3C] dark:text-[#EEF6F4]"
           >
-            {copy.sectionTitle}
+            <AnimatedWords text={copy.sectionTitle} lang={lang} />
           </h2>
           <p className="mt-1 text-sm text-[#456968] dark:text-[#9EC0BA]">
             {copy.sectionSubtitle}

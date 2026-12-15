@@ -1,3 +1,4 @@
+import { AnimatedWords } from './AnimatedWords';
 import { AlertTriangle, Minus, Plus, ShieldCheck } from 'lucide-react';
 import { motion, useReducedMotion } from 'motion/react';
 import { SLEEP_PRESETS } from '../data/demoWeek';
@@ -64,8 +65,8 @@ export function SleepShieldCard({
               {sleepCompression.isCompressed ? copy.compressedBadge : copy.protectedBadge}
             </span>
           </div>
-          <h2 id="sleep-shield-heading" className="font-serif text-2xl font-semibold text-white">
-            {copy.title}
+          <h2 id="sleep-shield-heading" aria-label={copy.title} className="font-serif text-2xl font-semibold text-white">
+            <AnimatedWords text={copy.title} lang={lang} />
           </h2>
           <p className="mt-1 text-xs sm:text-sm text-teal-100/85 leading-relaxed">
             {copy.subtitle}

@@ -39,7 +39,7 @@ export function TopBar({
       <div className="mx-auto flex max-w-[1280px] flex-wrap items-center justify-between gap-x-3 gap-y-2 px-3 py-2 min-[480px]:px-4 sm:px-6 xl:gap-x-6">
         <a
           href="#verdict"
-          className="font-serif text-xl font-semibold tracking-tight text-[#0B3B3C] dark:text-[#E7F2EF] whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F4C4D] dark:focus-visible:ring-teal-300 rounded-md px-1 py-1"
+          className="logo-pop font-serif text-xl font-semibold tracking-tight text-[#0B3B3C] dark:text-[#E7F2EF] whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F4C4D] dark:focus-visible:ring-teal-300 rounded-md px-1 py-1"
         >
           FeasibleWeek
         </a>

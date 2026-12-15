@@ -1,3 +1,4 @@
+import { AnimatedWords } from './AnimatedWords';
 import { FileSearch, ShieldAlert } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { NOTICE_SAMPLES, WEEK_DAYS } from '../data/demoWeek';
@@ -83,10 +84,10 @@ export function MethodologyAndProof({ lang, copy, noticeCopy }: MethodologyAndPr
     <RevealWindow id="methodology" ariaLabelledBy="methodology-heading" className="p-5 sm:p-7 space-y-6">
       <div>
         <h2
-          id="methodology-heading"
+          id="methodology-heading" aria-label={copy.sectionTitle}
           className="font-serif text-2xl sm:text-[1.75rem] font-semibold tracking-tight text-[#0B3B3C] dark:text-[#EEF6F4]"
         >
-          {copy.sectionTitle}
+          <AnimatedWords text={copy.sectionTitle} lang={lang} />
         </h2>
         <p className="mt-1 text-sm text-[#456968] dark:text-[#9EC0BA]">{copy.sectionSubtitle}</p>
       </div>
