@@ -85,7 +85,7 @@ def test_hidden_css_and_invalid_persistence_and_footer():
     js = (ROOT / "app/static/app.js").read_text()
     assert "validRequestShape" in js and "clearPersistedRequest();" in js
     html = (ROOT / "app/static/index.html").read_text()
-    assert 'id="app-version"' in html and "v0.3.0" in html
+    assert 'id="app-version"' in html and "v0.4.0" in html
     for text in (html, js, (ROOT / "README.md").read_text()):
         assert "proves whether" not in text
         assert "smallest fix" not in text.lower()
@@ -94,7 +94,7 @@ def test_hidden_css_and_invalid_persistence_and_footer():
 
 def test_health_version():
     h = client.get("/health").json()
-    assert h["version"] == main_mod.APP_VERSION == "0.3.0"
+    assert h["version"] == main_mod.APP_VERSION == "0.4.0"
     assert h["commit"] is None or isinstance(h["commit"], str)
     assert h["max_concurrent_solves"] >= 1
 
