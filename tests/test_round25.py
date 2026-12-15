@@ -98,9 +98,9 @@ def test_solver_source_indicator_en_bn():
     assert 'data-testid="solver-source-indicator"' in hero
     assert "engineCopy.sourceLabel" in hero
     i18n = read("src/i18n/translations.ts")
-    assert "Solver source:" in i18n
-    assert "সলভারের উৎস:" in i18n
-    assert "not CP-SAT" in i18n
+    assert "Checked by:" in i18n
+    assert "যাচাই করেছে:" in i18n
+    assert "Browser estimate only" in i18n
 
 
 def test_fallback_parity_golden_tests_exist():
