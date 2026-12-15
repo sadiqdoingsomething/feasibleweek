@@ -100,6 +100,7 @@ export interface FixSuggestion {
   rationale: string;
   rationaleBn: string;
   costDisclosure: string;
+  costDisclosureBn?: string;
   costScore: number;
   fixesInfeasibility: boolean;
   remainingShortfallHours: number;
@@ -152,8 +153,11 @@ export interface GreedyComparison {
   explanation: string;
 }
 
+export type ProofNote = 'proven_optimal' | 'best_found_feasible' | 'proven_infeasible' | 'unknown_timeout' | 'invalid';
+
 export interface SolverResult {
   engineSource: EngineSource;
+  proofNote?: ProofNote | null;
   status: SolverStatus;
   feasible: boolean;
   shortfallHours: number;
