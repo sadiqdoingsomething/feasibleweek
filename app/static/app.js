@@ -35,6 +35,14 @@
     verdictMiniHeadline: document.getElementById("verdict-mini-headline"),
     btnVerdictMiniTop: document.getElementById("btn-verdict-mini-top"),
     verdictDetail: document.getElementById("verdict-detail"),
+    capacityFill: document.getElementById("capacity-fill"),
+    capacitySummary: document.getElementById("capacity-summary"),
+    capacityTrack: document.getElementById("capacity-track"),
+    capacityAvailable: document.getElementById("capacity-available"),
+    capacityOverflow: document.getElementById("capacity-overflow"),
+    capacityAvailableLabel: document.getElementById("capacity-available-label"),
+    capacityOverflowLabel: document.getElementById("capacity-overflow-label"),
+    capacityPreviewNote: document.getElementById("capacity-preview-note"),
     validationErrorsBox: document.getElementById("validation-errors-box"),
 
     uncertaintyStrip: document.getElementById("uncertainty-strip"),
@@ -136,12 +144,14 @@
   }
   // Mirrors BOUNDS in app/models.py exactly (round9 test asserts parity).
   const BOUNDS={sleep:[6,12],sleepStart:[0,23],focus:[0.5,16],contiguous:[0.5,8],horizon:[1,14],solverLimit:[0,5],effort:[0,168],titleMax:160,maxTasks:50,maxFixed:100,minBlock:[1,48]};
-  Object.assign(I18N.en,{moreActions:"More",back:"Back",next:"Next",finish:"Finish",endTour:"End tour",restoreSaved:"Restore my saved week",showPanel:"Show",hidePanel:"Hide",skipVerdict:"Skip to solver verdict",scenarioControls:"Scenario controls",scheduleView:"Schedule algorithm view",gridLegend:"Grid legend",weekGrid:"Weekly schedule grid",dailyTimeline:"Daily schedule timeline",certRepairs:"Certificate and repair actions",sampleNotices:"Sample notices",currentVerdict:"Current verdict",backVerdict:"Back to full verdict",footerNote:"Checks the supplied workload under an explicit 30-minute model; sleep is never cut. Bangla/Banglish notice patterns are recognized for review — always confirm extracted fields.",certBasis:"How “available” is counted",certAssumptions:"Model assumptions",tourLeft:"Guided demo · about {s}s left (take as long as you need)",icsNone:"No events found in that .ics file.",icsBad:"Could not read that .ics file.",icsImported:"Imported {n} fixed block(s) — re-checking your week.",icsOutside:"{n} imported block(s) fall outside this week and will not show in the grid.",navWeek:"Week",navFixes:"Fixes",navTasks:"Tasks",navNotice:"Notice"});
-  Object.assign(I18N.bn,{moreActions:"আরও",back:"পেছনে",next:"পরের",finish:"শেষ করুন",endTour:"ট্যুর শেষ করুন",restoreSaved:"আমার সংরক্ষিত সপ্তাহ ফিরিয়ে আনুন",showPanel:"দেখান",hidePanel:"লুকান",skipVerdict:"সলভারের সিদ্ধান্তে যান",scenarioControls:"দৃশ্য নিয়ন্ত্রণ",scheduleView:"সূচির অ্যালগরিদম দেখা",gridLegend:"গ্রিডের চিহ্ন",weekGrid:"সাপ্তাহিক সূচির গ্রিড",dailyTimeline:"দৈনিক সূচির তালিকা",certRepairs:"প্রমাণপত্র ও ফিক্স",sampleNotices:"নমুনা নোটিশ",currentVerdict:"বর্তমান সিদ্ধান্ত",backVerdict:"পুরো সিদ্ধান্তে ফিরুন",footerNote:"৩০-মিনিটের স্পষ্ট মডেলে দেওয়া কাজ যাচাই করে; ঘুম কখনো কাটা হয় না। বাংলা/বাংলিশ নোটিশের ধরন পর্যালোচনার জন্য চেনা হয় — তথ্য সবসময় নিশ্চিত করুন।",certBasis:"“পাওয়া যাবে” কীভাবে গোনা হয়",certAssumptions:"মডেলের অনুমান",tourLeft:"গাইডেড ডেমো · প্রায় {s} সেকেন্ড বাকি (যত সময় লাগে নিন)",icsNone:"এই .ics ফাইলে কোনো ইভেন্ট পাওয়া যায়নি।",icsBad:"এই .ics ফাইল পড়া যায়নি।",icsImported:"{n}টি স্থির ব্লক আমদানি হয়েছে — সপ্তাহ আবার যাচাই হচ্ছে।",icsOutside:"{n}টি আমদানি করা ব্লক এই সপ্তাহের বাইরে, গ্রিডে দেখা যাবে না।",navWeek:"সপ্তাহ",navFixes:"ফিক্স",navTasks:"কাজ",navNotice:"নোটিশ"});
+  Object.assign(I18N.en,{moreActions:"More",back:"Back",next:"Next",finish:"Finish",endTour:"End tour",restoreSaved:"Restore my saved week",showPanel:"Show",hidePanel:"Hide",skipVerdict:"Skip to solver verdict",scenarioControls:"Scenario controls",scheduleView:"Schedule algorithm view",gridLegend:"Grid legend",weekGrid:"Weekly schedule grid",dailyTimeline:"Daily schedule timeline",certRepairs:"Certificate and repair actions",sampleNotices:"Sample notices",currentVerdict:"Current verdict",backVerdict:"Back to full verdict",footerNote:"Checks the supplied workload under an explicit 30-minute model; sleep is never cut. Bangla/Banglish notice patterns are recognized for review — always confirm extracted fields.",certBasis:"How “available” is counted",certAssumptions:"Model assumptions",tourLeft:"Guided demo · about {s}s left (take as long as you need)",icsNone:"No events found in that .ics file.",icsBad:"Could not read that .ics file.",icsImported:"Imported {n} fixed block(s) — re-checking your week.",icsOutside:"{n} imported block(s) fall outside this week and will not show in the grid.",icsTruncated:"{n} extra calendar item(s) were skipped at the import safety limit.",icsCapacity:"Your week already holds the maximum 100 fixed blocks, so no more were added.",navWeek:"Week",navFixes:"Fixes",navTasks:"Tasks",navNotice:"Notice"});
+  Object.assign(I18N.bn,{moreActions:"আরও",back:"পেছনে",next:"পরের",finish:"শেষ করুন",endTour:"ট্যুর শেষ করুন",restoreSaved:"আমার সংরক্ষিত সপ্তাহ ফিরিয়ে আনুন",showPanel:"দেখান",hidePanel:"লুকান",skipVerdict:"সলভারের সিদ্ধান্তে যান",scenarioControls:"দৃশ্য নিয়ন্ত্রণ",scheduleView:"সূচির অ্যালগরিদম দেখা",gridLegend:"গ্রিডের চিহ্ন",weekGrid:"সাপ্তাহিক সূচির গ্রিড",dailyTimeline:"দৈনিক সূচির তালিকা",certRepairs:"প্রমাণপত্র ও ফিক্স",sampleNotices:"নমুনা নোটিশ",currentVerdict:"বর্তমান সিদ্ধান্ত",backVerdict:"পুরো সিদ্ধান্তে ফিরুন",footerNote:"৩০-মিনিটের স্পষ্ট মডেলে দেওয়া কাজ যাচাই করে; ঘুম কখনো কাটা হয় না। বাংলা/বাংলিশ নোটিশের ধরন পর্যালোচনার জন্য চেনা হয় — তথ্য সবসময় নিশ্চিত করুন।",certBasis:"“পাওয়া যাবে” কীভাবে গোনা হয়",certAssumptions:"মডেলের অনুমান",tourLeft:"গাইডেড ডেমো · প্রায় {s} সেকেন্ড বাকি (যত সময় লাগে নিন)",icsNone:"এই .ics ফাইলে কোনো ইভেন্ট পাওয়া যায়নি।",icsBad:"এই .ics ফাইল পড়া যায়নি।",icsImported:"{n}টি স্থির ব্লক আমদানি হয়েছে — সপ্তাহ আবার যাচাই হচ্ছে।",icsOutside:"{n}টি আমদানি করা ব্লক এই সপ্তাহের বাইরে, গ্রিডে দেখা যাবে না।",icsTruncated:"আমদানির নিরাপত্তা সীমায় {n}টি অতিরিক্ত ক্যালেন্ডার আইটেম বাদ গেছে।",icsCapacity:"আপনার সপ্তাহে ইতিমধ্যে সর্বোচ্চ ১০০টি স্থির ব্লক আছে, তাই আর যোগ হয়নি।",navWeek:"সপ্তাহ",navFixes:"ফিক্স",navTasks:"কাজ",navNotice:"নোটিশ"});
   Object.assign(I18N.en,{themeLabel:"Theme",themeSystem:"System",themeLight:"Light",themeDark:"Dark",icsUnsupported:"{n} recurring rule(s) were not fully supported; only the first occurrence was imported.",icsDuplicates:"{n} duplicate block(s) skipped.",focusBlocks:"Focus blocks",contextSwitches:"Context switches"});
   Object.assign(I18N.bn,{themeLabel:"থিম",themeSystem:"সিস্টেম",themeLight:"হালকা",themeDark:"গাঢ়",icsUnsupported:"{n}টি পুনরাবৃত্তির নিয়ম পুরোপুরি সমর্থিত নয়; শুধু প্রথমটি আমদানি হয়েছে।",icsDuplicates:"{n}টি একই ব্লক বাদ দেওয়া হয়েছে।",focusBlocks:"মনোযোগের ব্লক",contextSwitches:"কাজ বদল"});
   Object.assign(I18N.en,{loading:"Loading",syntheticDemo:"Synthetic demo data",status_FEASIBLE:"Feasible",status_INFEASIBLE:"Doesn't fit",status_UNKNOWN:"No conclusion",status_INVALID:"Check fields",status_ERROR:"Error",aiOff:"AI: Off (deterministic)",aiOptional:"AI: Optional (Gemini configured)",noticeSub:"English, Banglish & Bangla · Missing fields stay empty · Confirmation required",kind_class:"Class",kind_lab:"Lab",kind_work:"Work",kind_personal:"Personal",kind_other:"Other",titlePlaceholder:"e.g. CSE 335 Quiz",noticePlaceholder:"Paste English, Banglish, or Bangla notice lines here...",aiDisclosure:"Privacy: if you tick this and Gemini is configured, the notice text you paste is sent to Google Gemini for extraction. Leave it unticked to parse deterministically on this server only. Never paste passwords or private personal data.",timeout:"That took too long and was stopped — check your connection, then retry.",pasteFirst:"Paste an assignment notice before parsing.",copied:"Draft copied.",copyManual:"Select and copy the draft text manually."});
   Object.assign(I18N.bn,{loading:"লোড হচ্ছে",syntheticDemo:"কৃত্রিম ডেমো তথ্য",status_FEASIBLE:"ধরে",status_INFEASIBLE:"ধরে না",status_UNKNOWN:"সিদ্ধান্ত নেই",status_INVALID:"তথ্য যাচাই করুন",status_ERROR:"ত্রুটি",aiOff:"AI: বন্ধ (নির্ধারিত নিয়মে)",aiOptional:"AI: ঐচ্ছিক (Gemini সেট করা আছে)",noticeSub:"ইংরেজি, বাংলিশ ও বাংলা · না-থাকা তথ্য খালি থাকে · নিশ্চিত করা লাগবে",kind_class:"ক্লাস",kind_lab:"ল্যাব",kind_work:"কাজ",kind_personal:"ব্যক্তিগত",kind_other:"অন্যান্য",titlePlaceholder:"যেমন CSE 335 কুইজ",noticePlaceholder:"ইংরেজি, বাংলিশ বা বাংলা নোটিশের লাইন এখানে পেস্ট করুন...",aiDisclosure:"গোপনীয়তা: এটি টিক দিলে ও Gemini সেট থাকলে, পেস্ট করা নোটিশের লেখা তথ্য বের করতে Google Gemini-তে পাঠানো হবে। টিক না দিলে শুধু এই সার্ভারে নির্ধারিত নিয়মে পড়া হবে। পাসওয়ার্ড বা ব্যক্তিগত গোপন তথ্য পেস্ট করবেন না।",timeout:"অনেক সময় লাগায় থামানো হয়েছে — সংযোগ দেখে আবার চেষ্টা করুন।",pasteFirst:"পড়ার আগে একটি অ্যাসাইনমেন্ট নোটিশ পেস্ট করুন।",copied:"বার্তা কপি হয়েছে।",copyManual:"বার্তার লেখা নিজে নির্বাচন করে কপি করুন।"});
+  Object.assign(I18N.en,{capacityTitle:"Busy-window capacity",capacityPreviewFix:"Preview: this re-checked fix removes the {h} shortfall — sleep stays protected.",capacityPreviewRemaining:"Preview: shortfall would fall to {h}."});
+  Object.assign(I18N.bn,{capacityTitle:"ব্যস্ত সময়ের ধারণক্ষমতা",capacityPreviewFix:"ঝলক: আবার যাচাই করা এই ফিক্সে {h} ঘাটতি থাকবে না — ঘুম সুরক্ষিত থাকবে।",capacityPreviewRemaining:"ঝলক: ঘাটতি কমে {h} হবে।"});
   function statusText(s){return t("status_"+String(s||"UNKNOWN").toUpperCase());}
   function fmtNum(n,digits=1){return new Intl.NumberFormat(locale(),{minimumFractionDigits:digits,maximumFractionDigits:digits}).format(Number(n));}
   function fmtHours(n){return fmtNum(n,1)+(state.lang==="bn"?" ঘণ্টা":"h");}
@@ -488,10 +498,13 @@
     if (els.verdictMiniHeadline) els.verdictMiniHeadline.textContent = headline || "";
   }
   function syncHeaderHeight() {
+    // Measure BOTH sticky bars live: language/theme/wrap changes resize the
+    // header, and a stale --header-h is what let content slide under the
+    // context bar. ResizeObserver below re-runs this on any size change.
     const header = document.querySelector(".ledger-header");
-    if (!header) return;
     const sticky = window.innerWidth > 800;
-    document.documentElement.style.setProperty("--header-h", (sticky ? header.offsetHeight : 0) + "px");
+    document.documentElement.style.setProperty("--header-h", (sticky && header ? header.offsetHeight : 0) + "px");
+    if (els.verdictMini) document.documentElement.style.setProperty("--context-h", els.verdictMini.offsetHeight + "px");
   }
   function updateVerdictMiniVisibility() {
     if (!els.verdictMini || !els.verdictBanner) return;
@@ -511,6 +524,7 @@
     els.verdictHeadline.textContent = t("backendFailed");
     syncVerdictMini("ERROR", els.verdictHeadline.textContent);
     els.verdictDetail.textContent = message;
+    clearCapacityFill();
     clearNode(els.verdictTelemetry);
     clearNode(els.validationErrorsBox);
     if(opts&&(opts.status===503||opts.status===429||opts.retry)){
@@ -532,6 +546,59 @@
 
   function localizedHeadline(sol){return state.lang==="bn"||!sol.verdict_headline?FWI18N.headline(sol,state.lang):sol.verdict_headline;}
   function localizedDetail(sol){return state.lang==="bn"||!sol.verdict_detail?FWI18N.detail(sol,state.currentRequest||{},state.lang):sol.verdict_detail;}
+  /* Round 16 capacity-fill signature (Dribbble formula, original build):
+     load = required / available from the BACKEND certificate only.
+     Track width = max(required, available); solid segment = available,
+     hatched segment = shortfall. Never shown for a structural clash with
+     0.0h shortfall, where a bar would falsely imply the week fits. */
+  let capacityState = null;
+  function prefersReducedMotion(){return !!(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches);}
+  function clearCapacityFill(){
+    capacityState = null;
+    if (els.capacityFill) els.capacityFill.hidden = true;
+    if (els.capacityPreviewNote) els.capacityPreviewNote.hidden = true;
+  }
+  function renderCapacityFill(sol){
+    const c = sol && sol.certificate;
+    if (!els.capacityFill || !c || !(c.shortfall_hours > 0) || !(c.required_hours > 0) || !(c.available_hours >= 0)) { clearCapacityFill(); return; }
+    const total = Math.max(c.required_hours, c.available_hours, 0.5);
+    const availablePct = 100 * c.available_hours / total;
+    const overflowPct = 100 * c.shortfall_hours / total;
+    capacityState = { shortfall: c.shortfall_hours, overflowPct };
+    els.capacityFill.hidden = false;
+    els.capacityFill.classList.remove("is-previewing");
+    els.capacityPreviewNote.hidden = true;
+    els.capacitySummary.textContent = `${t("required")} ${fmtHours(c.required_hours)} · ${t("available")} ${fmtHours(c.available_hours)}`;
+    els.capacityTrack.setAttribute("aria-label", `${t("capacityTitle")}: ${t("required")} ${fmtHours(c.required_hours)}, ${t("available")} ${fmtHours(c.available_hours)}, ${t("shortfall")} ${fmtHours(c.shortfall_hours)}`);
+    els.capacityAvailableLabel.textContent = `${t("available")} ${fmtHours(c.available_hours)}`;
+    els.capacityOverflowLabel.textContent = `${t("shortfall")} ${fmtHours(c.shortfall_hours)}`;
+    const paint = () => {
+      els.capacityAvailable.style.width = availablePct.toFixed(2) + "%";
+      els.capacityOverflow.style.width = overflowPct.toFixed(2) + "%";
+    };
+    if (prefersReducedMotion()) { paint(); }
+    else {
+      els.capacityAvailable.style.width = "0%";
+      els.capacityOverflow.style.width = "0%";
+      requestAnimationFrame(() => requestAnimationFrame(paint));
+    }
+  }
+  function previewCapacity(remaining){
+    if (!capacityState || remaining == null || !els.capacityFill) return;
+    const ratio = Math.max(0, Math.min(1, remaining / capacityState.shortfall));
+    els.capacityFill.classList.add("is-previewing");
+    els.capacityOverflow.style.width = (capacityState.overflowPct * ratio).toFixed(2) + "%";
+    els.capacityPreviewNote.textContent = remaining <= 0
+      ? t("capacityPreviewFix").replace("{h}", fmtHours(capacityState.shortfall))
+      : t("capacityPreviewRemaining").replace("{h}", fmtHours(remaining));
+    els.capacityPreviewNote.hidden = false;
+  }
+  function clearCapacityPreview(){
+    if (!capacityState || !els.capacityFill) return;
+    els.capacityFill.classList.remove("is-previewing");
+    els.capacityOverflow.style.width = capacityState.overflowPct.toFixed(2) + "%";
+    els.capacityPreviewNote.hidden = true;
+  }
   function renderPartialAndSlack(sol) {
     const pp = sol.partial_plan, L = state.lang;
     clearNode(els.partialPlan); clearNode(els.slackStrip);
@@ -569,6 +636,7 @@
     els.verdictHeadline.textContent = localizedHeadline(sol);
     syncVerdictMini(sol.status, els.verdictHeadline.textContent);
     els.verdictDetail.textContent = localizedDetail(sol);
+    renderCapacityFill(sol);
 
     clearNode(els.verdictTelemetry);
     if (sol.stats) {
@@ -774,7 +842,7 @@
         const box = document.createElement("div");
         const isGreedyBlk = isGreedy && blk.kind === "task";
         const kindClass = blk.partial ? "grid-block-partial" : isGreedyBlk ? "grid-block-greedy" : `grid-block-${blk.kind}`;
-        box.className = `grid-block ${kindClass}${durMin < 60 ? " is-short" : ""}`;
+        box.className = `grid-block ${kindClass}${durMin < 45 ? " is-tiny" : durMin < 90 ? " is-short" : ""}`;
         box.style.top = `${(startMin / 1440) * 100}%`;
         box.style.height = `${(durMin / 1440) * 100}%`;
         if (seg.lanes > 1) {
@@ -831,7 +899,7 @@
         if (dl >= dayStart && dl < dayEnd) {
           const min = (dl.getTime() - dayStart.getTime()) / 60000;
           const marker = document.createElement("div");
-          marker.className = "deadline-marker";
+          marker.className = "deadline-marker" + (min < 60 ? " tag-below" : "");
           marker.style.top = `${(min / 1440) * 100}%`;
           const tag = document.createElement("span");
           tag.className = "deadline-marker-tag";
@@ -992,6 +1060,14 @@
       card.className = rep.fixes_infeasibility
         ? "repair-item"
         : "repair-item repair-item-failed";
+      card.style.setProperty("--repair-i", String(Math.min(repIdx, 7)));
+      const remaining = rep.fixes_infeasibility ? 0 : rep.remaining_shortfall_hours;
+      if (remaining != null) {
+        card.addEventListener("mouseenter", () => previewCapacity(remaining));
+        card.addEventListener("mouseleave", clearCapacityPreview);
+        card.addEventListener("focusin", () => previewCapacity(remaining));
+        card.addEventListener("focusout", (e) => { if (!card.contains(e.relatedTarget)) clearCapacityPreview(); });
+      }
 
       const top = document.createElement("div");
       top.className = "repair-top";
@@ -1605,7 +1681,65 @@ const refDt = noticeReferenceIso();
     [".panel-schedule","4/6 · Your week hour by hour. Compare Smart check with Simple greedy to see why a modeled check beats guessing.","৪/৬ · আপনার সপ্তাহ ঘণ্টায় ঘণ্টায়। স্মার্ট যাচাই বনাম সাধারণ গ্রিডি তুলনা করুন।"],
     [".panel-evidence","5/6 · Paste a Bangla, Banglish or English notice. Every field cites its source line; you confirm before anything is added.","৫/৬ · বাংলা, বাংলিশ বা ইংরেজি নোটিশ পেস্ট করুন। প্রতিটি তথ্যের উৎস লাইন আছে; নিশ্চিত না করলে কিছু যোগ হয় না।"],
     ["#verdict-banner","6/6 · Export the summary/calendar, import your .ics timetable, or tap “Something changed” when life happens — recovery fixes are re-checked.","৬/৬ · সারসংক্ষেপ/ক্যালেন্ডার রপ্তানি করুন, .ics সময়সূচি আমদানি করুন, বা “কিছু বদলে গেছে” চাপুন — পুনরুদ্ধারের ফিক্স আবার যাচাই হয়।"]];
-  let tourIdx=0,tourStart=0,tourTimer=null;
+  let tourIdx=0,tourStart=0,tourTimer=null,tourSnapshot=null;
+  const cloneJson=v=>v==null?null:JSON.parse(JSON.stringify(v));
+  function snapshotTourState(){
+    // The guided demo loads the synthetic crunch week over whatever the
+    // student had — including unsaved policy/notice edits. Snapshot the
+    // exact pre-tour state (and persisted week) so ending the tour, by
+    // Finish or End tour, gives their own week back untouched.
+    if(tourSnapshot)return;
+    let persisted=null;try{persisted=localStorage.getItem(REQUEST_KEY);}catch(_e){}
+    tourSnapshot={
+      originalRequest:cloneJson(state.originalRequest),
+      currentRequest:cloneJson(state.currentRequest),
+      undoRequest:cloneJson(state.undoRequest),
+      currentSolution:cloneJson(state.currentSolution),
+      viewMode:state.viewMode,lastParsed:cloneJson(state.lastParsed),
+      noticeAnchored:Boolean(state.noticeAnchored),persisted,
+      syntheticHidden:els.syntheticBadge.hidden,
+      evidenceHidden:els.evidenceWorkspace.hidden,
+      parseErrorHidden:els.parseErrorBox.hidden,
+      anchorNoteHidden:els.noticeAnchorNote?els.noticeAnchorNote.hidden:true,
+      confirmChecked:els.chkConfirmEvidence.checked,
+      confirmDisabled:els.btnConfirmAdd.disabled,
+      noticeText:els.noticeTextarea.value,
+      newEarliest:els.newEarliest.value,newDeadline:els.newDeadline.value,
+      policy:{sleep:els.inpSleep.value,sleepStart:els.inpSleepStart.value,
+        dailyCap:els.inpDailyCap.value,horizon:els.inpHorizon.value},
+    };
+  }
+  function restoreTourState(){
+    if(!tourSnapshot)return;
+    const snap=tourSnapshot;tourSnapshot=null;
+    cancelPendingSolve();
+    state.originalRequest=cloneJson(snap.originalRequest);
+    state.currentRequest=cloneJson(snap.currentRequest);
+    state.undoRequest=cloneJson(snap.undoRequest);
+    state.currentSolution=cloneJson(snap.currentSolution);
+    state.viewMode=snap.viewMode;state.lastParsed=cloneJson(snap.lastParsed);
+    state.noticeAnchored=snap.noticeAnchored;
+    try{
+      if(snap.persisted==null)localStorage.removeItem(REQUEST_KEY);
+      else localStorage.setItem(REQUEST_KEY,snap.persisted);
+    }catch(_e){}
+    els.syntheticBadge.hidden=snap.syntheticHidden;
+    els.evidenceWorkspace.hidden=snap.evidenceHidden;
+    els.parseErrorBox.hidden=snap.parseErrorHidden;
+    if(els.noticeAnchorNote)els.noticeAnchorNote.hidden=snap.anchorNoteHidden;
+    els.chkConfirmEvidence.checked=snap.confirmChecked;
+    els.btnConfirmAdd.disabled=snap.confirmDisabled;
+    els.noticeTextarea.value=snap.noticeText;
+    els.newEarliest.value=snap.newEarliest;
+    els.newDeadline.value=snap.newDeadline;
+    if(state.currentRequest&&state.currentSolution)renderAll();
+    // Unsaved policy edits win over the render's sync-from-request.
+    els.inpSleep.value=snap.policy.sleep;
+    els.inpSleepStart.value=snap.policy.sleepStart;
+    els.inpDailyCap.value=snap.policy.dailyCap;
+    els.inpHorizon.value=snap.policy.horizon;
+    updateRevertVisibility();
+  }
   function showTourStep(){
     document.querySelectorAll(".tour-focus").forEach(el=>el.classList.remove("tour-focus"));
     const [sel,enText,bnText]=tourSteps[tourIdx];
@@ -1618,8 +1752,9 @@ const refDt = noticeReferenceIso();
     if(target&&target.classList.contains("panel"))setPanelOpen(target,true);
     if(target){target.classList.add("tour-focus");target.scrollIntoView({behavior:reducedMotion?"auto":"smooth",block:"center"});}
   }
-  function endTour(){els.guidedPanel.hidden=true;document.querySelectorAll(".tour-focus").forEach(el=>el.classList.remove("tour-focus"));if(tourTimer)clearInterval(tourTimer);tourTimer=null;}
+  function endTour(){els.guidedPanel.hidden=true;document.querySelectorAll(".tour-focus").forEach(el=>el.classList.remove("tour-focus"));if(tourTimer)clearInterval(tourTimer);tourTimer=null;restoreTourState();}
   if(els.btnGuided)els.btnGuided.addEventListener("click",()=>{
+    snapshotTourState();
     if(state.demoBundle)loadScenario("sust_crunch_week");
     tourIdx=0;tourStart=Date.now();els.guidedPanel.hidden=false;showTourStep();
     if(tourTimer)clearInterval(tourTimer);
@@ -1673,25 +1808,37 @@ const refDt = noticeReferenceIso();
     return String(v).replace(/\\n/gi,"\n").replace(/\\,/g,",").replace(/\\;/g,";").replace(/\\\\/g,"\\");
   }
   function parseIcs(text){
-    const unfolded=String(text).replace(/\r\n[ \t]/g,"").replace(/\n[ \t]/g,"");
-    const raw=[];let cur=null;
+    // Safety bounds are enforced while scanning, never after building an
+    // unbounded event list: a hostile/huge .ics cannot grow memory past
+    // these caps. Skipped items are counted so the UI can say so.
+    const MAX_ICS_CHARS=1048576,MAX_ICS_LINES=20000,MAX_RAW_EVENTS=200,
+      MAX_EXPANDED_EVENTS=500,MAX_EXDATES=100;
+    let truncated=0;
+    const source=String(text||"");
+    if(source.length>MAX_ICS_CHARS){
+      const none=[];none.unsupported=0;none.truncated=1;return none;
+    }
+    const unfolded=source.replace(/\r\n[ \t]/g,"").replace(/\n[ \t]/g,"");
+    const raw=[];let cur=null,lineCount=0;
     for(const line of unfolded.split(/\r?\n/)){
-      if(line==="BEGIN:VEVENT")cur={exdates:[]};
+      if(++lineCount>MAX_ICS_LINES){truncated++;break;}
+      if(line==="BEGIN:VEVENT")cur=raw.length<MAX_RAW_EVENTS?{exdates:[]}:null;
       else if(line==="END:VEVENT"){
         if(cur&&cur.start&&!cur.end&&cur.allDay)cur.end=new Date(cur.start.getFullYear(),cur.start.getMonth(),cur.start.getDate()+1);
         if(cur&&cur.start&&cur.end&&cur.end>cur.start)raw.push(cur);
+        else if(!cur)truncated++;
         cur=null;
       }
       else if(cur){const i=line.indexOf(":");if(i<0)continue;
         const head=line.slice(0,i),key=head.split(";")[0].toUpperCase(),val=line.slice(i+1);
         const tz=(head.match(/TZID=([^;:]+)/i)||[])[1];
-        if(key==="SUMMARY")cur.title=icsUnescape(val).replace(/\n/g," ").slice(0,160);
-        if(key==="UID")cur.uid=val.trim();
+        if(key==="SUMMARY")cur.title=icsUnescape(val.slice(0,1000)).replace(/\n/g," ").slice(0,160);
+        if(key==="UID")cur.uid=val.trim().slice(0,200);
         if(key==="DTSTART"){cur.start=parseIcsDate(val,tz);cur.allDay=/^\d{8}$/.test(val.trim());}
         if(key==="DTEND")cur.end=parseIcsDate(val,tz);
         if(key==="RECURRENCE-ID")cur.recurrenceId=parseIcsDate(val,tz);
-        if(key==="EXDATE")val.split(",").forEach(v=>{const d=parseIcsDate(v.trim(),tz);if(d)cur.exdates.push(d);});
-        if(key==="RRULE")cur.rrule=val.trim();
+        if(key==="EXDATE")val.slice(0,4000).split(",").slice(0,MAX_EXDATES).forEach(v=>{const d=parseIcsDate(v.trim(),tz);if(d&&cur.exdates.length<MAX_EXDATES)cur.exdates.push(d);});
+        if(key==="RRULE")cur.rrule=val.trim().slice(0,500);
         if(key==="DURATION"&&cur.start&&!cur.end){
           const dm=val.match(/^P(?:(\d+)W)?(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?)?$/);
           if(dm)cur.end=new Date(cur.start.getTime()+(((+dm[1]||0)*7+(+dm[2]||0))*24*60+(+dm[3]||0)*60+(+dm[4]||0))*60000+(+dm[5]||0)*1000);}}
@@ -1781,12 +1928,17 @@ const refDt = noticeReferenceIso();
         .map(d=>({...ev,start:d,end:new Date(d.getTime()+durationMs),rrule:null}));
     }
     for(const ev of raw){
+      if(events.length>=MAX_EXPANDED_EVENTS){truncated++;continue;}
       if(ev.recurrenceId){events.push(ev);continue;}
       events.push(...expand(ev));
-      if(events.length>=500)break;
+      if(events.length>MAX_EXPANDED_EVENTS){
+        truncated+=events.length-MAX_EXPANDED_EVENTS;
+        events.length=MAX_EXPANDED_EVENTS;
+      }
     }
     events.sort((a,b)=>a.start-b.start);
     events.unsupported=unsupported;
+    events.truncated=truncated;
     return events;
   }
   if(els.icsFile)els.icsFile.addEventListener("change",async()=>{
@@ -1795,18 +1947,21 @@ const refDt = noticeReferenceIso();
       if(file.size>1048576){els.icsStatus.textContent=t("icsBad");return;}
       const parsed=parseIcs(await file.text());
       const events=parsed.slice(0,100);
-      if(!events.length){els.icsStatus.textContent=t("icsNone");return;}
+      if(!events.length){els.icsStatus.textContent=t(parsed.truncated?"icsBad":"icsNone");return;}
       state.originalRequest=JSON.parse(JSON.stringify(state.currentRequest));
       state.undoRequest=JSON.parse(JSON.stringify(state.currentRequest));
       state.currentRequest.fixed_blocks=state.currentRequest.fixed_blocks||[];
       const local=x=>`${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,"0")}-${String(x.getDate()).padStart(2,"0")}T${String(x.getHours()).padStart(2,"0")}:${String(x.getMinutes()).padStart(2,"0")}`;
       const seen=new Set(state.currentRequest.fixed_blocks.map(b=>
         `${b.title}|${String(b.start).slice(0,16)}|${String(b.end).slice(0,16)}`));
-      let added=0,duplicates=0;
+      let added=0,duplicates=0,capacitySkipped=0;
       events.forEach(ev=>{
         const block={id:uid("ics"),title:ev.title||"Imported event",start:local(ev.start),end:local(ev.end),kind:"other"};
         const key=`${block.title}|${block.start}|${block.end}`;
         if(seen.has(key)){duplicates++;return;}
+        // Backend accepts at most 100 fixed blocks; never import past it
+        // and turn a good week INVALID.
+        if(state.currentRequest.fixed_blocks.length>=100){capacitySkipped++;return;}
         seen.add(key);added++;
         state.currentRequest.fixed_blocks.push(block);
       });
@@ -1815,6 +1970,8 @@ const refDt = noticeReferenceIso();
       els.icsStatus.textContent=t("icsImported").replace("{n}",fmtNum(added,0))
         +(duplicates?" "+t("icsDuplicates").replace("{n}",fmtNum(duplicates,0)):"")
         +(parsed.unsupported?" "+t("icsUnsupported").replace("{n}",fmtNum(parsed.unsupported,0)):"")
+        +(parsed.truncated?" "+t("icsTruncated").replace("{n}",fmtNum(parsed.truncated,0)):"")
+        +(capacitySkipped?" "+t("icsCapacity"):"")
         +(outside?" "+t("icsOutside").replace("{n}",fmtNum(outside,0)):"");
       runSolve(state.currentRequest);
     }catch(_e){els.icsStatus.textContent=t("icsBad");}
@@ -1844,6 +2001,12 @@ const refDt = noticeReferenceIso();
     els.verdictBanner.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
   });
   syncHeaderHeight(); updateVerdictMiniVisibility();
+  if ("ResizeObserver" in window) {
+    const ro = new ResizeObserver(() => syncHeaderHeight());
+    const hdr = document.querySelector(".ledger-header");
+    if (hdr) ro.observe(hdr);
+    if (els.verdictMini) ro.observe(els.verdictMini);
+  }
   addEventListener("resize", () => { syncHeaderHeight(); updateVerdictMiniVisibility(); }, { passive: true });
   addEventListener("scroll",()=>{const h=document.documentElement,p=h.scrollTop/Math.max(1,h.scrollHeight-h.clientHeight);document.querySelector(".scroll-progress")?.style.setProperty("--p",p);updateVerdictMiniVisibility();},{passive:true});
   document.addEventListener("DOMContentLoaded", init);

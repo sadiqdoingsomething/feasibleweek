@@ -1440,3 +1440,112 @@ body{background:var(--body-bg)}
   .brand-subtitle{display:none}
 }
 @media(prefers-reduced-motion:reduce){.verdict-mini{transition:none}}
+
+/* Round 15: context-bar overlap + grid clipping debug.
+   Root causes: (1) sticky bar floated 8px below a header whose height was
+   only measured on resize, and anchor scroll-margin ignored the bar, so
+   sections/grid top slid underneath it; (2) 28px/hour made a 30-min block
+   14px tall — less than its own padding + one text line — so labels clipped. */
+:root{--hour-px:36px;--context-h:52px;--sticky-offset:calc(var(--header-h) + var(--context-h) + 16px)}
+.verdict-mini{top:var(--header-h);z-index:49;border-radius:0 0 14px 14px;
+  box-shadow:var(--glass-shadow)}
+section[id],.panel,.verdict-banner{scroll-margin-top:var(--sticky-offset)}
+.right-rail{top:var(--sticky-offset);max-height:calc(100vh - var(--sticky-offset) - 16px)}
+.context-nav a:focus-visible,.verdict-mini-btn:focus-visible{outline:3px solid var(--focus-color);outline-offset:2px}
+/* Grid scrolls internally; day headers stay pinned inside it instead of
+   disappearing under the context bar. */
+.week-grid-desktop{overflow:auto;max-height:min(760px,calc(100vh - var(--sticky-offset) - 24px));
+  overscroll-behavior:contain;scrollbar-width:thin}
+.day-col-header,.time-axis-header{position:sticky;top:0;z-index:6;background:var(--bg-muted)}
+.time-axis-col{position:sticky;left:0;z-index:7}
+.time-axis-header{z-index:8}
+/* Short blocks: one compact line that actually fits the geometry. */
+.grid-block{box-sizing:border-box}
+.grid-block.is-short{padding:2px 6px;font-size:11.5px;line-height:1.2}
+.grid-block.is-short .grid-block-title{-webkit-line-clamp:1;white-space:nowrap;text-overflow:ellipsis}
+.grid-block.is-tiny{padding:0 5px;font-size:10.5px;line-height:18px;border-radius:6px}
+.grid-block.is-tiny .grid-block-title{-webkit-line-clamp:1;white-space:nowrap;text-overflow:ellipsis}
+.grid-break{display:flex;align-items:center;justify-content:center;line-height:1.1;padding:0 2px}
+/* Deadline tag: never clipped by the grid top, never wider than its column. */
+.deadline-marker{z-index:5}
+.deadline-marker-tag{max-width:calc(100% - 4px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  border-radius:6px;line-height:1.35}
+.deadline-marker.tag-below .deadline-marker-tag{top:2px}
+@media(max-width:800px){
+  :root{--context-h:96px;--sticky-offset:calc(var(--context-h) + 12px)}
+  .verdict-mini{top:0;border-radius:0 0 14px 14px}
+  .week-grid-desktop{max-height:none}
+}
+
+/* Round 16: Dribbble-formula motion, anti-slop budget.
+   Patterns learned (capacity fill, repair cascade, preview ghost,
+   reversible reveal), built originally. Rules: one easing family,
+   150/240/420/600ms only, transform/opacity/width on data bars,
+   no bounce on data, colour = meaning only, glass on chrome+verdict
+   only (panels/hero solid), no purple gradients/orbs/glow/fake stats. */
+:root{
+  --ease-out:cubic-bezier(.22,1,.36,1);
+  --dur-1:150ms;--dur-2:240ms;--dur-3:420ms;--dur-4:600ms;
+  --capacity-available:var(--accent-primary);
+  --capacity-overflow:repeating-linear-gradient(45deg,var(--status-infeasible-border) 0 5px,var(--status-infeasible-bg) 5px 10px);
+}
+/* Glass budget: blur only where it floats (header, verdict).
+   Content panels and hero are solid so text contrast never depends
+   on what scrolls behind them, and the page stops looking frosted. */
+.panel.glass{backdrop-filter:none;-webkit-backdrop-filter:none;background:var(--card-bg)}
+.hero{backdrop-filter:none;-webkit-backdrop-filter:none;background:var(--accent-soft);color:var(--ink-primary)}
+.verdict-banner.glass{backdrop-filter:blur(14px) saturate(1.25);-webkit-backdrop-filter:blur(14px) saturate(1.25)}
+.header-actions .btn-primary{box-shadow:none}
+/* Capacity fill: the feasibility itself is the animation. */
+.capacity-fill{margin:14px 0 4px}
+.capacity-head{display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:space-between;align-items:baseline;font-size:13px;font-weight:700}
+.capacity-summary,.capacity-labels{font-variant-numeric:tabular-nums}
+.capacity-summary{color:var(--ink-secondary);font-weight:650}
+.capacity-track{display:flex;height:16px;margin:8px 0 6px;border:1px solid var(--border-strong);border-radius:8px;overflow:hidden;background:var(--bg-muted)}
+.capacity-seg{display:block;height:100%;width:0;transition:width var(--dur-4) var(--ease-out)}
+.capacity-available{background:var(--capacity-available)}
+.capacity-overflow{background:var(--capacity-overflow);transition-delay:var(--dur-2)}
+.capacity-fill.is-previewing .capacity-overflow{transition-duration:var(--dur-2);transition-delay:0ms}
+.capacity-labels{display:flex;flex-wrap:wrap;gap:2px 16px;justify-content:space-between;font-size:12.5px;font-weight:650;color:var(--ink-secondary)}
+.capacity-labels #capacity-overflow-label{color:var(--status-infeasible-fg)}
+.capacity-preview-note{margin:8px 0 0;padding:8px 10px;border-radius:8px;background:var(--accent-soft);color:var(--accent-soft-ink);font-size:13px;font-weight:650}
+/* Repair cascade + preview ghost affordance. Fill-mode backwards only,
+   so hover/focus lift still works after the entrance finishes. */
+@keyframes repair-in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.repair-item{animation:repair-in var(--dur-3) var(--ease-out) backwards;animation-delay:calc(var(--repair-i,0)*50ms);
+  transition:transform var(--dur-2) var(--ease-out),border-color var(--dur-2) ease}
+.repair-item:hover,.repair-item:focus-within{transform:translateY(-2px);border-color:var(--accent-primary)}
+.repair-item:not(.repair-item-failed){border-left:3px solid var(--accent-primary)}
+/* Partial plan bar grows in the same motion language. */
+@keyframes plan-grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.plan-bar-placed,.plan-bar-unplaced{display:block;height:100%;transform-origin:left;animation:plan-grow var(--dur-4) var(--ease-out) backwards}
+.plan-bar-unplaced{animation-delay:120ms}
+/* Calmer reversible reveal: 14px rise, no scale, 420ms. IntersectionObserver
+   toggles .inview both ways, so scrolling up reverses it. */
+html.js-anim .reveal{transform:translateY(14px);transition:opacity var(--dur-3) var(--ease-out),transform var(--dur-3) var(--ease-out)}
+html.js-anim .reveal.inview{transform:none}
+/* Scroll progress: solid accent, compositor-only scaleX (no width layout,
+   no rainbow gradient). */
+.scroll-progress{right:0;width:auto;height:3px;background:var(--accent-primary);
+  transform:scaleX(var(--p,0));transform-origin:left}
+/* Buttons: one quiet press, no glow lift. */
+.btn{transition:background-color var(--dur-1) ease,color var(--dur-1) ease,transform var(--dur-1) var(--ease-out)}
+.btn:hover{transform:translateY(-1px);box-shadow:none}
+.btn:active{transform:translateY(0) scale(.99)}
+/* Numbers that carry proof never jitter. */
+.proof-metric-val,.verdict-telemetry,.scenario-pill{font-variant-numeric:tabular-nums}
+@media(max-width:800px){
+  .capacity-head{flex-direction:column;gap:2px}
+  .capacity-labels{justify-content:flex-start}
+}
+@media (forced-colors:active){
+  .capacity-track{border:1px solid ButtonText;background:Canvas}
+  .capacity-available{background:Highlight}
+  .capacity-overflow{background:CanvasText}
+  .capacity-preview-note{background:Canvas;color:CanvasText;border:1px solid ButtonText}
+}
+@media(prefers-reduced-motion:reduce){
+  .capacity-seg,.repair-item,.plan-bar-placed,.plan-bar-unplaced,.btn{animation:none!important;transition:none!important}
+  .repair-item:hover,.repair-item:focus-within,.btn:hover,.btn:active{transform:none}
+  html.js-anim .reveal{opacity:1;transform:none;transition:none}
+}

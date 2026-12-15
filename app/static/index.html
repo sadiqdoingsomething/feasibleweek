@@ -71,7 +71,13 @@
       </div>
 
       <h2 id="verdict-headline" class="verdict-headline" data-i18n="checking">Checking your week…</h2>
-      <p id="verdict-detail" class="verdict-detail"></p><div class="export-row"><button type="button" id="btn-import-ics" class="btn btn-secondary btn-sm" data-i18n="importIcs">Import calendar (.ics)</button><input type="file" id="ics-file" accept=".ics,text/calendar" class="sr-only" tabindex="-1" aria-hidden="true"><span id="ics-status" class="panel-sub" role="status"></span><button type="button" id="btn-export-md" class="btn btn-secondary btn-sm" data-i18n="exportMd">Export summary (.md)</button><button type="button" id="btn-export-ics" class="btn btn-secondary btn-sm" data-i18n="exportIcs">Export calendar (.ics)</button></div>
+      <p id="verdict-detail" class="verdict-detail"></p>
+      <div id="capacity-fill" class="capacity-fill" hidden>
+        <div class="capacity-head"><span data-i18n="capacityTitle">Busy-window capacity</span><span id="capacity-summary" class="capacity-summary"></span></div>
+        <div id="capacity-track" class="capacity-track" role="img" aria-label=""><span id="capacity-available" class="capacity-seg capacity-available"></span><span id="capacity-overflow" class="capacity-seg capacity-overflow"></span></div>
+        <div class="capacity-labels"><span id="capacity-available-label"></span><span id="capacity-overflow-label"></span></div>
+        <p id="capacity-preview-note" class="capacity-preview-note" aria-live="polite" hidden></p>
+      </div><div class="export-row"><button type="button" id="btn-import-ics" class="btn btn-secondary btn-sm" data-i18n="importIcs">Import calendar (.ics)</button><input type="file" id="ics-file" accept=".ics,text/calendar" class="sr-only" tabindex="-1" aria-hidden="true"><span id="ics-status" class="panel-sub" role="status"></span><button type="button" id="btn-export-md" class="btn btn-secondary btn-sm" data-i18n="exportMd">Export summary (.md)</button><button type="button" id="btn-export-ics" class="btn btn-secondary btn-sm" data-i18n="exportIcs">Export calendar (.ics)</button></div>
 
       <div id="validation-errors-box" class="alert-box" role="alert" hidden></div>
 
