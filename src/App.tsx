@@ -157,6 +157,7 @@ export default function App() {
   const [justChecked, setJustChecked] = useState<boolean>(false);
 
   const [backendHealth, setBackendHealth] = useState<'checking' | 'online' | 'offline'>('checking');
+  const [buildCommit, setBuildCommit] = useState<string>('dev');
   const [baseResult, setBaseResult] = useState<SolverResult>(() =>
     getImmediateInitialResult(
       initial.tasks,
@@ -204,6 +205,13 @@ export default function App() {
       // Scroll restoration is best-effort only.
     }
     window.scrollTo(0, 0);
+  }, []);
+
+  useEffect(() => {
+    fetch('/api/health', { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((h) => { if (h?.commit) setBuildCommit(String(h.commit)); })
+      .catch(() => {});
   }, []);
 
   // Sync themePref ('system' | 'light' | 'dark') onto <html>
@@ -534,27 +542,8 @@ export default function App() {
           </div>
         )}
 
-        {/* 45-Second Guided Demo Bar */}
-        <GuidedDemoBar
-          activeStep={demoStep}
-          completedSteps={completedDemoSteps}
-          canApplyBestFix={!baseResult.feasible && Boolean(bestFix)}
-          onStep1ResetCrunch={handleResetDemo}
-          onStep2ApplyBestFix={handleApplyBestFix}
-          onStep3GreedyDemo={() => handleSwitchScenario('greedy')}
-          onStep4JumpToProof={() => {
-            setCompletedDemoSteps((prev) => Array.from(new Set([...prev, 4])));
-            document.getElementById('methodology')?.scrollIntoView?.({
-              behavior: 'smooth',
-              block: 'start',
-            });
-          }}
-          copy={copy.guidedDemo}
-        />
-
-        {/* Verdict Hero (8 cols) + Sleep Shield (4 cols) */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-          <div className="lg:col-span-8">
+        {/* Verdict first, then guided demo and ranked fixes before sleep/proof */}
+        <div>
             <VerdictHero
               result={effectiveScenario.result}
               tasks={effectiveScenario.tasks}
@@ -586,9 +575,40 @@ export default function App() {
               isModified={isModified}
               solveTick={solveTick}
             />
-          </div>
+        </div>
 
-          <div className="lg:col-span-4">
+        {/* 45-Second Guided Demo Bar */}
+        <GuidedDemoBar
+          activeStep={demoStep}
+          completedSteps={completedDemoSteps}
+          canApplyBestFix={!baseResult.feasible && Boolean(bestFix)}
+          onStep1ResetCrunch={handleResetDemo}
+          onStep2ApplyBestFix={handleApplyBestFix}
+          onStep3GreedyDemo={() => handleSwitchScenario('greedy')}
+          onStep4JumpToProof={() => {
+            setCompletedDemoSteps((prev) => Array.from(new Set([...prev, 4])));
+            document.getElementById('methodology')?.scrollIntoView?.({
+              behavior: 'smooth',
+              block: 'start',
+            });
+          }}
+          copy={copy.guidedDemo}
+        />
+
+        {/* Ranked Fix Cards + Grounded Extension Message */}
+        <FixSuggestions
+          fixes={baseResult.fixes}
+          result={baseResult}
+          activePreviewId={previewFix?.id ?? null}
+          onTogglePreview={handleTogglePreview}
+          onApplyFix={handleApplyFix}
+          tasks={tasks}
+          lang={lang}
+          copy={copy.fixes}
+        />
+
+        {/* Sleep Shield after ranked fixes */}
+        <div className="max-w-xl">
             <SleepShieldCard
               sleep={sleep}
               sleepCompression={effectiveScenario.result.sleepCompression}
@@ -610,19 +630,6 @@ export default function App() {
               copy={copy.sleep}
             />
           </div>
-        </div>
-
-        {/* Ranked Fix Cards + Grounded Extension Message */}
-        <FixSuggestions
-          fixes={baseResult.fixes}
-          result={baseResult}
-          activePreviewId={previewFix?.id ?? null}
-          onTogglePreview={handleTogglePreview}
-          onApplyFix={handleApplyFix}
-          tasks={tasks}
-          lang={lang}
-          copy={copy.fixes}
-        />
 
         {/* True 7-Column Time Grid (Desktop) / Stacked Days (Mobile) */}
         <WeekGrid
@@ -694,6 +701,7 @@ export default function App() {
         {lang === 'bn'
           ? 'FeasibleWeek — ঘুম না কমিয়ে আপনার সপ্তাহ ধরে কিনা যাচাই করে। নোটিশ থেকে পাওয়া তথ্য সবসময় নিজে মিলিয়ে নিন।'
           : 'FeasibleWeek — checks whether your week fits without cutting sleep. Always confirm anything read from a notice.'}
+        <span data-testid="footer-commit" className="block mt-1">Build {buildCommit}</span>
       </footer>
     </div>
   );
