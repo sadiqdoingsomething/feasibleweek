@@ -122,3 +122,5 @@ Round 23: **272 passed** (`pytest -q`), node --check clean app.js/sw.js. Local-o
 - Architecture: Dockerfile multi-stage Node build -> Python serves dist same-origin; legacy fallback when dist missing. Not pushed/deployed; screenshot/browser matrix (EN/Bangla x light/dark x mobile/desktop, scroll pop-up, print) still required.
 
 - Round 26: header crowding/overlap fix (wrap/collapse 360–1024px, 44px targets) + pending solver-source state (no fallback flash after Apply best fix). Python suite: 291 tests; frontend: 24 Vitest tests.
+- Round 27: truth-path/anti-slop/security pass. Python suite: 296 tests; frontend: 29 Vitest tests.
+- Round 28: feasible heading (Why it fits / কেন ধরছে), +0.5h capacity headroom min-width no-clip, sensitivity relabelled/explained (Low/Expected/High estimates, Expected matches verdict), sticky-nav scroll-margin 10.5rem below 1180px / 6rem above, reload lands at top on deterministic demo (manual scroll restoration, stale hash stripped). Python suite: 301 passed; frontend: 34 Vitest passed; lint (tsc) clean; Vite build passes (chunk-size warning only). Not screenshot-verified locally.
