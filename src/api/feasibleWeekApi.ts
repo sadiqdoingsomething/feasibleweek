@@ -19,6 +19,7 @@ import {
   NoticeParseOutput,
   ParsedNoticeTask,
   PartialPlan,
+  ProofNote,
   ScheduledSlice,
   SleepSchedule,
   SolverResult,
@@ -348,6 +349,33 @@ function localizeRepairRationaleBn(r: ApiRepairIntervention): string {
   return 'কম গুরুত্বপূর্ণ অংশ ৩০% কমালে ঘুম ও ডেডলাইন ঠিক থাকে।';
 }
 
+const PROOF_NOTE_COPY: Record<string, { en: string; bn: string }> = {
+  proven_optimal: { en: 'best schedule, proven best', bn: 'সেরা সূচি, প্রমাণিত' },
+  best_found_feasible: {
+    en: 'a working schedule, not proven best',
+    bn: 'চলনসই সূচি, সেরা কিনা প্রমাণিত নয়',
+  },
+  proven_infeasible: { en: 'still cannot fit', bn: 'তবু ধরবে না' },
+  unknown_timeout: { en: 'check ran out of time', bn: 'যাচাইয়ের সময় শেষ' },
+  invalid: { en: 'needs fixing first', bn: 'আগে তথ্য ঠিক করতে হবে' },
+};
+
+export function humanProofNote(note: string | null | undefined, lang: 'en' | 'bn'): string {
+  return PROOF_NOTE_COPY[note ?? '']?.[lang] ?? (lang === 'bn' ? 'যাচাই করা হয়েছে' : 'checked');
+}
+
+function proofNoteFromStatusName(
+  statusName: string | undefined,
+  status: SolverStatus
+): ProofNote | null {
+  if (statusName === 'OPTIMAL') return 'proven_optimal';
+  if (status === 'FEASIBLE') return 'best_found_feasible';
+  if (status === 'INFEASIBLE') return 'proven_infeasible';
+  if (status === 'UNKNOWN') return 'unknown_timeout';
+  if (status === 'INVALID') return 'invalid';
+  return null;
+}
+
 export function fromApiSolveResponse(
   apiRes: ApiSolveResponse,
   tasks: TaskItem[],
@@ -392,21 +420,13 @@ export function fromApiSolveResponse(
   });
 
   const cert = apiRes.certificate;
-  const requiredHours = cert
-    ? cert.required_hours
-    : activeTasks.reduce((s, t) => s + taskRequiredSlots(t.effortHours) * 0.5, 0);
-
-  let availableHours: number;
-  if (cert) {
-    availableHours = cert.available_hours;
-  } else if (rawSlackPerDay.length > 0) {
-    availableHours = rawSlackPerDay.reduce((s, d) => s + d.capacity_hours, 0);
-  } else {
-    availableHours = fallbackMetrics.availableHours;
-  }
-
+  // Capacity math: one busy-window definition shared with the fallback
+  // estimator (parity-tested), certificate overrides when present. Never
+  // mix whole-week slack sums with busy-window required hours.
+  const requiredHours = cert ? cert.required_hours : fallbackMetrics.requiredHours;
+  const availableHours = cert ? cert.available_hours : fallbackMetrics.availableHours;
   const shortfallHours = cert ? cert.shortfall_hours : feasible ? 0 : fallbackMetrics.shortfallHours;
-  const headroomHours = feasible ? Math.max(0, Math.round((availableHours - requiredHours) * 2) / 2) : 0;
+  const headroomHours = feasible ? fallbackMetrics.headroomHours : 0;
 
   let bStartDay: DayIndex = fallbackMetrics.bottleneckStartDay;
   let bStartTime = fallbackMetrics.bottleneckStartTime;
@@ -488,11 +508,12 @@ export function fromApiSolveResponse(
   const uncertainty: UncertaintyBand = apiRes.uncertainty
     ? {
         lowStatus: apiRes.uncertainty.low_status,
-        expectedStatus: apiRes.uncertainty.expected_status,
+        // Expected band must agree with the authoritative verdict status.
+        expectedStatus: apiRes.status,
         highStatus: apiRes.uncertainty.high_status,
         label: apiRes.uncertainty.label,
         lowTotalHours: apiRes.uncertainty.low_total_hours,
-        expectedTotalHours: apiRes.uncertainty.expected_total_hours,
+        expectedTotalHours: requiredHours,
         highTotalHours: apiRes.uncertainty.high_total_hours,
         explanation: apiRes.uncertainty.explanation,
       }
@@ -538,12 +559,13 @@ export function fromApiSolveResponse(
       titleBn: localizeRepairTitleBn(r, targetTask),
       rationale: r.cost_disclosure,
       rationaleBn: localizeRepairRationaleBn(r),
-      costDisclosure: `Cost ${r.cost_score.toFixed(1)} · ${r.solver_proof_note}`,
+      costDisclosure: `Disruption score ${r.cost_score.toFixed(1)} · ${humanProofNote(r.solver_proof_note, 'en')}`,
+      costDisclosureBn: `ব্যাঘাতের স্কোর ${r.cost_score.toFixed(1)} · ${humanProofNote(r.solver_proof_note, 'bn')}`,
       costScore: r.cost_score,
       fixesInfeasibility: fixesIt,
       remainingShortfallHours: remShort,
       outcomeLabel: fixesIt
-        ? 'Week fits (CP-SAT proven)'
+        ? 'Week fits after this change'
         : `Shortfall drops to ${remShort.toFixed(1)}h`,
       outcomeLabelBn: fixesIt
         ? 'সপ্তাহ আঁটবে (CP-SAT প্রমাণিত)'
@@ -570,6 +592,7 @@ export function fromApiSolveResponse(
 
   return {
     engineSource,
+    proofNote: proofNoteFromStatusName(apiRes.stats?.status_name, apiRes.status),
     status: apiRes.status,
     feasible,
     shortfallHours,
