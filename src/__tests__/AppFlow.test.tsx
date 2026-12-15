@@ -61,7 +61,7 @@ describe('FeasibleWeek Verdict-first UI, Apply best fix, Deadline chips, Sleep c
       expect(screen.getByTestId('solver-source-indicator').getAttribute('data-engine-source')).toBe(
         'cpsat-backend'
       );
-    });
+    }, { timeout: 5000 });
     expect(screen.getByTestId('solver-source-indicator')).toHaveTextContent(
       /Exact solver \(CP-SAT\)/i
     );

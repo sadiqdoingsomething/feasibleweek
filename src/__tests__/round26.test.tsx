@@ -46,6 +46,7 @@ describe('round26 header crowding + pending solver source', () => {
     vi.stubGlobal(
       'fetch',
       vi.fn().mockImplementation((url: string) => {
+        if (String(url).includes('/health')) return Promise.resolve({ok:true,json:async()=>({commit:'test123'})});
         if (String(url).includes('parse-notice')) return Promise.reject(new Error('parser offline'));
         call += 1;
         if (call === 1) {
