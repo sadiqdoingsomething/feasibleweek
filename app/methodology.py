@@ -24,6 +24,7 @@ from app.demo_data import (
     demo_base,
 )
 from app.models import ParseNoticeRequest, SolveRequest, TaskInput
+from app.greedy_benchmark import run_greedy_comparison
 from app.notice_parser import parse_assignment_notice
 from app.solver import solve_workload
 
@@ -340,6 +341,7 @@ def run_benchmarks() -> dict[str, Any]:
             "a cold-start measurement."
         ),
         "reproduce": "GET /demo returns the two synthetic fixtures pre-solved; POST /solve with their request bodies re-runs them.",
+        "greedy_vs_cpsat": run_greedy_comparison(),
     }
 
 
