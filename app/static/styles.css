@@ -1549,3 +1549,127 @@ html.js-anim .reveal.inview{transform:none}
   .repair-item:hover,.repair-item:focus-within,.btn:hover,.btn:active{transform:none}
   html.js-anim .reveal{opacity:1;transform:none;transition:none}
 }
+
+/* Round 18: audit fixes — DUE lanes, first-paint, sticky focus, print,
+   12px floor, legend not button-like, no duplicate mini-verdict. */
+/* Anchor + keyboard focus land below header+context bar, never under it. */
+html{scroll-padding-top:var(--sticky-offset)}
+:focus-visible{scroll-margin-top:calc(var(--sticky-offset) + 8px);scroll-margin-bottom:24px}
+/* Reveal hides ONLY below-fold pending panels; above-fold is inview
+   before js-anim is added, so first paint can never be blank. */
+html.js-anim .reveal{opacity:1;transform:none}
+html.js-anim .reveal.reveal-pending{opacity:0;transform:translateY(14px)}
+html.js-anim .reveal.reveal-pending.inview{opacity:1;transform:none}
+@media(prefers-reduced-motion:reduce){html.js-anim .reveal.reveal-pending{opacity:1;transform:none;transition:none}}
+/* DUE pills stack in lanes (--due-lane from JS); same-minute grouped. */
+.deadline-marker-tag{top:-16px;transform:translateY(calc(var(--due-lane,0) * -21px))}
+.deadline-marker.tag-below .deadline-marker-tag{top:2px;transform:translateY(calc(var(--due-lane,0) * 21px))}
+/* Short blocks: title + time on one flex line, ellipsis, full text in
+   title/aria-label and the mobile list. 30-min block = 18px tall. */
+.grid-block.is-short,.grid-block.is-tiny{display:flex;align-items:center;gap:6px}
+.grid-block.is-short .grid-block-title,.grid-block.is-tiny .grid-block-title{flex:1 1 auto;min-width:0}
+.grid-block.is-short .grid-block-time{flex:0 0 auto;display:inline-block;margin:0}
+/* 12px floor for essential text (was 10/11px). */
+.time-tick,.grid-block-time,.grid-break,.deadline-marker-tag,.ledger-table th,
+.badge-meta,.mono-tag,.verdict-mini-status{font-size:12px}
+.grid-block.is-short{font-size:12px}
+.grid-block.is-tiny{font-size:12px;line-height:18px}
+.legend-row{font-size:12.5px}
+/* Legend reads as a key, not as buttons: square swatches, no pill. */
+.legend-item{border-radius:4px;padding:3px 8px;cursor:default;box-shadow:none;user-select:none}
+/* Mini-verdict duplicates the banner while it is on screen: show only
+   the section nav until the banner scrolls away (.show from JS). */
+.verdict-mini:not(.show) .verdict-mini-status,
+.verdict-mini:not(.show) .verdict-mini-headline,
+.verdict-mini:not(.show) .verdict-mini-btn{display:none}
+/* Print receipt: verdict + proof + fixes + week, no chrome/controls. */
+@media print{
+  .ledger-header .header-actions,.verdict-mini,.scroll-progress,.skip-link,
+  .export-row,.toggle-group,.guided-panel,.more-menu{display:none!important}
+  html.js-anim .reveal,html.js-anim .reveal.reveal-pending{opacity:1;transform:none;transition:none}
+  body{background:var(--bg-surface)}
+  .ledger-header{position:static;backdrop-filter:none}
+  .panel,.verdict-banner,.hero{break-inside:avoid;box-shadow:none;backdrop-filter:none}
+  .week-grid-desktop{max-height:none;overflow:visible}
+  .right-rail{position:static;max-height:none;overflow:visible}
+  a{color:inherit;text-decoration:none}
+}
+
+/* Round 19: Dribbble-aligned calendar / bars / todo motion, human UI.
+   Patterns learned (day-load bars, staggered calendar blocks, todo
+   effort meters, one accent on a neutral stage), built originally.
+   No copied artwork/layout, no neon/glass-everywhere/gradient blobs.
+   Motion: transform/opacity only, one easing family, entrances
+   capped so re-solves never feel like a loading screen. */
+:root{--dur-0:120ms;--radius-human:14px}
+/* Calendar header becomes name + honest focus-load bar. */
+.day-col-header,.time-axis-header{height:auto;min-height:52px}
+.day-col-header{flex-direction:column;align-items:stretch;justify-content:center;gap:5px}
+.day-name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.day-load{display:block;height:5px;border-radius:999px;background:var(--bg-muted);
+  box-shadow:inset 0 0 0 1px var(--border-hairline);overflow:hidden}
+.day-load-fill{display:block;height:100%;border-radius:inherit;background:var(--accent-primary);
+  transform:scaleX(var(--load,0));transform-origin:left;
+  animation:bar-grow var(--dur-3) var(--ease-out) backwards;
+  animation-delay:calc(var(--day-i,0)*35ms)}
+.day-load.is-full .day-load-fill{background:var(--status-infeasible-border)}
+.mobile-day-title{display:flex;flex-direction:column;gap:6px}
+@keyframes bar-grow{from{transform:scaleX(0)}}
+/* Calendar blocks settle in day-by-day, top-to-bottom. Fill-mode
+   backwards only; final geometry is the solver's, untouched. */
+@keyframes block-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.grid-block{animation:block-in var(--dur-2) var(--ease-out) backwards;
+  animation-delay:calc(var(--day-i,0)*35ms + var(--block-i,0)*18ms)}
+.mobile-day-card{animation:block-in var(--dur-2) var(--ease-out) backwards;
+  animation-delay:calc(var(--day-i,0)*35ms)}
+.mobile-slot-item{animation:block-in var(--dur-2) var(--ease-out) backwards;
+  animation-delay:calc(var(--day-i,0)*35ms + var(--block-i,0)*18ms)}
+/* Deadline pill arrives last, once — no looping alarm. Keyframes keep
+   the round-18 lane offset, so pills never jump after animating. */
+@keyframes due-in{from{opacity:0;transform:translateY(calc(var(--due-lane,0)*-21px - 4px))}
+  to{opacity:1;transform:translateY(calc(var(--due-lane,0)*-21px))}}
+@keyframes due-in-below{from{opacity:0;transform:translateY(calc(var(--due-lane,0)*21px - 4px))}
+  to{opacity:1;transform:translateY(calc(var(--due-lane,0)*21px))}}
+.deadline-marker-tag{animation:due-in var(--dur-2) var(--ease-out) backwards;animation-delay:180ms}
+.deadline-marker.tag-below .deadline-marker-tag{animation-name:due-in-below}
+/* Todo rows: quiet stagger, effort meter, optional reads optional. */
+@keyframes row-in{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+.task-row,.fixed-row{animation:row-in var(--dur-2) var(--ease-out) backwards;
+  animation-delay:calc(var(--task-i,0)*28ms)}
+.task-row{transition:background-color var(--dur-1) ease}
+@media(hover:hover) and (pointer:fine){
+  .task-row:hover{background:var(--accent-soft)}
+  .grid-block{transition:filter var(--dur-1) ease}
+  .grid-block:hover{filter:brightness(1.04)}
+}
+.task-row.is-optional td:first-child{box-shadow:inset 3px 0 0 var(--border-strong)}
+.effort-meter{display:block;width:5.5em;max-width:100%;height:4px;margin-top:5px;
+  border-radius:999px;background:var(--bg-muted);overflow:hidden}
+.effort-meter-fill{display:block;height:100%;border-radius:inherit;background:var(--accent-primary);
+  transform:scaleX(var(--load,0));transform-origin:left;
+  animation:bar-grow var(--dur-3) var(--ease-out) backwards;
+  animation-delay:calc(var(--task-i,0)*28ms)}
+.task-row.is-optional .effort-meter-fill{background:var(--ink-muted)}
+/* Human finish: softer corners on data surfaces, solid panels stay. */
+.grid-block{border-radius:9px}
+.grid-block.is-tiny{border-radius:6px}
+.mobile-day-card,.mobile-slot-item{border-radius:var(--radius-human)}
+/* Repair cascade tightened (was 420ms/50ms): snappier, capped feel. */
+.repair-item{animation-duration:var(--dur-2);animation-delay:calc(var(--repair-i,0)*30ms)}
+/* Reveal gentler: 8px rise (was 14px), still reversible both ways. */
+html.js-anim .reveal.reveal-pending{transform:translateY(8px)}
+@media(forced-colors:active){
+  .day-load,.effort-meter{border:1px solid ButtonText;background:Canvas}
+  .day-load-fill,.effort-meter-fill{background:Highlight}
+  .day-load.is-full .day-load-fill{background:CanvasText}
+}
+@media print{
+  .grid-block,.mobile-day-card,.mobile-slot-item,.task-row,.fixed-row,
+  .day-load-fill,.effort-meter-fill,.deadline-marker-tag{animation:none!important}
+}
+@media(prefers-reduced-motion:reduce){
+  .grid-block,.mobile-day-card,.mobile-slot-item,.task-row,.fixed-row,
+  .day-load-fill,.effort-meter-fill,.deadline-marker-tag{
+    animation:none!important;transition:none!important}
+  .grid-block:hover{filter:none}
+}

@@ -124,8 +124,8 @@
   const LANG_KEY = "feasibleweek-lang";
   const REQUEST_KEY = "feasibleweek-request-v1";
   const I18N = {
-    en: {reset:"Reset",subtitle:"Your week, honestly. We check if it fits — without cutting your sleep.",demoCrunch:"Try the crunch week",demoGreedy:"See greedy fail",undoFix:"Undo fix",checkWeek:"Check my week",eyebrow:"Student wellbeing · evidence, not another planner",heroTitle:"Can you actually finish this week?",heroBody:"Other planners fill your calendar and hope. FeasibleWeek checks whether the supplied week fits under a 30-minute model without sacrificing sleep — and ranks tested single-step fixes.",chipSleep:"🌙 Sleep protected",chipFix:"✓ Every fix re-checked",chipBangla:"বাংলা notice supported",checking:"Checking your week…",ifLonger:"If work takes longer:",weekHour:"Your week, hour by hour",scheduleSub:"Sleep and classes stay fixed. Focus work moves around them.",smartCheck:"Smart check",simpleGreedy:"Simple greedy",sleepProtected:"Sleep protected",classFixed:"Class / fixed",focusWork:"Focus work",deadline:"| Deadline",whyCantFit:"Why this week cannot fit",messageSend:"Message you can send",copyMessage:"Copy message",smallestFixes:"Ranked fixes first",howRanked:"How repairs are ranked (technical details)",tasksSleep:"Your tasks & sleep",changeCheck:"Change anything, then check again",sleepNight:"Sleep each night (hours, protected)",sleepStarts:"Sleep starts (hour 0–23)",maxFocus:"Max focus / day (h)",horizon:"Horizon (days)",task:"Task",effortH:"Effort (h)",window:"Window",flags:"Flags",action:"Action",addTask:"Add a task",title:"Title",earliest:"Earliest start",deadlinePlain:"Deadline",optional:"Optional",splittable:"Splittable (30-min blocks)",pasteNotice:"Paste a class notice",pasteLabel:"Paste assignment notice (max 8,000 chars / 150 lines)",useAi:"Use Gemini AI extraction (only if configured on server)",readNotice:"Read notice",originalLines:"Original notice lines",whatFound:"What we found — check each line",confirmEvidence:"I confirm every extracted/edited field against the highlighted source lines.",looksRight:"Looks right — add tasks",weekFits:"Week fits",noConclusion:"No conclusion yet",applyFix:"Apply fix",preview:"Preview",remove:"Remove",required:"Required",available:"Available",shortfall:"Shortfall",busyWindow:"Busy window",tasksClash:"Tasks that clash:",techDetails:"Technical details",moreFixes:"more fixes",hour:"Hour",noBlocks:"No scheduled blocks on this day.",backendFailed:"Backend request failed",low:"Low",expected:"Expected",high:"High",exportMd:"Export summary (.md)",exportIcs:"Export calendar (.ics)",fixedBlocks:"Classes & fixed blocks",starts:"Starts",ends:"Ends",kind:"Kind",addFixed:"Add fixed block",partialPlaced:"Partially placed (does not fit)",breakLabel:"Break",whyFits:"Why this week fits",whyUnknown:"What we know so far",clashChecked:"Clash checked by re-solving",clashUnchecked:"Clash not fully checked",noRepair:"No repair needed — this week already fits. Undo a fix to compare.",noSingleRepair:"No single-step fix found for this state.",notInNotice:"Not in the notice — add it if you know it",citedLine:"From notice line",optionalQ:"Optional?",notStated:"Not stated",yes:"Yes",no:"No",before:"Before",after:"After",dropOptional:"Drop optional task",extend24:"Extend deadline +24h",reduceScope:"Reduce scope 30%",splitTask:"Split task into smaller blocks",sleepTag:"SLEEP",fixedTag:"FIXED",focusTag:"FOCUS",greedyTag:"GREEDY",dueTag:"DUE",partialTag:"PARTIAL",save:"Save",editHint:"Edit any field, then it re-checks",noFixed:"No fixed blocks yet.",guidedDemo:"60-second guided demo",disruption:"Something changed",importIcs:"Import calendar (.ics)",anchored:"Dates are anchored to this week so they can be checked here — edit them before confirming if needed."},
-    bn: {reset:"রিসেট",subtitle:"আপনার সপ্তাহ, সত্যভাবে। ঘুম না কেটে সপ্তাহটা ধরে কিনা আমরা যাচাই করি।",demoCrunch:"চাপের সপ্তাহ দেখুন",demoGreedy:"গ্রিডি ব্যর্থ দেখুন",undoFix:"ফিক্স বাতিল",checkWeek:"আমার সপ্তাহ যাচাই করুন",eyebrow:"শিক্ষার্থী কল্যাণ · প্রমাণভিত্তিক যাচাই, আরেকটা প্ল্যানার নয়",heroTitle:"এই সপ্তাহটা আসলেই শেষ করতে পারবেন?",heroBody:"অন্য প্ল্যানার ক্যালেন্ডার ভরে আশা করে। FeasibleWeek ৩০-মিনিট মডেলে যাচাই করে ঘুম না কেটে সপ্তাহ ধরে কিনা — আর যাচাই করা এক-ধাপের ফিক্স ক্রম অনুযায়ী দেখায়।",chipSleep:"🌙 ঘুম সুরক্ষিত",chipFix:"✓ প্রতিটি ফিক্স আবার যাচাই",chipBangla:"বাংলা নোটিশ সমর্থিত",checking:"আপনার সপ্তাহ যাচাই হচ্ছে…",ifLonger:"কাজ বেশি সময় নিলে:",weekHour:"আপনার সপ্তাহ, ঘণ্টায় ঘণ্টায়",scheduleSub:"ঘুম ও ক্লাস স্থির থাকে। মনোযোগের কাজ তার চারপাশে সরে।",smartCheck:"স্মার্ট যাচাই",simpleGreedy:"সাধারণ গ্রিডি",sleepProtected:"ঘুম সুরক্ষিত",classFixed:"ক্লাস / স্থির",focusWork:"মনোযোগের কাজ",deadline:"| শেষ সময়",whyCantFit:"কেন এই সপ্তাহ ধরছে না",messageSend:"পাঠানোর মতো বার্তা",copyMessage:"বার্তা কপি করুন",smallestFixes:"ক্রম অনুযায়ী ফিক্স আগে",howRanked:"ফিক্সের ক্রম কীভাবে (কারিগরি বিবরণ)",tasksSleep:"আপনার কাজ ও ঘুম",changeCheck:"কিছু বদলে আবার যাচাই করুন",sleepNight:"প্রতি রাতে ঘুম (ঘণ্টা, সুরক্ষিত)",sleepStarts:"ঘুম শুরু (ঘণ্টা ০–২৩)",maxFocus:"দিনে সর্বোচ্চ মনোযোগ (ঘণ্টা)",horizon:"সময়সীমা (দিন)",task:"কাজ",effortH:"সময় (ঘণ্টা)",window:"সময়কাল",flags:"চিহ্ন",action:"কাজ",addTask:"কাজ যোগ করুন",title:"শিরোনাম",earliest:"সবচেয়ে আগে শুরু",deadlinePlain:"শেষ সময়",optional:"ঐচ্ছিক",splittable:"ভাগ করা যায় (৩০-মিনিট ব্লক)",pasteNotice:"ক্লাসের নোটিশ পেস্ট করুন",pasteLabel:"অ্যাসাইনমেন্ট নোটিশ পেস্ট করুন (সর্বোচ্চ ৮,০০০ অক্ষর / ১৫০ লাইন)",useAi:"Gemini AI ব্যবহার করুন (সার্ভারে থাকলে)",readNotice:"নোটিশ পড়ুন",originalLines:"মূল নোটিশের লাইন",whatFound:"যা পেয়েছি — প্রতিটি লাইন যাচাই করুন",confirmEvidence:"হাইলাইট করা লাইনের সঙ্গে প্রতিটি তথ্য যাচাই করেছি।",looksRight:"ঠিক আছে — কাজ যোগ করুন",weekFits:"সপ্তাহ ধরে",noConclusion:"এখনো সিদ্ধান্ত নয়",applyFix:"ফিক্স প্রয়োগ করুন",preview:"দেখুন",remove:"মুছুন",required:"প্রয়োজন",available:"পাওয়া যাবে",shortfall:"ঘাটতি",busyWindow:"ব্যস্ত সময়কাল",tasksClash:"যে কাজগুলো ধাক্কা খাচ্ছে:",techDetails:"কারিগরি বিবরণ",moreFixes:"আরও ফিক্স",hour:"ঘণ্টা",noBlocks:"এই দিনে কোনো ব্লক নেই।",backendFailed:"সার্ভারে অনুরোধ ব্যর্থ",low:"কম",expected:"প্রত্যাশিত",high:"বেশি",exportMd:"সারসংক্ষেপ রপ্তানি (.md)",exportIcs:"ক্যালেন্ডার রপ্তানি (.ics)",fixedBlocks:"ক্লাস ও স্থির ব্লক",starts:"শুরু",ends:"শেষ",kind:"ধরন",addFixed:"স্থির ব্লক যোগ করুন",partialPlaced:"আংশিক বসানো (ধরছে না)",breakLabel:"বিরতি",whyFits:"কেন এই সপ্তাহ ধরে",whyUnknown:"এখন পর্যন্ত যা জানি",clashChecked:"আবার সমাধান করে ধাক্কা যাচাই করা",clashUnchecked:"ধাক্কা পুরোপুরি যাচাই হয়নি",noRepair:"কোনো ফিক্স লাগবে না — এই সপ্তাহ ইতিমধ্যে ধরে। তুলনা করতে ফিক্স বাতিল করুন।",noSingleRepair:"এই অবস্থায় এক ধাপের ফিক্স পাওয়া যায়নি।",notInNotice:"নোটিশে নেই — জানলে যোগ করুন",citedLine:"নোটিশের লাইন থেকে",optionalQ:"ঐচ্ছিক?",notStated:"বলা নেই",yes:"হ্যাঁ",no:"না",before:"আগে",after:"পরে",dropOptional:"ঐচ্ছিক কাজ বাদ দিন",extend24:"শেষ সময় ২৪ ঘণ্টা বাড়ান",reduceScope:"কাজ ৩০% কমান",splitTask:"কাজ ছোট ব্লকে ভাগ করুন",sleepTag:"ঘুম",fixedTag:"স্থির",focusTag:"মনোযোগ",greedyTag:"গ্রিডি",dueTag:"শেষ",partialTag:"আংশিক",save:"সংরক্ষণ",editHint:"যেকোনো তথ্য বদলান, আবার যাচাই হবে",noFixed:"এখনো কোনো স্থির ব্লক নেই।",guidedDemo:"৬০-সেকেন্ডের গাইডেড ডেমো",disruption:"কিছু বদলে গেছে",importIcs:"ক্যালেন্ডার আমদানি (.ics)",anchored:"তারিখগুলো এই সপ্তাহে বসানো হয়েছে যাতে এখানে যাচাই করা যায় — দরকার হলে নিশ্চিত করার আগে বদলে নিন।"}
+    en: {reset:"Reset",subtitle:"Your week, honestly. We check if it fits — without cutting your sleep.",demoCrunch:"Try the crunch week",demoGreedy:"See simple plan fail",undoFix:"Undo fix",checkWeek:"Check my week",eyebrow:"Student wellbeing · evidence, not another planner",heroTitle:"Can you actually finish this week?",heroBody:"Other planners fill your calendar and hope. FeasibleWeek checks whether the supplied week fits under a 30-minute model without sacrificing sleep — and ranks tested single-step fixes.",chipSleep:"🌙 Sleep protected",chipFix:"✓ Every fix re-checked",chipBangla:"বাংলা notice supported",checking:"Checking your week…",ifLonger:"If work takes longer:",weekHour:"Your week, hour by hour",scheduleSub:"Sleep and classes stay fixed. Focus work moves around them.",smartCheck:"Smart check",simpleGreedy:"Simple plan",sleepProtected:"Sleep protected",classFixed:"Class / fixed",focusWork:"Focus work",deadline:"Deadline line",whyCantFit:"Why this week cannot fit",messageSend:"Message you can send",copyMessage:"Copy message",smallestFixes:"Ranked fixes first",howRanked:"How repairs are ranked (technical details)",tasksSleep:"Your tasks & sleep",changeCheck:"Change anything, then check again",sleepNight:"Sleep each night (hours, protected)",sleepStarts:"Sleep starts (hour 0–23)",maxFocus:"Max focus / day (h)",horizon:"Horizon (days)",task:"Task",effortH:"Effort (h)",window:"Window",flags:"Flags",action:"Action",addTask:"Add a task",title:"Title",earliest:"Earliest start",deadlinePlain:"Deadline",optional:"Optional",splittable:"Splittable (30-min blocks)",pasteNotice:"Paste a class notice",pasteLabel:"Paste assignment notice (max 8,000 chars / 150 lines)",useAi:"Use Gemini AI extraction (only if configured on server)",readNotice:"Read notice",originalLines:"Original notice lines",whatFound:"What we found — check each line",confirmEvidence:"I confirm every extracted/edited field against the highlighted source lines.",looksRight:"Looks right — add tasks",weekFits:"Week fits",noConclusion:"No conclusion yet",applyFix:"Apply fix",preview:"Preview",remove:"Remove",required:"Required",available:"Available",shortfall:"Shortfall",busyWindow:"Busy window",tasksClash:"Tasks that clash:",techDetails:"Technical details",moreFixes:"more fixes",hour:"Hour",noBlocks:"No scheduled blocks on this day.",backendFailed:"Backend request failed",low:"Low",expected:"Expected",high:"High",exportMd:"Export summary (.md)",exportIcs:"Export calendar (.ics)",fixedBlocks:"Classes & fixed blocks",starts:"Starts",ends:"Ends",kind:"Kind",addFixed:"Add fixed block",partialPlaced:"Partially placed (does not fit)",breakLabel:"Break",whyFits:"Why this week fits",whyUnknown:"What we know so far",clashChecked:"Clash checked by re-solving",clashUnchecked:"Clash not fully checked",noRepair:"No repair needed — this week already fits. Undo a fix to compare.",noSingleRepair:"No single-step fix found for this state.",notInNotice:"Not in the notice — add it if you know it",citedLine:"From notice line",optionalQ:"Optional?",notStated:"Not stated",yes:"Yes",no:"No",before:"Before",after:"After",dropOptional:"Drop optional task",extend24:"Extend deadline +24h",reduceScope:"Reduce scope 30%",splitTask:"Split task into smaller blocks",sleepTag:"SLEEP",fixedTag:"FIXED",focusTag:"FOCUS",greedyTag:"Simple plan",dueTag:"DUE",partialTag:"PARTIAL",save:"Save",editHint:"Edit any field, then it re-checks",noFixed:"No fixed blocks yet.",guidedDemo:"60-second guided demo",disruption:"Something changed",importIcs:"Import calendar (.ics)",anchored:"Dates are anchored to this week so they can be checked here — edit them before confirming if needed."},
+    bn: {reset:"রিসেট",subtitle:"আপনার সপ্তাহ, সত্যভাবে। ঘুম না কেটে সপ্তাহটা ধরে কিনা আমরা যাচাই করি।",demoCrunch:"চাপের সপ্তাহ দেখুন",demoGreedy:"সাধারণ পরিকল্পনা ব্যর্থ দেখুন",undoFix:"ফিক্স বাতিল",checkWeek:"আমার সপ্তাহ যাচাই করুন",eyebrow:"শিক্ষার্থী কল্যাণ · প্রমাণভিত্তিক যাচাই, আরেকটা প্ল্যানার নয়",heroTitle:"এই সপ্তাহটা আসলেই শেষ করতে পারবেন?",heroBody:"অন্য প্ল্যানার ক্যালেন্ডার ভরে আশা করে। FeasibleWeek ৩০-মিনিট মডেলে যাচাই করে ঘুম না কেটে সপ্তাহ ধরে কিনা — আর যাচাই করা এক-ধাপের ফিক্স ক্রম অনুযায়ী দেখায়।",chipSleep:"🌙 ঘুম সুরক্ষিত",chipFix:"✓ প্রতিটি ফিক্স আবার যাচাই",chipBangla:"বাংলা নোটিশ সমর্থিত",checking:"আপনার সপ্তাহ যাচাই হচ্ছে…",ifLonger:"কাজ বেশি সময় নিলে:",weekHour:"আপনার সপ্তাহ, ঘণ্টায় ঘণ্টায়",scheduleSub:"ঘুম ও ক্লাস স্থির থাকে। মনোযোগের কাজ তার চারপাশে সরে।",smartCheck:"স্মার্ট যাচাই",simpleGreedy:"সাধারণ পরিকল্পনা",sleepProtected:"ঘুম সুরক্ষিত",classFixed:"ক্লাস / স্থির",focusWork:"মনোযোগের কাজ",deadline:"শেষ সময়ের রেখা",whyCantFit:"কেন এই সপ্তাহ ধরছে না",messageSend:"পাঠানোর মতো বার্তা",copyMessage:"বার্তা কপি করুন",smallestFixes:"ক্রম অনুযায়ী ফিক্স আগে",howRanked:"ফিক্সের ক্রম কীভাবে (কারিগরি বিবরণ)",tasksSleep:"আপনার কাজ ও ঘুম",changeCheck:"কিছু বদলে আবার যাচাই করুন",sleepNight:"প্রতি রাতে ঘুম (ঘণ্টা, সুরক্ষিত)",sleepStarts:"ঘুম শুরু (ঘণ্টা ০–২৩)",maxFocus:"দিনে সর্বোচ্চ মনোযোগ (ঘণ্টা)",horizon:"সময়সীমা (দিন)",task:"কাজ",effortH:"সময় (ঘণ্টা)",window:"সময়কাল",flags:"চিহ্ন",action:"কাজ",addTask:"কাজ যোগ করুন",title:"শিরোনাম",earliest:"সবচেয়ে আগে শুরু",deadlinePlain:"শেষ সময়",optional:"ঐচ্ছিক",splittable:"ভাগ করা যায় (৩০-মিনিট ব্লক)",pasteNotice:"ক্লাসের নোটিশ পেস্ট করুন",pasteLabel:"অ্যাসাইনমেন্ট নোটিশ পেস্ট করুন (সর্বোচ্চ ৮,০০০ অক্ষর / ১৫০ লাইন)",useAi:"Gemini AI ব্যবহার করুন (সার্ভারে থাকলে)",readNotice:"নোটিশ পড়ুন",originalLines:"মূল নোটিশের লাইন",whatFound:"যা পেয়েছি — প্রতিটি লাইন যাচাই করুন",confirmEvidence:"হাইলাইট করা লাইনের সঙ্গে প্রতিটি তথ্য যাচাই করেছি।",looksRight:"ঠিক আছে — কাজ যোগ করুন",weekFits:"সপ্তাহ ধরে",noConclusion:"এখনো সিদ্ধান্ত নয়",applyFix:"ফিক্স প্রয়োগ করুন",preview:"দেখুন",remove:"মুছুন",required:"প্রয়োজন",available:"পাওয়া যাবে",shortfall:"ঘাটতি",busyWindow:"ব্যস্ত সময়কাল",tasksClash:"যে কাজগুলো ধাক্কা খাচ্ছে:",techDetails:"কারিগরি বিবরণ",moreFixes:"আরও ফিক্স",hour:"ঘণ্টা",noBlocks:"এই দিনে কোনো ব্লক নেই।",backendFailed:"সার্ভারে অনুরোধ ব্যর্থ",low:"কম",expected:"প্রত্যাশিত",high:"বেশি",exportMd:"সারসংক্ষেপ রপ্তানি (.md)",exportIcs:"ক্যালেন্ডার রপ্তানি (.ics)",fixedBlocks:"ক্লাস ও স্থির ব্লক",starts:"শুরু",ends:"শেষ",kind:"ধরন",addFixed:"স্থির ব্লক যোগ করুন",partialPlaced:"আংশিক বসানো (ধরছে না)",breakLabel:"বিরতি",whyFits:"কেন এই সপ্তাহ ধরে",whyUnknown:"এখন পর্যন্ত যা জানি",clashChecked:"আবার সমাধান করে ধাক্কা যাচাই করা",clashUnchecked:"ধাক্কা পুরোপুরি যাচাই হয়নি",noRepair:"কোনো ফিক্স লাগবে না — এই সপ্তাহ ইতিমধ্যে ধরে। তুলনা করতে ফিক্স বাতিল করুন।",noSingleRepair:"এই অবস্থায় এক ধাপের ফিক্স পাওয়া যায়নি।",notInNotice:"নোটিশে নেই — জানলে যোগ করুন",citedLine:"নোটিশের লাইন থেকে",optionalQ:"ঐচ্ছিক?",notStated:"বলা নেই",yes:"হ্যাঁ",no:"না",before:"আগে",after:"পরে",dropOptional:"ঐচ্ছিক কাজ বাদ দিন",extend24:"শেষ সময় ২৪ ঘণ্টা বাড়ান",reduceScope:"কাজ ৩০% কমান",splitTask:"কাজ ছোট ব্লকে ভাগ করুন",sleepTag:"ঘুম",fixedTag:"স্থির",focusTag:"মনোযোগ",greedyTag:"সাধারণ পরিকল্পনা",dueTag:"শেষ",partialTag:"আংশিক",save:"সংরক্ষণ",editHint:"যেকোনো তথ্য বদলান, আবার যাচাই হবে",noFixed:"এখনো কোনো স্থির ব্লক নেই।",guidedDemo:"৬০-সেকেন্ডের গাইডেড ডেমো",disruption:"কিছু বদলে গেছে",importIcs:"ক্যালেন্ডার আমদানি (.ics)",anchored:"তারিখগুলো এই সপ্তাহে বসানো হয়েছে যাতে এখানে যাচাই করা যায় — দরকার হলে নিশ্চিত করার আগে বদলে নিন।"}
   };
   function storedLang(){try{return localStorage.getItem(LANG_KEY)==="bn"?"bn":"en";}catch(_e){return "en";}}
   state.lang = storedLang();
@@ -144,14 +144,16 @@
   }
   // Mirrors BOUNDS in app/models.py exactly (round9 test asserts parity).
   const BOUNDS={sleep:[6,12],sleepStart:[0,23],focus:[0.5,16],contiguous:[0.5,8],horizon:[1,14],solverLimit:[0,5],effort:[0,168],titleMax:160,maxTasks:50,maxFixed:100,minBlock:[1,48]};
-  Object.assign(I18N.en,{moreActions:"More",back:"Back",next:"Next",finish:"Finish",endTour:"End tour",restoreSaved:"Restore my saved week",showPanel:"Show",hidePanel:"Hide",skipVerdict:"Skip to solver verdict",scenarioControls:"Scenario controls",scheduleView:"Schedule algorithm view",gridLegend:"Grid legend",weekGrid:"Weekly schedule grid",dailyTimeline:"Daily schedule timeline",certRepairs:"Certificate and repair actions",sampleNotices:"Sample notices",currentVerdict:"Current verdict",backVerdict:"Back to full verdict",footerNote:"Checks the supplied workload under an explicit 30-minute model; sleep is never cut. Bangla/Banglish notice patterns are recognized for review — always confirm extracted fields.",certBasis:"How “available” is counted",certAssumptions:"Model assumptions",tourLeft:"Guided demo · about {s}s left (take as long as you need)",icsNone:"No events found in that .ics file.",icsBad:"Could not read that .ics file.",icsImported:"Imported {n} fixed block(s) — re-checking your week.",icsOutside:"{n} imported block(s) fall outside this week and will not show in the grid.",icsTruncated:"{n} extra calendar item(s) were skipped at the import safety limit.",icsCapacity:"Your week already holds the maximum 100 fixed blocks, so no more were added.",navWeek:"Week",navFixes:"Fixes",navTasks:"Tasks",navNotice:"Notice"});
-  Object.assign(I18N.bn,{moreActions:"আরও",back:"পেছনে",next:"পরের",finish:"শেষ করুন",endTour:"ট্যুর শেষ করুন",restoreSaved:"আমার সংরক্ষিত সপ্তাহ ফিরিয়ে আনুন",showPanel:"দেখান",hidePanel:"লুকান",skipVerdict:"সলভারের সিদ্ধান্তে যান",scenarioControls:"দৃশ্য নিয়ন্ত্রণ",scheduleView:"সূচির অ্যালগরিদম দেখা",gridLegend:"গ্রিডের চিহ্ন",weekGrid:"সাপ্তাহিক সূচির গ্রিড",dailyTimeline:"দৈনিক সূচির তালিকা",certRepairs:"প্রমাণপত্র ও ফিক্স",sampleNotices:"নমুনা নোটিশ",currentVerdict:"বর্তমান সিদ্ধান্ত",backVerdict:"পুরো সিদ্ধান্তে ফিরুন",footerNote:"৩০-মিনিটের স্পষ্ট মডেলে দেওয়া কাজ যাচাই করে; ঘুম কখনো কাটা হয় না। বাংলা/বাংলিশ নোটিশের ধরন পর্যালোচনার জন্য চেনা হয় — তথ্য সবসময় নিশ্চিত করুন।",certBasis:"“পাওয়া যাবে” কীভাবে গোনা হয়",certAssumptions:"মডেলের অনুমান",tourLeft:"গাইডেড ডেমো · প্রায় {s} সেকেন্ড বাকি (যত সময় লাগে নিন)",icsNone:"এই .ics ফাইলে কোনো ইভেন্ট পাওয়া যায়নি।",icsBad:"এই .ics ফাইল পড়া যায়নি।",icsImported:"{n}টি স্থির ব্লক আমদানি হয়েছে — সপ্তাহ আবার যাচাই হচ্ছে।",icsOutside:"{n}টি আমদানি করা ব্লক এই সপ্তাহের বাইরে, গ্রিডে দেখা যাবে না।",icsTruncated:"আমদানির নিরাপত্তা সীমায় {n}টি অতিরিক্ত ক্যালেন্ডার আইটেম বাদ গেছে।",icsCapacity:"আপনার সপ্তাহে ইতিমধ্যে সর্বোচ্চ ১০০টি স্থির ব্লক আছে, তাই আর যোগ হয়নি।",navWeek:"সপ্তাহ",navFixes:"ফিক্স",navTasks:"কাজ",navNotice:"নোটিশ"});
+  Object.assign(I18N.en,{moreActions:"More",back:"Back",next:"Next",finish:"Finish",endTour:"End tour",restoreSaved:"Restore my saved week",showPanel:"Show",hidePanel:"Hide",skipVerdict:"Skip to solver verdict",scenarioControls:"Scenario controls",scheduleView:"Schedule algorithm view",gridLegend:"Grid legend",weekGrid:"Weekly schedule grid",dailyTimeline:"Daily schedule timeline",certRepairs:"Certificate and repair actions",sampleNotices:"Sample notices",currentVerdict:"Current verdict",backVerdict:"Back to full verdict",footerNote:"Checks the supplied workload under an explicit 30-minute model; sleep is never cut. Bangla/Banglish notice patterns are recognized for review — always confirm extracted fields.",certBasis:"How “available” is counted",certAssumptions:"Model assumptions",tourLeft:"Guided demo · about {s}s left (take as long as you need)",icsNone:"No events found in that .ics file.",icsBad:"Could not read that .ics file.",icsImported:"Imported {n} fixed block(s) — re-checking your week.",icsOutside:"{n} imported block(s) fall outside this week and will not show in the grid.",icsTruncated:"{n} extra calendar item(s) were skipped at the import safety limit.",icsCapacity:"Your week already holds the maximum 100 fixed blocks, so no more were added.",navWeek:"Week",navFixes:"Fixes",navTasks:"Tasks",navNotice:"Notice",navSections:"Sections",optionalClashNote:"(optional — you can drop it; see ranked fixes)"});
+  Object.assign(I18N.bn,{moreActions:"আরও",back:"পেছনে",next:"পরের",finish:"শেষ করুন",endTour:"ট্যুর শেষ করুন",restoreSaved:"আমার সংরক্ষিত সপ্তাহ ফিরিয়ে আনুন",showPanel:"দেখান",hidePanel:"লুকান",skipVerdict:"সলভারের সিদ্ধান্তে যান",scenarioControls:"দৃশ্য নিয়ন্ত্রণ",scheduleView:"সূচির অ্যালগরিদম দেখা",gridLegend:"গ্রিডের চিহ্ন",weekGrid:"সাপ্তাহিক সূচির গ্রিড",dailyTimeline:"দৈনিক সূচির তালিকা",certRepairs:"প্রমাণপত্র ও ফিক্স",sampleNotices:"নমুনা নোটিশ",currentVerdict:"বর্তমান সিদ্ধান্ত",backVerdict:"পুরো সিদ্ধান্তে ফিরুন",footerNote:"৩০-মিনিটের স্পষ্ট মডেলে দেওয়া কাজ যাচাই করে; ঘুম কখনো কাটা হয় না। বাংলা/বাংলিশ নোটিশের ধরন পর্যালোচনার জন্য চেনা হয় — তথ্য সবসময় নিশ্চিত করুন।",certBasis:"“পাওয়া যাবে” কীভাবে গোনা হয়",certAssumptions:"মডেলের অনুমান",tourLeft:"গাইডেড ডেমো · প্রায় {s} সেকেন্ড বাকি (যত সময় লাগে নিন)",icsNone:"এই .ics ফাইলে কোনো ইভেন্ট পাওয়া যায়নি।",icsBad:"এই .ics ফাইল পড়া যায়নি।",icsImported:"{n}টি স্থির ব্লক আমদানি হয়েছে — সপ্তাহ আবার যাচাই হচ্ছে।",icsOutside:"{n}টি আমদানি করা ব্লক এই সপ্তাহের বাইরে, গ্রিডে দেখা যাবে না।",icsTruncated:"আমদানির নিরাপত্তা সীমায় {n}টি অতিরিক্ত ক্যালেন্ডার আইটেম বাদ গেছে।",icsCapacity:"আপনার সপ্তাহে ইতিমধ্যে সর্বোচ্চ ১০০টি স্থির ব্লক আছে, তাই আর যোগ হয়নি।",navWeek:"সপ্তাহ",navFixes:"ফিক্স",navTasks:"কাজ",navNotice:"নোটিশ",navSections:"অংশসমূহ",optionalClashNote:"(ঐচ্ছিক — বাদ দেওয়া যায়; ক্রম অনুযায়ী ফিক্স দেখুন)"});
   Object.assign(I18N.en,{themeLabel:"Theme",themeSystem:"System",themeLight:"Light",themeDark:"Dark",icsUnsupported:"{n} recurring rule(s) were not fully supported; only the first occurrence was imported.",icsDuplicates:"{n} duplicate block(s) skipped.",focusBlocks:"Focus blocks",contextSwitches:"Context switches"});
   Object.assign(I18N.bn,{themeLabel:"থিম",themeSystem:"সিস্টেম",themeLight:"হালকা",themeDark:"গাঢ়",icsUnsupported:"{n}টি পুনরাবৃত্তির নিয়ম পুরোপুরি সমর্থিত নয়; শুধু প্রথমটি আমদানি হয়েছে।",icsDuplicates:"{n}টি একই ব্লক বাদ দেওয়া হয়েছে।",focusBlocks:"মনোযোগের ব্লক",contextSwitches:"কাজ বদল"});
   Object.assign(I18N.en,{loading:"Loading",syntheticDemo:"Synthetic demo data",status_FEASIBLE:"Feasible",status_INFEASIBLE:"Doesn't fit",status_UNKNOWN:"No conclusion",status_INVALID:"Check fields",status_ERROR:"Error",aiOff:"AI: Off (deterministic)",aiOptional:"AI: Optional (Gemini configured)",noticeSub:"English, Banglish & Bangla · Missing fields stay empty · Confirmation required",kind_class:"Class",kind_lab:"Lab",kind_work:"Work",kind_personal:"Personal",kind_other:"Other",titlePlaceholder:"e.g. CSE 335 Quiz",noticePlaceholder:"Paste English, Banglish, or Bangla notice lines here...",aiDisclosure:"Privacy: if you tick this and Gemini is configured, the notice text you paste is sent to Google Gemini for extraction. Leave it unticked to parse deterministically on this server only. Never paste passwords or private personal data.",timeout:"That took too long and was stopped — check your connection, then retry.",pasteFirst:"Paste an assignment notice before parsing.",copied:"Draft copied.",copyManual:"Select and copy the draft text manually."});
   Object.assign(I18N.bn,{loading:"লোড হচ্ছে",syntheticDemo:"কৃত্রিম ডেমো তথ্য",status_FEASIBLE:"ধরে",status_INFEASIBLE:"ধরে না",status_UNKNOWN:"সিদ্ধান্ত নেই",status_INVALID:"তথ্য যাচাই করুন",status_ERROR:"ত্রুটি",aiOff:"AI: বন্ধ (নির্ধারিত নিয়মে)",aiOptional:"AI: ঐচ্ছিক (Gemini সেট করা আছে)",noticeSub:"ইংরেজি, বাংলিশ ও বাংলা · না-থাকা তথ্য খালি থাকে · নিশ্চিত করা লাগবে",kind_class:"ক্লাস",kind_lab:"ল্যাব",kind_work:"কাজ",kind_personal:"ব্যক্তিগত",kind_other:"অন্যান্য",titlePlaceholder:"যেমন CSE 335 কুইজ",noticePlaceholder:"ইংরেজি, বাংলিশ বা বাংলা নোটিশের লাইন এখানে পেস্ট করুন...",aiDisclosure:"গোপনীয়তা: এটি টিক দিলে ও Gemini সেট থাকলে, পেস্ট করা নোটিশের লেখা তথ্য বের করতে Google Gemini-তে পাঠানো হবে। টিক না দিলে শুধু এই সার্ভারে নির্ধারিত নিয়মে পড়া হবে। পাসওয়ার্ড বা ব্যক্তিগত গোপন তথ্য পেস্ট করবেন না।",timeout:"অনেক সময় লাগায় থামানো হয়েছে — সংযোগ দেখে আবার চেষ্টা করুন।",pasteFirst:"পড়ার আগে একটি অ্যাসাইনমেন্ট নোটিশ পেস্ট করুন।",copied:"বার্তা কপি হয়েছে।",copyManual:"বার্তার লেখা নিজে নির্বাচন করে কপি করুন।"});
   Object.assign(I18N.en,{capacityTitle:"Busy-window capacity",capacityPreviewFix:"Preview: this re-checked fix removes the {h} shortfall — sleep stays protected.",capacityPreviewRemaining:"Preview: shortfall would fall to {h}."});
   Object.assign(I18N.bn,{capacityTitle:"ব্যস্ত সময়ের ধারণক্ষমতা",capacityPreviewFix:"ঝলক: আবার যাচাই করা এই ফিক্সে {h} ঘাটতি থাকবে না — ঘুম সুরক্ষিত থাকবে।",capacityPreviewRemaining:"ঝলক: ঘাটতি কমে {h} হবে।"});
+  Object.assign(I18N.en,{focusLoad:"Focus {used} of {cap} daily cap"});
+  Object.assign(I18N.bn,{focusLoad:"মনোযোগ {used} / দৈনিক সীমা {cap}"});
   function statusText(s){return t("status_"+String(s||"UNKNOWN").toUpperCase());}
   function fmtNum(n,digits=1){return new Intl.NumberFormat(locale(),{minimumFractionDigits:digits,maximumFractionDigits:digits}).format(Number(n));}
   function fmtHours(n){return fmtNum(n,1)+(state.lang==="bn"?" ঘণ্টা":"h");}
@@ -773,7 +775,7 @@
     // Mobile chronological timeline
     clearNode(els.weekGridMobile);
 
-    for (const { dayStart, dayEnd } of days) {
+    for (const [dayIdx, { dayStart, dayEnd }] of days.entries()) {
       const dayLabel = dayStart.toLocaleDateString(locale(), {
         weekday: "short",
         month: "short",
@@ -782,9 +784,13 @@
 
       const dayCol = document.createElement("div");
       dayCol.className = "day-col";
+      dayCol.style.setProperty("--day-i", String(Math.min(dayIdx, 13)));
       const colHdr = document.createElement("div");
       colHdr.className = "day-col-header";
-      colHdr.textContent = dayLabel;
+      const dayName = document.createElement("span");
+      dayName.className = "day-name";
+      dayName.textContent = dayLabel;
+      colHdr.appendChild(dayName);
       dayCol.appendChild(colHdr);
 
       const colBody = document.createElement("div");
@@ -798,9 +804,13 @@
 
       const mobileCard = document.createElement("div");
       mobileCard.className = "mobile-day-card";
+      mobileCard.style.setProperty("--day-i", String(Math.min(dayIdx, 13)));
       const mobileTitle = document.createElement("h3");
       mobileTitle.className = "mobile-day-title";
-      mobileTitle.textContent = dayLabel;
+      const mobileDayName = document.createElement("span");
+      mobileDayName.className = "day-name";
+      mobileDayName.textContent = dayLabel;
+      mobileTitle.appendChild(mobileDayName);
       mobileCard.appendChild(mobileTitle);
       const mobileList = document.createElement("ul");
       mobileList.className = "mobile-day-list";
@@ -837,12 +847,35 @@
         cluster.push(seg);clusterEnd=Math.max(clusterEnd,seg.startMin+seg.durMin);}
        if(cluster.length)flush();}
 
-      for (const seg of daySegments) {
+      // Round 19 day-load bar (calendar + bars, Dribbble-aligned):
+      // scheduled focus minutes vs the student's own daily cap, from
+      // backend blocks only. Sleep/fixed never count as focus load.
+      const focusMin = daySegments.reduce((sum, s) => sum + (s.blk.kind === "task" ? s.durMin : 0), 0);
+      const capHours = Number(req.max_focus_hours_per_day) || 0;
+      const loadRatio = dayLoadRatio(focusMin, capHours);
+      const loadLabel = t("focusLoad")
+        .replace("{used}", fmtHours(focusMin / 60))
+        .replace("{cap}", fmtHours(capHours));
+      for (const host of [colHdr, mobileTitle]) {
+        const load = document.createElement("span");
+        load.className = "day-load" + (loadRatio >= 1 ? " is-full" : "");
+        load.title = loadLabel;
+        load.setAttribute("role", "img");
+        load.setAttribute("aria-label", loadLabel);
+        const fill = document.createElement("span");
+        fill.className = "day-load-fill";
+        fill.style.setProperty("--load", loadRatio.toFixed(3));
+        load.appendChild(fill);
+        host.appendChild(load);
+      }
+
+      for (const [segIdx, seg] of daySegments.entries()) {
         const { blk, clipStart, clipEnd, startMin, durMin } = seg;
         const box = document.createElement("div");
         const isGreedyBlk = isGreedy && blk.kind === "task";
         const kindClass = blk.partial ? "grid-block-partial" : isGreedyBlk ? "grid-block-greedy" : `grid-block-${blk.kind}`;
         box.className = `grid-block ${kindClass}${durMin < 45 ? " is-tiny" : durMin < 90 ? " is-short" : ""}`;
+        box.style.setProperty("--block-i", String(Math.min(segIdx, 12)));
         box.style.top = `${(startMin / 1440) * 100}%`;
         box.style.height = `${(durMin / 1440) * 100}%`;
         if (seg.lanes > 1) {
@@ -862,7 +895,7 @@
         })}`;
 
         const tagPrefix = blk.partial?t("partialTag"):blk.kind==="sleep"?t("sleepTag"):blk.kind==="fixed"?t("fixedTag"):isGreedyBlk?t("greedyTag"):t("focusTag");
-        const displayLabel = blk.kind==="sleep" ? `🌙 ${t("sleepProtected")}` : blk.label;
+        const displayLabel = blk.kind==="sleep" ? (durMin<45?`🌙 ${t("sleepTag")}`:`🌙 ${t("sleepProtected")}`) : blk.label;
         const titleSpan = document.createElement("span");
         titleSpan.className = "grid-block-title";
         titleSpan.textContent = displayLabel;
@@ -874,12 +907,14 @@
           box.appendChild(timeSpan);
         }
         box.title = `${tagPrefix}: ${blk.label} (${tLabel})`;
+        box.setAttribute("role","img");
         box.setAttribute("aria-label", box.title);
         colBody.appendChild(box);
 
         // Mobile item
         const li = document.createElement("li");
         li.className = `mobile-slot-item ${kindClass}`;
+        li.style.setProperty("--block-i", String(Math.min(segIdx, 12)));
         const left = document.createElement("span");
         left.textContent = displayLabel;
         const right = document.createElement("span");
@@ -893,22 +928,34 @@
       for(const br of breakSegs){const el=document.createElement("div");el.className="grid-break";
         el.style.top=`${(br.startMin/1440)*100}%`;el.style.height=`${(br.durMin/1440)*100}%`;
         el.textContent=br.durMin>=60?t("breakLabel"):"";el.setAttribute("aria-hidden","true");colBody.appendChild(el);}
-      // Deadline lines on proportional geometry
+      // Deadline lines: same-minute deadlines share one pill (counted,
+      // titles in tooltip); close deadlines stack in lanes, never overlap.
+      const dueGroups=new Map();
       for (const task of req.tasks) {
         const dl = new Date(task.deadline);
         if (dl >= dayStart && dl < dayEnd) {
-          const min = (dl.getTime() - dayStart.getTime()) / 60000;
-          const marker = document.createElement("div");
-          marker.className = "deadline-marker" + (min < 60 ? " tag-below" : "");
-          marker.style.top = `${(min / 1440) * 100}%`;
-          const tag = document.createElement("span");
-          tag.className = "deadline-marker-tag";
-          tag.textContent = `${t("dueTag")} ${dl.toLocaleTimeString(locale(),{hour:"2-digit",minute:"2-digit",hour12:false})}`;
-          tag.title = `${t("dueTag")}: ${task.title}`;
-          marker.appendChild(tag);
-          colBody.appendChild(marker);
+          const min = Math.round((dl.getTime() - dayStart.getTime()) / 60000);
+          if(!dueGroups.has(min))dueGroups.set(min,{dl,titles:[]});
+          dueGroups.get(min).titles.push(task.title);
         }
       }
+      const dueList=[...dueGroups.entries()].sort((a,b)=>a[0]-b[0]);
+      const dueLanes=deadlineLanes(dueList.map(([min])=>min));
+      dueList.forEach(([min,group],idx)=>{
+        const lane=dueLanes[idx];
+        const marker = document.createElement("div");
+        marker.className = "deadline-marker" + (min < 60 ? " tag-below" : "");
+        marker.style.top = `${(min / 1440) * 100}%`;
+        marker.style.zIndex = String(5+lane);
+        const tag = document.createElement("span");
+        tag.className = "deadline-marker-tag";
+        tag.style.setProperty("--due-lane", String(lane));
+        const count = group.titles.length>1 ? ` \u00d7${group.titles.length}` : "";
+        tag.textContent = `${t("dueTag")} ${group.dl.toLocaleTimeString(locale(),{hour:"2-digit",minute:"2-digit",hour12:false})}${count}`;
+        tag.title = `${t("dueTag")}: ${group.titles.join(", ")}`;
+        marker.appendChild(tag);
+        colBody.appendChild(marker);
+      });
 
       if (daySegments.length === 0) {
         const emptyLi = document.createElement("li");
@@ -925,6 +972,31 @@
     }
   }
 
+  // Round 19 pure bar ratios (node-testable): never NaN, never >1,
+  // so a bar can never overflow its track or imply fake capacity.
+  function dayLoadRatio(focusMin, capHours){
+    const capMin = Number(capHours) * 60;
+    if (!Number.isFinite(focusMin) || !Number.isFinite(capMin) || capMin <= 0) return 0;
+    return Math.max(0, Math.min(1, focusMin / capMin));
+  }
+  function effortRatio(effortHours, maxEffortHours){
+    const e = Number(effortHours), m = Number(maxEffortHours);
+    if (!Number.isFinite(e) || !Number.isFinite(m) || e <= 0 || m <= 0) return 0;
+    return Math.max(0, Math.min(1, e / m));
+  }
+  // Collision-aware DUE lanes: tags in one lane need >=55 min between
+  // deadlines (a tag is ~21px tall at 36px/hour); closer deadlines stack
+  // into the next lane instead of overlapping. Pure + node-testable.
+  function deadlineLanes(mins){
+    const order=mins.map((m,i)=>[m,i]).sort((a,b)=>a[0]-b[0]);
+    const laneLast=[];const lanes=new Array(mins.length).fill(0);
+    for(const [m,i] of order){
+      let lane=laneLast.findIndex(last=>m-last>=55);
+      if(lane<0){lane=laneLast.length;laneLast.push(m);}else laneLast[lane]=m;
+      lanes[i]=lane;
+    }
+    return lanes;
+  }
   function renderProofReceipt() {
     const sol = state.currentSolution;
     if (!sol) return;
@@ -969,9 +1041,10 @@
 
       const ul = document.createElement("ul");
       ul.className = "conflict-list";
+      const optionalTitles=new Set((state.currentRequest.tasks||[]).filter(x=>x.optional).map(x=>x.title));
       for (const title of c.minimal_conflict_titles) {
         const li = document.createElement("li");
-        li.textContent = title;
+        li.textContent = optionalTitles.has(title) ? `${title} ${t("optionalClashNote")}` : title;
         ul.appendChild(li);
       }
       els.proofBody.appendChild(ul);
@@ -1150,8 +1223,11 @@
       td.colSpan = 5; td.textContent = state.lang==="bn"?"এখনো কাজ নেই। নিচে যোগ করুন বা নোটিশ পড়ুন।":"No tasks yet. Add one below or read a notice.";
       tr.appendChild(td); els.tasksTbody.appendChild(tr); return;
     }
+    const maxEffort = Math.max(...req.tasks.map(x => Number(x.effort_hours) || 0), 0);
     req.tasks.forEach((task, idx) => {
       const tr = document.createElement("tr");
+      tr.className = "task-row" + (task.optional ? " is-optional" : "");
+      tr.style.setProperty("--task-i", String(Math.min(idx, 12)));
       const mk=(type,val,label)=>{const i=document.createElement("input");i.type=type;i.value=val;i.setAttribute("aria-label",label);i.className="inline-edit";return i;};
       const titleIn=mk("text",task.title,t("title")); titleIn.maxLength=160;
       const effIn=mk("number",task.effort_hours,t("effortH")); effIn.min="0.5";effIn.max=String(BOUNDS.effort[1]);effIn.step="0.5";effIn.style.width="5.5em";
@@ -1173,7 +1249,13 @@
         readPolicyInputsIntoRequest(); runSolve(state.currentRequest);};
       [titleIn,effIn,esIn,dlIn,optIn,splitIn].forEach(i=>i.addEventListener("change",save));
       const td1=document.createElement("td");td1.appendChild(titleIn);tr.appendChild(td1);
-      const td2=document.createElement("td");td2.appendChild(effIn);tr.appendChild(td2);
+      const td2=document.createElement("td");td2.appendChild(effIn);
+      // Effort meter: relative size at a glance (todo-list pattern),
+      // decorative only — the number input stays the source of truth.
+      const meter=document.createElement("span");meter.className="effort-meter";meter.setAttribute("aria-hidden","true");
+      const meterFill=document.createElement("span");meterFill.className="effort-meter-fill";
+      meterFill.style.setProperty("--load",effortRatio(task.effort_hours,maxEffort).toFixed(3));
+      meter.appendChild(meterFill);td2.appendChild(meter);tr.appendChild(td2);
       const td3=document.createElement("td");td3.append(esIn,document.createTextNode(" → "),dlIn);tr.appendChild(td3);
       const td4=document.createElement("td");
       const l1=document.createElement("label");l1.append(optIn,document.createTextNode(" "+t("optional")));
@@ -1194,10 +1276,11 @@
     if(!req.fixed_blocks.length){const p=document.createElement("p");p.className="proof-definition";p.textContent=t("noFixed");els.fixedList.appendChild(p);return;}
     req.fixed_blocks.forEach((fb,idx)=>{
       const row=document.createElement("div");row.className="fixed-row";
+      row.style.setProperty("--task-i",String(Math.min(idx,12)));
       const mk=(type,val,label)=>{const i=document.createElement("input");i.type=type;i.value=val;i.setAttribute("aria-label",label);i.className="inline-edit";return i;};
       const ti=mk("text",fb.title,t("title")), st=mk("datetime-local",toDatetimeLocalValue(fb.start),t("starts")), en=mk("datetime-local",toDatetimeLocalValue(fb.end),t("ends"));
       const kind=document.createElement("select");kind.setAttribute("aria-label",t("kind"));
-      ["class","lab","work","personal","other"].forEach(k=>{const o=document.createElement("option");o.value=k;o.textContent=k;kind.appendChild(o);});
+      ["class","lab","work","personal","other"].forEach(k=>{const o=document.createElement("option");o.value=k;o.textContent=t("kind_"+k);kind.appendChild(o);});
       kind.value=fb.kind||"other";
       const editStatus=document.createElement("span");editStatus.className="edit-status";editStatus.setAttribute("role","status");editStatus.setAttribute("aria-live","polite");
       const flag=(input,msg)=>{[ti,st,en].forEach(i=>i.removeAttribute("aria-invalid"));
@@ -1988,11 +2071,21 @@ const refDt = noticeReferenceIso();
   const revealEls=document.querySelectorAll(".reveal");
   const reducedMotion=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   if("IntersectionObserver" in window&&!reducedMotion){
-    document.documentElement.classList.add("js-anim");
-    const io=new IntersectionObserver(es=>es.forEach(e=>e.target.classList.toggle("inview",e.isIntersecting)),{threshold:.12,rootMargin:"0px 0px -8% 0px"});
-    revealEls.forEach((el,i)=>{el.style.transitionDelay=(i%4*45)+"ms";io.observe(el);});
-    // Safety net: never leave content hidden if IO misbehaves.
-    setTimeout(()=>revealEls.forEach(el=>{const r=el.getBoundingClientRect();if(r.top<innerHeight&&r.bottom>0)el.classList.add("inview");}),1500);
+    try{
+      // Above-fold content is marked inview BEFORE js-anim can hide it:
+      // first paint is never blank. Only below-fold panels start pending.
+      revealEls.forEach(el=>{const r=el.getBoundingClientRect();
+        if(r.top<innerHeight&&r.bottom>0)el.classList.add("inview");
+        else el.classList.add("reveal-pending");});
+      document.documentElement.classList.add("js-anim");
+      const io=new IntersectionObserver(es=>es.forEach(e=>e.target.classList.toggle("inview",e.isIntersecting)),{threshold:.12,rootMargin:"0px 0px -8% 0px"});
+      revealEls.forEach((el,i)=>{if(el.classList.contains("reveal-pending"))el.style.transitionDelay=(i%4*45)+"ms";io.observe(el);});
+      // Fail-safe: if IO is delayed/broken, anything on screen shows fast.
+      setTimeout(()=>revealEls.forEach(el=>{const r=el.getBoundingClientRect();if(r.top<innerHeight&&r.bottom>0)el.classList.add("inview");}),600);
+    }catch(_e){
+      document.documentElement.classList.remove("js-anim");
+      revealEls.forEach(el=>el.classList.add("inview"));
+    }
   }else{
     revealEls.forEach(el=>el.classList.add("inview"));
   }
