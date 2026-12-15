@@ -58,6 +58,7 @@
     overflowAnnotation: document.getElementById("overflow-annotation"),
     partialPlan: document.getElementById("partial-plan"),
     slackStrip: document.getElementById("slack-strip"),
+    deadlineStrip: document.getElementById("deadline-strip"),
     weekGridDesktop: document.getElementById("week-grid-desktop"),
     weekGridMobile: document.getElementById("week-grid-mobile"),
 
@@ -117,6 +118,11 @@
     icsFile: document.getElementById("ics-file"), btnImportIcs: document.getElementById("btn-import-ics"),
     icsStatus: document.getElementById("ics-status"),
     appVersion: document.getElementById("app-version"),
+    methodologyDetails: document.getElementById("methodology-details"),
+    methodologyBody: document.getElementById("methodology-body"),
+    btnApplyBest: document.getElementById("btn-apply-best"),
+    btnPrintReceipt: document.getElementById("btn-print-receipt"),
+    proofMethodologyLink: document.getElementById("proof-methodology-link"),
   };
 
 
@@ -124,8 +130,8 @@
   const LANG_KEY = "feasibleweek-lang";
   const REQUEST_KEY = "feasibleweek-request-v1";
   const I18N = {
-    en: {reset:"Reset",subtitle:"Your week, honestly. We check if it fits — without cutting your sleep.",demoCrunch:"Try the crunch week",demoGreedy:"See simple plan fail",undoFix:"Undo fix",checkWeek:"Check my week",eyebrow:"Student wellbeing · evidence, not another planner",heroTitle:"Can you actually finish this week?",heroBody:"Other planners fill your calendar and hope. FeasibleWeek checks whether the supplied week fits under a 30-minute model without sacrificing sleep — and ranks tested single-step fixes.",chipSleep:"🌙 Sleep protected",chipFix:"✓ Every fix re-checked",chipBangla:"বাংলা notice supported",checking:"Checking your week…",ifLonger:"If work takes longer:",weekHour:"Your week, hour by hour",scheduleSub:"Sleep and classes stay fixed. Focus work moves around them.",smartCheck:"Smart check",simpleGreedy:"Simple plan",sleepProtected:"Sleep protected",classFixed:"Class / fixed",focusWork:"Focus work",deadline:"Deadline line",whyCantFit:"Why this week cannot fit",messageSend:"Message you can send",copyMessage:"Copy message",smallestFixes:"Ranked fixes first",howRanked:"How repairs are ranked (technical details)",tasksSleep:"Your tasks & sleep",changeCheck:"Change anything, then check again",sleepNight:"Sleep each night (hours, protected)",sleepStarts:"Sleep starts (hour 0–23)",maxFocus:"Max focus / day (h)",horizon:"Horizon (days)",task:"Task",effortH:"Effort (h)",window:"Window",flags:"Flags",action:"Action",addTask:"Add a task",title:"Title",earliest:"Earliest start",deadlinePlain:"Deadline",optional:"Optional",splittable:"Splittable (30-min blocks)",pasteNotice:"Paste a class notice",pasteLabel:"Paste assignment notice (max 8,000 chars / 150 lines)",useAi:"Use Gemini AI extraction (only if configured on server)",readNotice:"Read notice",originalLines:"Original notice lines",whatFound:"What we found — check each line",confirmEvidence:"I confirm every extracted/edited field against the highlighted source lines.",looksRight:"Looks right — add tasks",weekFits:"Week fits",noConclusion:"No conclusion yet",applyFix:"Apply fix",preview:"Preview",remove:"Remove",required:"Required",available:"Available",shortfall:"Shortfall",busyWindow:"Busy window",tasksClash:"Tasks that clash:",techDetails:"Technical details",moreFixes:"more fixes",hour:"Hour",noBlocks:"No scheduled blocks on this day.",backendFailed:"Backend request failed",low:"Low",expected:"Expected",high:"High",exportMd:"Export summary (.md)",exportIcs:"Export calendar (.ics)",fixedBlocks:"Classes & fixed blocks",starts:"Starts",ends:"Ends",kind:"Kind",addFixed:"Add fixed block",partialPlaced:"Partially placed (does not fit)",breakLabel:"Break",whyFits:"Why this week fits",whyUnknown:"What we know so far",clashChecked:"Clash checked by re-solving",clashUnchecked:"Clash not fully checked",noRepair:"No repair needed — this week already fits. Undo a fix to compare.",noSingleRepair:"No single-step fix found for this state.",notInNotice:"Not in the notice — add it if you know it",citedLine:"From notice line",optionalQ:"Optional?",notStated:"Not stated",yes:"Yes",no:"No",before:"Before",after:"After",dropOptional:"Drop optional task",extend24:"Extend deadline +24h",reduceScope:"Reduce scope 30%",splitTask:"Split task into smaller blocks",sleepTag:"SLEEP",fixedTag:"FIXED",focusTag:"FOCUS",greedyTag:"Simple plan",dueTag:"DUE",partialTag:"PARTIAL",save:"Save",editHint:"Edit any field, then it re-checks",noFixed:"No fixed blocks yet.",guidedDemo:"60-second guided demo",disruption:"Something changed",importIcs:"Import calendar (.ics)",anchored:"Dates are anchored to this week so they can be checked here — edit them before confirming if needed."},
-    bn: {reset:"রিসেট",subtitle:"আপনার সপ্তাহ, সত্যভাবে। ঘুম না কেটে সপ্তাহটা ধরে কিনা আমরা যাচাই করি।",demoCrunch:"চাপের সপ্তাহ দেখুন",demoGreedy:"সাধারণ পরিকল্পনা ব্যর্থ দেখুন",undoFix:"ফিক্স বাতিল",checkWeek:"আমার সপ্তাহ যাচাই করুন",eyebrow:"শিক্ষার্থী কল্যাণ · প্রমাণভিত্তিক যাচাই, আরেকটা প্ল্যানার নয়",heroTitle:"এই সপ্তাহটা আসলেই শেষ করতে পারবেন?",heroBody:"অন্য প্ল্যানার ক্যালেন্ডার ভরে আশা করে। FeasibleWeek ৩০-মিনিট মডেলে যাচাই করে ঘুম না কেটে সপ্তাহ ধরে কিনা — আর যাচাই করা এক-ধাপের ফিক্স ক্রম অনুযায়ী দেখায়।",chipSleep:"🌙 ঘুম সুরক্ষিত",chipFix:"✓ প্রতিটি ফিক্স আবার যাচাই",chipBangla:"বাংলা নোটিশ সমর্থিত",checking:"আপনার সপ্তাহ যাচাই হচ্ছে…",ifLonger:"কাজ বেশি সময় নিলে:",weekHour:"আপনার সপ্তাহ, ঘণ্টায় ঘণ্টায়",scheduleSub:"ঘুম ও ক্লাস স্থির থাকে। মনোযোগের কাজ তার চারপাশে সরে।",smartCheck:"স্মার্ট যাচাই",simpleGreedy:"সাধারণ পরিকল্পনা",sleepProtected:"ঘুম সুরক্ষিত",classFixed:"ক্লাস / স্থির",focusWork:"মনোযোগের কাজ",deadline:"শেষ সময়ের রেখা",whyCantFit:"কেন এই সপ্তাহ ধরছে না",messageSend:"পাঠানোর মতো বার্তা",copyMessage:"বার্তা কপি করুন",smallestFixes:"ক্রম অনুযায়ী ফিক্স আগে",howRanked:"ফিক্সের ক্রম কীভাবে (কারিগরি বিবরণ)",tasksSleep:"আপনার কাজ ও ঘুম",changeCheck:"কিছু বদলে আবার যাচাই করুন",sleepNight:"প্রতি রাতে ঘুম (ঘণ্টা, সুরক্ষিত)",sleepStarts:"ঘুম শুরু (ঘণ্টা ০–২৩)",maxFocus:"দিনে সর্বোচ্চ মনোযোগ (ঘণ্টা)",horizon:"সময়সীমা (দিন)",task:"কাজ",effortH:"সময় (ঘণ্টা)",window:"সময়কাল",flags:"চিহ্ন",action:"কাজ",addTask:"কাজ যোগ করুন",title:"শিরোনাম",earliest:"সবচেয়ে আগে শুরু",deadlinePlain:"শেষ সময়",optional:"ঐচ্ছিক",splittable:"ভাগ করা যায় (৩০-মিনিট ব্লক)",pasteNotice:"ক্লাসের নোটিশ পেস্ট করুন",pasteLabel:"অ্যাসাইনমেন্ট নোটিশ পেস্ট করুন (সর্বোচ্চ ৮,০০০ অক্ষর / ১৫০ লাইন)",useAi:"Gemini AI ব্যবহার করুন (সার্ভারে থাকলে)",readNotice:"নোটিশ পড়ুন",originalLines:"মূল নোটিশের লাইন",whatFound:"যা পেয়েছি — প্রতিটি লাইন যাচাই করুন",confirmEvidence:"হাইলাইট করা লাইনের সঙ্গে প্রতিটি তথ্য যাচাই করেছি।",looksRight:"ঠিক আছে — কাজ যোগ করুন",weekFits:"সপ্তাহ ধরে",noConclusion:"এখনো সিদ্ধান্ত নয়",applyFix:"ফিক্স প্রয়োগ করুন",preview:"দেখুন",remove:"মুছুন",required:"প্রয়োজন",available:"পাওয়া যাবে",shortfall:"ঘাটতি",busyWindow:"ব্যস্ত সময়কাল",tasksClash:"যে কাজগুলো ধাক্কা খাচ্ছে:",techDetails:"কারিগরি বিবরণ",moreFixes:"আরও ফিক্স",hour:"ঘণ্টা",noBlocks:"এই দিনে কোনো ব্লক নেই।",backendFailed:"সার্ভারে অনুরোধ ব্যর্থ",low:"কম",expected:"প্রত্যাশিত",high:"বেশি",exportMd:"সারসংক্ষেপ রপ্তানি (.md)",exportIcs:"ক্যালেন্ডার রপ্তানি (.ics)",fixedBlocks:"ক্লাস ও স্থির ব্লক",starts:"শুরু",ends:"শেষ",kind:"ধরন",addFixed:"স্থির ব্লক যোগ করুন",partialPlaced:"আংশিক বসানো (ধরছে না)",breakLabel:"বিরতি",whyFits:"কেন এই সপ্তাহ ধরে",whyUnknown:"এখন পর্যন্ত যা জানি",clashChecked:"আবার সমাধান করে ধাক্কা যাচাই করা",clashUnchecked:"ধাক্কা পুরোপুরি যাচাই হয়নি",noRepair:"কোনো ফিক্স লাগবে না — এই সপ্তাহ ইতিমধ্যে ধরে। তুলনা করতে ফিক্স বাতিল করুন।",noSingleRepair:"এই অবস্থায় এক ধাপের ফিক্স পাওয়া যায়নি।",notInNotice:"নোটিশে নেই — জানলে যোগ করুন",citedLine:"নোটিশের লাইন থেকে",optionalQ:"ঐচ্ছিক?",notStated:"বলা নেই",yes:"হ্যাঁ",no:"না",before:"আগে",after:"পরে",dropOptional:"ঐচ্ছিক কাজ বাদ দিন",extend24:"শেষ সময় ২৪ ঘণ্টা বাড়ান",reduceScope:"কাজ ৩০% কমান",splitTask:"কাজ ছোট ব্লকে ভাগ করুন",sleepTag:"ঘুম",fixedTag:"স্থির",focusTag:"মনোযোগ",greedyTag:"সাধারণ পরিকল্পনা",dueTag:"শেষ",partialTag:"আংশিক",save:"সংরক্ষণ",editHint:"যেকোনো তথ্য বদলান, আবার যাচাই হবে",noFixed:"এখনো কোনো স্থির ব্লক নেই।",guidedDemo:"৬০-সেকেন্ডের গাইডেড ডেমো",disruption:"কিছু বদলে গেছে",importIcs:"ক্যালেন্ডার আমদানি (.ics)",anchored:"তারিখগুলো এই সপ্তাহে বসানো হয়েছে যাতে এখানে যাচাই করা যায় — দরকার হলে নিশ্চিত করার আগে বদলে নিন।"}
+    en: {reset:"Reset",subtitle:"Your week, honestly. We check if it fits — without cutting your sleep.",demoCrunch:"Try the crunch week",demoGreedy:"See simple plan fail",undoFix:"Undo fix",checkWeek:"Check my week",eyebrow:"Student wellbeing · evidence, not another planner",heroTitle:"Can you actually finish this week?",heroBody:"Other planners fill your calendar and hope. FeasibleWeek checks whether the supplied week fits under a 30-minute model without sacrificing sleep — and ranks tested single-step fixes.",chipSleep:"🌙 Sleep protected",chipFix:"✓ Every fix re-checked",chipBangla:"বাংলা notice supported",checking:"Checking your week…",ifLonger:"If work takes longer:",weekHour:"Your week, hour by hour",scheduleSub:"Sleep and classes stay fixed. Focus work moves around them.",smartCheck:"Smart check",simpleGreedy:"Simple plan",sleepProtected:"Sleep protected",classFixed:"Class / fixed",focusWork:"Focus work",deadline:"Deadline line",whyCantFit:"Why this week cannot fit",messageSend:"Message you can send",copyMessage:"Copy message",smallestFixes:"Ranked fixes first",howRanked:"How repairs are ranked (technical details)",tasksSleep:"Your tasks & sleep",changeCheck:"Change anything, then check again",sleepNight:"Sleep each night (hours, protected)",sleepStarts:"Sleep starts (hour 0–23)",maxFocus:"Max focus / day (h)",horizon:"Horizon (days)",task:"Task",effortH:"Effort (h)",window:"Window",flags:"Flags",action:"Action",addTask:"Add a task",title:"Title",earliest:"Earliest start",deadlinePlain:"Deadline",optional:"Optional",splittable:"Splittable (30-min blocks)",pasteNotice:"Paste a class notice",pasteLabel:"Paste assignment notice (max 8,000 chars / 150 lines)",useAi:"Use Gemini AI extraction (only if configured on server)",readNotice:"Read notice",originalLines:"Original notice lines",whatFound:"What we found — check each line",confirmEvidence:"I confirm every extracted/edited field against the highlighted source lines.",looksRight:"Looks right — add tasks",weekFits:"Week fits",noConclusion:"No conclusion yet",applyFix:"Apply fix",preview:"Preview",remove:"Remove",required:"Required",available:"Available",shortfall:"Shortfall",busyWindow:"Busy window",tasksClash:"Tasks that clash:",techDetails:"Technical details",moreFixes:"more fixes",hour:"Hour",noBlocks:"No scheduled blocks on this day.",backendFailed:"Backend request failed",low:"Low",expected:"Expected",high:"High",exportMd:"Export summary (.md)",exportIcs:"Export calendar (.ics)",fixedBlocks:"Classes & fixed blocks",starts:"Starts",ends:"Ends",kind:"Kind",addFixed:"Add fixed block",partialPlaced:"Partially placed (does not fit)",breakLabel:"Break",whyFits:"Why this week fits",whyUnknown:"What we know so far",clashChecked:"Clash checked by re-solving",clashUnchecked:"Clash not fully checked",noRepair:"No repair needed — this week already fits. Undo a fix to compare.",noSingleRepair:"No single-step fix found for this state.",notInNotice:"Not in the notice — add it if you know it",citedLine:"From notice line",optionalQ:"Optional?",notStated:"Not stated",yes:"Yes",no:"No",before:"Before",after:"After",dropOptional:"Drop optional task",extend24:"Extend deadline +24h",reduceScope:"Reduce scope 30%",splitTask:"Split task into smaller blocks",sleepTag:"SLEEP",fixedTag:"FIXED",focusTag:"FOCUS",greedyTag:"Simple plan",dueTag:"DUE",partialTag:"PARTIAL",save:"Save",editHint:"Edit any field, then it re-checks",noFixed:"No fixed blocks yet.",guidedDemo:"45-second guided demo",disruption:"Something changed",importIcs:"Import calendar (.ics)",anchored:"Dates are anchored to this week so they can be checked here — edit them before confirming if needed."},
+    bn: {reset:"রিসেট",subtitle:"আপনার সপ্তাহ, সত্যভাবে। ঘুম না কেটে সপ্তাহটা ধরে কিনা আমরা যাচাই করি।",demoCrunch:"চাপের সপ্তাহ দেখুন",demoGreedy:"সাধারণ পরিকল্পনা ব্যর্থ দেখুন",undoFix:"ফিক্স বাতিল",checkWeek:"আমার সপ্তাহ যাচাই করুন",eyebrow:"শিক্ষার্থী কল্যাণ · প্রমাণভিত্তিক যাচাই, আরেকটা প্ল্যানার নয়",heroTitle:"এই সপ্তাহটা আসলেই শেষ করতে পারবেন?",heroBody:"অন্য প্ল্যানার ক্যালেন্ডার ভরে আশা করে। FeasibleWeek ৩০-মিনিট মডেলে যাচাই করে ঘুম না কেটে সপ্তাহ ধরে কিনা — আর যাচাই করা এক-ধাপের ফিক্স ক্রম অনুযায়ী দেখায়।",chipSleep:"🌙 ঘুম সুরক্ষিত",chipFix:"✓ প্রতিটি ফিক্স আবার যাচাই",chipBangla:"বাংলা নোটিশ সমর্থিত",checking:"আপনার সপ্তাহ যাচাই হচ্ছে…",ifLonger:"কাজ বেশি সময় নিলে:",weekHour:"আপনার সপ্তাহ, ঘণ্টায় ঘণ্টায়",scheduleSub:"ঘুম ও ক্লাস স্থির থাকে। মনোযোগের কাজ তার চারপাশে সরে।",smartCheck:"স্মার্ট যাচাই",simpleGreedy:"সাধারণ পরিকল্পনা",sleepProtected:"ঘুম সুরক্ষিত",classFixed:"ক্লাস / স্থির",focusWork:"মনোযোগের কাজ",deadline:"শেষ সময়ের রেখা",whyCantFit:"কেন এই সপ্তাহ ধরছে না",messageSend:"পাঠানোর মতো বার্তা",copyMessage:"বার্তা কপি করুন",smallestFixes:"ক্রম অনুযায়ী ফিক্স আগে",howRanked:"ফিক্সের ক্রম কীভাবে (কারিগরি বিবরণ)",tasksSleep:"আপনার কাজ ও ঘুম",changeCheck:"কিছু বদলে আবার যাচাই করুন",sleepNight:"প্রতি রাতে ঘুম (ঘণ্টা, সুরক্ষিত)",sleepStarts:"ঘুম শুরু (ঘণ্টা ০–২৩)",maxFocus:"দিনে সর্বোচ্চ মনোযোগ (ঘণ্টা)",horizon:"সময়সীমা (দিন)",task:"কাজ",effortH:"সময় (ঘণ্টা)",window:"সময়কাল",flags:"চিহ্ন",action:"কাজ",addTask:"কাজ যোগ করুন",title:"শিরোনাম",earliest:"সবচেয়ে আগে শুরু",deadlinePlain:"শেষ সময়",optional:"ঐচ্ছিক",splittable:"ভাগ করা যায় (৩০-মিনিট ব্লক)",pasteNotice:"ক্লাসের নোটিশ পেস্ট করুন",pasteLabel:"অ্যাসাইনমেন্ট নোটিশ পেস্ট করুন (সর্বোচ্চ ৮,০০০ অক্ষর / ১৫০ লাইন)",useAi:"Gemini AI ব্যবহার করুন (সার্ভারে থাকলে)",readNotice:"নোটিশ পড়ুন",originalLines:"মূল নোটিশের লাইন",whatFound:"যা পেয়েছি — প্রতিটি লাইন যাচাই করুন",confirmEvidence:"হাইলাইট করা লাইনের সঙ্গে প্রতিটি তথ্য যাচাই করেছি।",looksRight:"ঠিক আছে — কাজ যোগ করুন",weekFits:"সপ্তাহ ধরে",noConclusion:"এখনো সিদ্ধান্ত নয়",applyFix:"ফিক্স প্রয়োগ করুন",preview:"দেখুন",remove:"মুছুন",required:"প্রয়োজন",available:"পাওয়া যাবে",shortfall:"ঘাটতি",busyWindow:"ব্যস্ত সময়কাল",tasksClash:"যে কাজগুলো ধাক্কা খাচ্ছে:",techDetails:"কারিগরি বিবরণ",moreFixes:"আরও ফিক্স",hour:"ঘণ্টা",noBlocks:"এই দিনে কোনো ব্লক নেই।",backendFailed:"সার্ভারে অনুরোধ ব্যর্থ",low:"কম",expected:"প্রত্যাশিত",high:"বেশি",exportMd:"সারসংক্ষেপ রপ্তানি (.md)",exportIcs:"ক্যালেন্ডার রপ্তানি (.ics)",fixedBlocks:"ক্লাস ও স্থির ব্লক",starts:"শুরু",ends:"শেষ",kind:"ধরন",addFixed:"স্থির ব্লক যোগ করুন",partialPlaced:"আংশিক বসানো (ধরছে না)",breakLabel:"বিরতি",whyFits:"কেন এই সপ্তাহ ধরে",whyUnknown:"এখন পর্যন্ত যা জানি",clashChecked:"আবার সমাধান করে ধাক্কা যাচাই করা",clashUnchecked:"ধাক্কা পুরোপুরি যাচাই হয়নি",noRepair:"কোনো ফিক্স লাগবে না — এই সপ্তাহ ইতিমধ্যে ধরে। তুলনা করতে ফিক্স বাতিল করুন।",noSingleRepair:"এই অবস্থায় এক ধাপের ফিক্স পাওয়া যায়নি।",notInNotice:"নোটিশে নেই — জানলে যোগ করুন",citedLine:"নোটিশের লাইন থেকে",optionalQ:"ঐচ্ছিক?",notStated:"বলা নেই",yes:"হ্যাঁ",no:"না",before:"আগে",after:"পরে",dropOptional:"ঐচ্ছিক কাজ বাদ দিন",extend24:"শেষ সময় ২৪ ঘণ্টা বাড়ান",reduceScope:"কাজ ৩০% কমান",splitTask:"কাজ ছোট ব্লকে ভাগ করুন",sleepTag:"ঘুম",fixedTag:"স্থির",focusTag:"মনোযোগ",greedyTag:"সাধারণ পরিকল্পনা",dueTag:"শেষ",partialTag:"আংশিক",save:"সংরক্ষণ",editHint:"যেকোনো তথ্য বদলান, আবার যাচাই হবে",noFixed:"এখনো কোনো স্থির ব্লক নেই।",guidedDemo:"৪৫-সেকেন্ডের গাইডেড ডেমো",disruption:"কিছু বদলে গেছে",importIcs:"ক্যালেন্ডার আমদানি (.ics)",anchored:"তারিখগুলো এই সপ্তাহে বসানো হয়েছে যাতে এখানে যাচাই করা যায় — দরকার হলে নিশ্চিত করার আগে বদলে নিন।"}
   };
   function storedLang(){try{return localStorage.getItem(LANG_KEY)==="bn"?"bn":"en";}catch(_e){return "en";}}
   state.lang = storedLang();
@@ -152,8 +158,12 @@
   Object.assign(I18N.bn,{loading:"লোড হচ্ছে",syntheticDemo:"কৃত্রিম ডেমো তথ্য",status_FEASIBLE:"ধরে",status_INFEASIBLE:"ধরে না",status_UNKNOWN:"সিদ্ধান্ত নেই",status_INVALID:"তথ্য যাচাই করুন",status_ERROR:"ত্রুটি",aiOff:"AI: বন্ধ (নির্ধারিত নিয়মে)",aiOptional:"AI: ঐচ্ছিক (Gemini সেট করা আছে)",noticeSub:"ইংরেজি, বাংলিশ ও বাংলা · না-থাকা তথ্য খালি থাকে · নিশ্চিত করা লাগবে",kind_class:"ক্লাস",kind_lab:"ল্যাব",kind_work:"কাজ",kind_personal:"ব্যক্তিগত",kind_other:"অন্যান্য",titlePlaceholder:"যেমন CSE 335 কুইজ",noticePlaceholder:"ইংরেজি, বাংলিশ বা বাংলা নোটিশের লাইন এখানে পেস্ট করুন...",aiDisclosure:"গোপনীয়তা: এটি টিক দিলে ও Gemini সেট থাকলে, পেস্ট করা নোটিশের লেখা তথ্য বের করতে Google Gemini-তে পাঠানো হবে। টিক না দিলে শুধু এই সার্ভারে নির্ধারিত নিয়মে পড়া হবে। পাসওয়ার্ড বা ব্যক্তিগত গোপন তথ্য পেস্ট করবেন না।",timeout:"অনেক সময় লাগায় থামানো হয়েছে — সংযোগ দেখে আবার চেষ্টা করুন।",pasteFirst:"পড়ার আগে একটি অ্যাসাইনমেন্ট নোটিশ পেস্ট করুন।",copied:"বার্তা কপি হয়েছে।",copyManual:"বার্তার লেখা নিজে নির্বাচন করে কপি করুন।"});
   Object.assign(I18N.en,{capacityTitle:"Busy-window capacity",capacityPreviewFix:"Preview: this re-checked fix removes the {h} shortfall — sleep stays protected.",capacityPreviewRemaining:"Preview: shortfall would fall to {h}."});
   Object.assign(I18N.bn,{capacityTitle:"ব্যস্ত সময়ের ধারণক্ষমতা",capacityPreviewFix:"ঝলক: আবার যাচাই করা এই ফিক্সে {h} ঘাটতি থাকবে না — ঘুম সুরক্ষিত থাকবে।",capacityPreviewRemaining:"ঝলক: ঘাটতি কমে {h} হবে।"});
-  Object.assign(I18N.en,{focusLoad:"Focus {used} of {cap} daily cap"});
-  Object.assign(I18N.bn,{focusLoad:"মনোযোগ {used} / দৈনিক সীমা {cap}"});
+  Object.assign(I18N.en,{formalPredicate:"Feasible means: every mandatory task fits in 30-minute slots before its deadline, outside sleep and classes, under your daily focus cap and break rule. Commute, meals and energy count only if you add them as fixed blocks.",methodologyTitle:"Methodology & benchmarks",methodologyLoading:"Loading methodology…",methodologyFailed:"Methodology could not be loaded — the verdict above does not depend on it.",methodologyNote:"Technical detail in English, like Technical details above."});
+  Object.assign(I18N.bn,{formalPredicate:"ধরে মানে: প্রতিটি বাধ্যতামূলক কাজ শেষ সময়ের আগে ৩০-মিনিটের স্লটে, ঘুম ও ক্লাসের বাইরে, দৈনিক মনোযোগের সীমা ও বিরতির নিয়ম মেনে বসে। যাতায়াত, খাবার ও শক্তি শুধু স্থির ব্লক হিসেবে যোগ করলেই ধরা হয়।",methodologyTitle:"পদ্ধতি ও বেঞ্চমার্ক",methodologyLoading:"পদ্ধতি লোড হচ্ছে…",methodologyFailed:"পদ্ধতি লোড করা যায়নি — উপরের সিদ্ধান্ত এর ওপর নির্ভর করে না।",methodologyNote:"কারিগরি বিবরণ ইংরেজিতে, উপরের কারিগরি বিবরণের মতো।"});
+  Object.assign(I18N.en,{focusLoad:"Focus {used} of {cap} daily cap",deadlinesTitle:"Deadlines",sleepCollapsed:"Sleep is shown compressed so waking hours stay readable — it is still fully protected."});
+  Object.assign(I18N.bn,{focusLoad:"মনোযোগ {used} / দৈনিক সীমা {cap}",deadlinesTitle:"শেষ সময়সমূহ",sleepCollapsed:"জাগ্রত সময় পড়া সহজ রাখতে ঘুম সংকুচিত দেখানো হয়েছে — ঘুম পুরোপুরি সুরক্ষিতই আছে।"});
+  Object.assign(I18N.en,{applyBestFix:"Apply best fix",proofLine:"Parser eval: 22 English/Bangla/Banglish cases, precision/recall published, 1 known miss.",proofMethodology:"See methodology",printReceipt:"Print receipt",emptyDay:"No classes or focus work",simplePlanNote:"Simple first-come plan shown for comparison — details in Methodology."});
+  Object.assign(I18N.bn,{applyBestFix:"সেরা ফিক্স প্রয়োগ করুন",proofLine:"পার্সার মূল্যায়ন: ইংরেজি/বাংলা/বাংলিশ ২২টি ক্ষেত্র, নির্ভুলতা/রিকল প্রকাশিত, ১টি জানা ভুল।",proofMethodology:"পদ্ধতি দেখুন",printReceipt:"রসিদ ছাপুন",emptyDay:"ক্লাস বা মনোযোগের কাজ নেই",simplePlanNote:"তুলনার জন্য সাধারণ আগে-আসা পরিকল্পনা — বিবরণ পদ্ধতিতে।"});
   function statusText(s){return t("status_"+String(s||"UNKNOWN").toUpperCase());}
   function fmtNum(n,digits=1){return new Intl.NumberFormat(locale(),{minimumFractionDigits:digits,maximumFractionDigits:digits}).format(Number(n));}
   function fmtHours(n){return fmtNum(n,1)+(state.lang==="bn"?" ঘণ্টা":"h");}
@@ -426,11 +436,23 @@
   }
 
   let solveSeq=0, solveAbort=null;
+  // Identical-request cache: the solver is deterministic, so re-checking
+  // the exact same week (undo, language-safe re-solve, double click)
+  // must not burn a network round trip or solver budget. Session-only,
+  // capped, errors never cached.
+  const solveCache=new Map();
+  function solveCacheKey(req){try{return JSON.stringify(req);}catch(_e){return null;}}
   function cancelPendingSolve(){solveSeq++;if(solveAbort){try{solveAbort.abort();}catch(_e){}solveAbort=null;}}
   async function runSolve(requestObj) {
     // Stale-solve guard: rapid edits abort the previous request and any
     // late response from an older solve is ignored, never rendered.
     const seq=++solveSeq;
+    const cacheKey=solveCacheKey(requestObj);
+    if(cacheKey&&solveCache.has(cacheKey)){
+      state.currentRequest=JSON.parse(JSON.stringify(requestObj));
+      state.currentSolution=JSON.parse(JSON.stringify(solveCache.get(cacheKey)));
+      persistRequest(); renderAll(); return;
+    }
     if(solveAbort){try{solveAbort.abort();}catch(_e){}}
     solveAbort=("AbortController" in window)?new AbortController():null;
     els.btnResolveTop.disabled = true;
@@ -455,6 +477,8 @@
       if(seq!==solveSeq)return;
       state.currentRequest = JSON.parse(JSON.stringify(requestObj));
       state.currentSolution = data;
+      if(cacheKey){solveCache.set(cacheKey,JSON.parse(JSON.stringify(data)));
+        while(solveCache.size>8)solveCache.delete(solveCache.keys().next().value);}
       persistRequest();
       renderAll();
     } catch (err) {
@@ -505,7 +529,7 @@
     // context bar. ResizeObserver below re-runs this on any size change.
     const header = document.querySelector(".ledger-header");
     const sticky = window.innerWidth > 800;
-    document.documentElement.style.setProperty("--header-h", (sticky && header ? header.offsetHeight : 0) + "px");
+    document.documentElement.style.setProperty("--header-h", (sticky && header ? header.offsetHeight + 20 : 0) + "px"); // +20: floating header top gap + breathing room (round 20)
     if (els.verdictMini) document.documentElement.style.setProperty("--context-h", els.verdictMini.offsetHeight + "px");
   }
   function updateVerdictMiniVisibility() {
@@ -537,9 +561,11 @@
       attachRetry(els.validationErrorsBox,opts);
     }else{els.validationErrorsBox.hidden=true;}
     els.uncertaintyStrip.hidden = true;
+    if(els.btnApplyBest)els.btnApplyBest.hidden=true;
     els.greedyCaption.hidden = true; els.greedyCaption.textContent = "";
     els.overflowAnnotation.hidden = true; els.overflowAnnotation.textContent = "";
     clearNode(els.weekGridDesktop); clearNode(els.weekGridMobile);
+    if(els.deadlineStrip){clearNode(els.deadlineStrip);els.deadlineStrip.hidden=true;}
     clearNode(els.proofBody); els.proofMinimalityTag.hidden = true;
     els.draftContainer.hidden = true; els.renegotiationDraft.textContent = "";
     clearNode(els.repairsList);
@@ -574,14 +600,20 @@
     els.capacityTrack.setAttribute("aria-label", `${t("capacityTitle")}: ${t("required")} ${fmtHours(c.required_hours)}, ${t("available")} ${fmtHours(c.available_hours)}, ${t("shortfall")} ${fmtHours(c.shortfall_hours)}`);
     els.capacityAvailableLabel.textContent = `${t("available")} ${fmtHours(c.available_hours)}`;
     els.capacityOverflowLabel.textContent = `${t("shortfall")} ${fmtHours(c.shortfall_hours)}`;
+    // Geometry is set once; only transform scaleX animates (compositor),
+    // never width (layout) — the old 600ms width transition was lag.
+    els.capacityAvailable.style.left = "0%";
+    els.capacityAvailable.style.width = availablePct.toFixed(2) + "%";
+    els.capacityOverflow.style.left = availablePct.toFixed(2) + "%";
+    els.capacityOverflow.style.width = overflowPct.toFixed(2) + "%";
     const paint = () => {
-      els.capacityAvailable.style.width = availablePct.toFixed(2) + "%";
-      els.capacityOverflow.style.width = overflowPct.toFixed(2) + "%";
+      els.capacityAvailable.style.setProperty("--fill", "1");
+      els.capacityOverflow.style.setProperty("--fill", "1");
     };
     if (prefersReducedMotion()) { paint(); }
     else {
-      els.capacityAvailable.style.width = "0%";
-      els.capacityOverflow.style.width = "0%";
+      els.capacityAvailable.style.setProperty("--fill", "0");
+      els.capacityOverflow.style.setProperty("--fill", "0");
       requestAnimationFrame(() => requestAnimationFrame(paint));
     }
   }
@@ -589,7 +621,7 @@
     if (!capacityState || remaining == null || !els.capacityFill) return;
     const ratio = Math.max(0, Math.min(1, remaining / capacityState.shortfall));
     els.capacityFill.classList.add("is-previewing");
-    els.capacityOverflow.style.width = (capacityState.overflowPct * ratio).toFixed(2) + "%";
+    els.capacityOverflow.style.setProperty("--fill", ratio.toFixed(3));
     els.capacityPreviewNote.textContent = remaining <= 0
       ? t("capacityPreviewFix").replace("{h}", fmtHours(capacityState.shortfall))
       : t("capacityPreviewRemaining").replace("{h}", fmtHours(remaining));
@@ -598,7 +630,7 @@
   function clearCapacityPreview(){
     if (!capacityState || !els.capacityFill) return;
     els.capacityFill.classList.remove("is-previewing");
-    els.capacityOverflow.style.width = capacityState.overflowPct.toFixed(2) + "%";
+    els.capacityOverflow.style.setProperty("--fill", "1");
     els.capacityPreviewNote.hidden = true;
   }
   function renderPartialAndSlack(sol) {
@@ -718,16 +750,11 @@
     els.btnViewCpsat.setAttribute("aria-pressed", String(!isGreedy));
     els.btnViewGreedy.setAttribute("aria-pressed", String(isGreedy));
 
-    if (sol.greedy_comparison) {
-      const g = sol.greedy_comparison;
+    if (sol.greedy_comparison && isGreedy) {
+      // Round 23: one plain line in the main flow; the comparison
+      // detail/jargon lives in Methodology, not above the grid.
       els.greedyCaption.hidden = false;
-      const missedText =
-        g.greedy_missed_tasks.length > 0
-          ? ` | Greedy missed: ${g.greedy_missed_tasks.join(", ")}`
-          : "";
-      els.greedyCaption.textContent = state.lang==="bn"
-        ? `তুলনা — স্মার্ট যাচাই: ${g.solver_succeeded?"ধরে":"ধরে না"} | গ্রিডি: ${g.greedy_succeeded?"ধরে":"ধরে না"} (${fmtHours(g.greedy_scheduled_hours)} বসানো${g.greedy_missed_tasks.length?` | বাদ: ${g.greedy_missed_tasks.join(", ")}`:""})`
-        : `Algorithm Comparison — CP-SAT: ${g.solver_succeeded ? "FEASIBLE" : "FAILED"} | Greedy EDF: ${g.greedy_succeeded ? "FEASIBLE" : "FAILED"} (${g.greedy_scheduled_hours}h placed${missedText}). ${g.explanation}`;
+      els.greedyCaption.textContent = t("simplePlanNote");
     } else {
       els.greedyCaption.hidden = true;
     }
@@ -751,6 +778,14 @@
       : (sol.status==="INFEASIBLE" ? (sol.scheduled_blocks||[]).concat(((sol.partial_plan&&sol.partial_plan.blocks)||greedyBlocks).map(b=>({...b,partial:true}))) : sol.scheduled_blocks || []);
 
     const allBlocks = sleepBlocks.concat(mainBlocks);
+    // Round 21 sleep collapse: sleep minutes weigh 0.25 on the Y axis,
+    // so the 00:00-07:00 band stops eating 29% of grid height and
+    // waking blocks get taller (30-min wake block ~24px, was 18px).
+    // Monotonic mapping; solver geometry/times are untouched.
+    const sIntervals = sleepIntervals(req.sleep_start_hour, req.sleep_hours_per_night);
+    const yPct = (min) => sleepY(min, sIntervals);
+    const inSleepInterior = (min) => sIntervals.some(([a,b]) => min > a && min < b);
+    const deadlineItems = [];
 
     // Desktop proportional grid
     clearNode(els.weekGridDesktop);
@@ -763,9 +798,10 @@
     const axisBody = document.createElement("div");
     axisBody.className = "time-axis-body";
     for (let h = 0; h < 24; h += 3) {
+      if (inSleepInterior(h * 60)) continue; // collapsed band: no clustered labels
       const tick = document.createElement("div");
       tick.className = "time-tick";
-      tick.style.top = `${(h / 24) * 100}%`;
+      tick.style.top = `${yPct(h * 60)}%`;
       tick.textContent = `${String(h).padStart(2, "0")}:00`;
       axisBody.appendChild(tick);
     }
@@ -796,10 +832,22 @@
       const colBody = document.createElement("div");
       colBody.className = "day-col-body";
       for (let h = 0; h < 24; h += 3) {
+        if (inSleepInterior(h * 60)) continue;
         const rule = document.createElement("div");
         rule.className = "hour-rule";
-        rule.style.top = `${(h / 24) * 100}%`;
+        rule.style.top = `${yPct(h * 60)}%`;
         colBody.appendChild(rule);
+      }
+      // Policy sleep band behind blocks: every day shows the protected
+      // window (incl. Monday 00:00-wake, before the horizon start),
+      // backend sleep blocks render on top where they exist.
+      for (const [a,b] of sIntervals) {
+        const band = document.createElement("div");
+        band.className = "sleep-band";
+        band.style.top = `${yPct(a)}%`;
+        band.style.height = `${Math.max(0, yPct(b) - yPct(a))}%`;
+        band.setAttribute("aria-hidden", "true");
+        colBody.appendChild(band);
       }
 
       const mobileCard = document.createElement("div");
@@ -847,6 +895,17 @@
         cluster.push(seg);clusterEnd=Math.max(clusterEnd,seg.startMin+seg.durMin);}
        if(cluster.length)flush();}
 
+      // Round 23: empty days (no class/focus, sleep only) are
+      // de-emphasized with a plain note instead of a tall blank column.
+      const wakingSegs = daySegments.filter(s => s.blk.kind !== "sleep");
+      if (!wakingSegs.length) {
+        dayCol.classList.add("is-empty-day");
+        mobileCard.classList.add("is-empty-day");
+        const note = document.createElement("div");
+        note.className = "empty-day-note";
+        note.textContent = t("emptyDay");
+        colBody.appendChild(note);
+      }
       // Round 19 day-load bar (calendar + bars, Dribbble-aligned):
       // scheduled focus minutes vs the student's own daily cap, from
       // backend blocks only. Sleep/fixed never count as focus load.
@@ -876,8 +935,10 @@
         const kindClass = blk.partial ? "grid-block-partial" : isGreedyBlk ? "grid-block-greedy" : `grid-block-${blk.kind}`;
         box.className = `grid-block ${kindClass}${durMin < 45 ? " is-tiny" : durMin < 90 ? " is-short" : ""}`;
         box.style.setProperty("--block-i", String(Math.min(segIdx, 12)));
-        box.style.top = `${(startMin / 1440) * 100}%`;
-        box.style.height = `${(durMin / 1440) * 100}%`;
+        const topPct = yPct(startMin);
+        const heightPct = Math.max(0.6, yPct(startMin + durMin) - topPct);
+        box.style.top = `${topPct}%`;
+        box.style.height = `${heightPct}%`;
         if (seg.lanes > 1) {
           box.style.left = `calc(${(seg.lane / seg.lanes) * 100}% + 3px)`;
           box.style.right = "auto";
@@ -895,7 +956,9 @@
         })}`;
 
         const tagPrefix = blk.partial?t("partialTag"):blk.kind==="sleep"?t("sleepTag"):blk.kind==="fixed"?t("fixedTag"):isGreedyBlk?t("greedyTag"):t("focusTag");
-        const displayLabel = blk.kind==="sleep" ? (durMin<45?`🌙 ${t("sleepTag")}`:`🌙 ${t("sleepProtected")}`) : blk.label;
+        const displayLabel = blk.kind==="sleep"
+          ? (heightPct < 1.8 ? "🌙" : durMin<45 ? `🌙 ${t("sleepTag")}` : `🌙 ${t("sleepProtected")}`)
+          : compactTitle(blk.label, durMin, seg.lanes || 1);
         const titleSpan = document.createElement("span");
         titleSpan.className = "grid-block-title";
         titleSpan.textContent = displayLabel;
@@ -926,10 +989,11 @@
       }
 
       for(const br of breakSegs){const el=document.createElement("div");el.className="grid-break";
-        el.style.top=`${(br.startMin/1440)*100}%`;el.style.height=`${(br.durMin/1440)*100}%`;
+        el.style.top=`${yPct(br.startMin)}%`;el.style.height=`${Math.max(0.6,yPct(br.startMin+br.durMin)-yPct(br.startMin))}%`;
         el.textContent=br.durMin>=60?t("breakLabel"):"";el.setAttribute("aria-hidden","true");colBody.appendChild(el);}
-      // Deadline lines: same-minute deadlines share one pill (counted,
-      // titles in tooltip); close deadlines stack in lanes, never overlap.
+      // Deadline lines stay in the grid as a line only; the readable
+      // DUE text lives in the strip above the grid, so a pill can
+      // never collide with a schedule block again (judge P1).
       const dueGroups=new Map();
       for (const task of req.tasks) {
         const dl = new Date(task.deadline);
@@ -939,23 +1003,14 @@
           dueGroups.get(min).titles.push(task.title);
         }
       }
-      const dueList=[...dueGroups.entries()].sort((a,b)=>a[0]-b[0]);
-      const dueLanes=deadlineLanes(dueList.map(([min])=>min));
-      dueList.forEach(([min,group],idx)=>{
-        const lane=dueLanes[idx];
+      for (const [min,group] of [...dueGroups.entries()].sort((a,b)=>a[0]-b[0])) {
         const marker = document.createElement("div");
-        marker.className = "deadline-marker" + (min < 60 ? " tag-below" : "");
-        marker.style.top = `${(min / 1440) * 100}%`;
-        marker.style.zIndex = String(5+lane);
-        const tag = document.createElement("span");
-        tag.className = "deadline-marker-tag";
-        tag.style.setProperty("--due-lane", String(lane));
-        const count = group.titles.length>1 ? ` \u00d7${group.titles.length}` : "";
-        tag.textContent = `${t("dueTag")} ${group.dl.toLocaleTimeString(locale(),{hour:"2-digit",minute:"2-digit",hour12:false})}${count}`;
-        tag.title = `${t("dueTag")}: ${group.titles.join(", ")}`;
-        marker.appendChild(tag);
+        marker.className = "deadline-marker";
+        marker.style.top = `${yPct(min)}%`;
+        marker.setAttribute("aria-hidden", "true");
         colBody.appendChild(marker);
-      });
+        deadlineItems.push({ dl: group.dl, dayLabel, titles: group.titles });
+      }
 
       if (daySegments.length === 0) {
         const emptyLi = document.createElement("li");
@@ -969,6 +1024,25 @@
 
       mobileCard.appendChild(mobileList);
       els.weekGridMobile.appendChild(mobileCard);
+    }
+    if (els.deadlineStrip) {
+      clearNode(els.deadlineStrip);
+      els.deadlineStrip.hidden = !deadlineItems.length;
+      if (deadlineItems.length) {
+        const h = document.createElement("strong");
+        h.textContent = t("deadlinesTitle") + ":";
+        els.deadlineStrip.appendChild(h);
+        deadlineItems.sort((a,b)=>a.dl-b.dl).forEach(item=>{
+          const chip = document.createElement("span");
+          chip.className = "deadline-chip";
+          const time = document.createElement("time");
+          time.dateTime = item.dl.toISOString();
+          time.textContent = `${item.dayLabel} · ${t("dueTag")} ${item.dl.toLocaleTimeString(locale(),{hour:"2-digit",minute:"2-digit",hour12:false})}${item.titles.length>1?` \u00d7${item.titles.length}`:""}`;
+          chip.appendChild(time);
+          chip.appendChild(document.createTextNode(" — " + item.titles.join(", ")));
+          els.deadlineStrip.appendChild(chip);
+        });
+      }
     }
   }
 
@@ -984,18 +1058,37 @@
     if (!Number.isFinite(e) || !Number.isFinite(m) || e <= 0 || m <= 0) return 0;
     return Math.max(0, Math.min(1, e / m));
   }
-  // Collision-aware DUE lanes: tags in one lane need >=55 min between
-  // deadlines (a tag is ~21px tall at 36px/hour); closer deadlines stack
-  // into the next lane instead of overlapping. Pure + node-testable.
-  function deadlineLanes(mins){
-    const order=mins.map((m,i)=>[m,i]).sort((a,b)=>a[0]-b[0]);
-    const laneLast=[];const lanes=new Array(mins.length).fill(0);
-    for(const [m,i] of order){
-      let lane=laneLast.findIndex(last=>m-last>=55);
-      if(lane<0){lane=laneLast.length;laneLast.push(m);}else laneLast[lane]=m;
-      lanes[i]=lane;
+  // Round 21 pure helpers (node-testable).
+  // Sleep intervals in day-minutes from the student's own policy.
+  function sleepIntervals(startHour, sleepHours){
+    const start = Math.max(0, Math.min(1439, Math.round(Number(startHour)||0) * 60));
+    const dur = Math.max(0, Math.min(1440, Math.round((Number(sleepHours)||0) * 60)));
+    if (!dur) return [];
+    const end = start + dur;
+    if (end <= 1440) return [[start, end]];
+    return [[0, end - 1440], [start, 1440]];
+  }
+  // Y position (%) with sleep minutes weighted 0.25: monotonic,
+  // sleep band compressed, waking time expanded. Never NaN.
+  function sleepY(min, intervals){
+    const m = Math.max(0, Math.min(1440, Number(min) || 0));
+    const iv = Array.isArray(intervals) ? intervals : [];
+    let sleepTotal = 0, sleepBefore = 0;
+    for (const [a,b] of iv) {
+      sleepTotal += Math.max(0, b - a);
+      sleepBefore += Math.max(0, Math.min(m, b) - a);
     }
-    return lanes;
+    const total = 1440 - sleepTotal * 0.75;
+    if (total <= 0) return 100 * m / 1440;
+    return 100 * (m - sleepBefore * 0.75) / total;
+  }
+  // Short/narrow blocks keep the course code instead of truncating
+  // mid-word ("CSE 3..."); full title stays in title/aria-label.
+  function compactTitle(title, durMin, lanes){
+    const text = String(title || "");
+    if (durMin >= 45 && (lanes || 1) <= 1) return text;
+    const code = text.match(/^([A-Za-z]{2,4}\s?\d{3}[A-Za-z]?)\b/);
+    return code ? code[1].toUpperCase() : text;
   }
   function renderProofReceipt() {
     const sol = state.currentSolution;
@@ -1080,7 +1173,7 @@
       p.textContent = state.lang==="bn"
         ? (sol.status==="FEASIBLE"?"ঘাটতি ০। ঘুম, ক্লাস, শুরুর সময়, শেষ সময় ও দৈনিক সীমা মেনে পুরো সাজানো পাওয়া গেছে।":"এই অবস্থায় প্রমাণপত্র নেই।")
         : sol.status === "FEASIBLE"
-          ? "0.0h shortfall. CP-SAT found a complete 30-min slot assignment respecting sleep, fixed commitments, earliest_start, deadlines, and daily caps."
+          ? "0.0h shortfall. A complete 30-minute-slot schedule exists that respects sleep, classes, earliest starts, deadlines, and daily caps."
           : "No infeasibility certificate available for current state.";
       els.proofBody.appendChild(p);
     }
@@ -1098,6 +1191,16 @@
     const sol = state.currentSolution;
     if (!sol) return;
     clearNode(els.repairsList);
+    // Round 23: verdict card carries the single best re-checked fix.
+    const bestFix = (sol.repairs || []).find(r => r.fixes_infeasibility);
+    if (els.btnApplyBest) {
+      els.btnApplyBest.hidden = !bestFix;
+      els.btnApplyBest.onclick = bestFix ? () => {
+        state.undoRequest=JSON.parse(JSON.stringify(state.currentRequest));
+        state.originalRequest=JSON.parse(JSON.stringify(state.currentRequest));
+        runSolve(bestFix.patched_request);
+      } : null;
+    }
 
     if (sol.cost_function_disclosure) {
       els.costDisclosureDetails.hidden = false;
@@ -1474,6 +1577,67 @@
       setPanelOpen(panel,!small);
     });
   }
+
+  /* --- Methodology & benchmarks: progressive disclosure, lazy ---
+     Fetched only when the student/judge opens the disclosure, so
+     first paint and the verdict never wait on benchmark computation.
+     Rendered with textContent only (no innerHTML). */
+  let methodologyLoaded=false;
+  function methLine(parent,text,cls){const el=document.createElement("p");if(cls)el.className=cls;el.textContent=text;parent.appendChild(el);return el;}
+  function methList(parent,items){const ul=document.createElement("ul");for(const it of items||[]){const li=document.createElement("li");li.textContent=String(it);ul.appendChild(li);}parent.appendChild(ul);return ul;}
+  function methTable(parent,headers,rows){
+    const table=document.createElement("table");table.className="methodology-table";
+    const thead=document.createElement("thead");const htr=document.createElement("tr");
+    for(const h of headers){const th=document.createElement("th");th.scope="col";th.textContent=h;htr.appendChild(th);}
+    thead.appendChild(htr);table.appendChild(thead);
+    const tbody=document.createElement("tbody");
+    for(const row of rows){const tr=document.createElement("tr");for(const cell of row){const td=document.createElement("td");td.textContent=String(cell);tr.appendChild(td);}tbody.appendChild(tr);}
+    table.appendChild(tbody);parent.appendChild(table);return table;
+  }
+  async function loadMethodology(){
+    if(methodologyLoaded||!els.methodologyBody)return;
+    methodologyLoaded=true;
+    clearNode(els.methodologyBody);
+    methLine(els.methodologyBody,t("methodologyLoading"),"panel-sub");
+    try{
+      const resp=await fetchWithTimeout("/methodology",{},15000);
+      if(!resp.ok)throw new Error("methodology "+resp.status);
+      const m=await resp.json();
+      clearNode(els.methodologyBody);
+      methLine(els.methodologyBody,t("methodologyNote"),"panel-sub");
+      const pred=m.predicate||{};
+      methLine(els.methodologyBody,pred.symbolic||"","methodology-predicate");
+      methLine(els.methodologyBody,pred.plain||"");
+      methLine(els.methodologyBody,"Constraints","methodology-h");
+      methList(els.methodologyBody,pred.constraints);
+      methLine(els.methodologyBody,"Objective & repairs","methodology-h");
+      methLine(els.methodologyBody,pred.objective||"");
+      methLine(els.methodologyBody,"Out of scope","methodology-h");
+      methList(els.methodologyBody,pred.out_of_scope);
+      methLine(els.methodologyBody,"Accounting","methodology-h");
+      methLine(els.methodologyBody,pred.accounting||"");
+      const bench=m.benchmarks||{};
+      methLine(els.methodologyBody,"Benchmark fixtures","methodology-h");
+      methTable(els.methodologyBody,["Fixture","Status","Wall (single warm run)","Subsolves","Repairs"],
+        (bench.fixtures||[]).map(f=>[f.fixture,f.status+" (expected "+f.expected_status+")",f.wall_ms_single_warm_run+" ms",f.subsolves,f.repairs_evaluated]));
+      methLine(els.methodologyBody,bench.method||"","panel-sub");
+      methLine(els.methodologyBody,bench.reproduce||"","panel-sub");
+      const gold=m.parser_golden_eval||{};
+      methLine(els.methodologyBody,"Golden parser evaluation ("+(gold.version||"")+", "+(gold.cases||0)+" cases: "+((gold.languages||[]).join(", "))+")","methodology-h");
+      methTable(els.methodologyBody,["Field","Precision","Recall","TP","FP","FN"],
+        Object.entries(gold.fields||{}).map(([name,f])=>[name,f.precision,f.recall,f.tp,f.fp,f.fn]));
+      methLine(els.methodologyBody,"Title accuracy "+gold.title_accuracy+" · citation-valid "+gold.citation_valid_rate+" · confirmation required "+gold.confirmation_required_rate,"panel-sub");
+      if((gold.failures||[]).length)methLine(els.methodologyBody,"Known misses: "+gold.failures.map(f=>f.id+" ("+f.fields.join(", ")+")").join("; "),"panel-sub");
+      methLine(els.methodologyBody,gold.limits||"","panel-sub");
+    }catch(_e){
+      methodologyLoaded=false; // allow retry on next open
+      clearNode(els.methodologyBody);
+      methLine(els.methodologyBody,t("methodologyFailed"),"panel-sub");
+    }
+  }
+  if(els.btnPrintReceipt)els.btnPrintReceipt.addEventListener("click",()=>window.print());
+  if(els.proofMethodologyLink)els.proofMethodologyLink.addEventListener("click",(e)=>{e.preventDefault();if(els.methodologyDetails){els.methodologyDetails.open=true;els.methodologyDetails.scrollIntoView({behavior:prefersReducedMotion()?"auto":"smooth",block:"start"});}});
+  if(els.methodologyDetails)els.methodologyDetails.addEventListener("toggle",()=>{if(els.methodologyDetails.open)loadMethodology();});
   async function init() {
     applyI18n();
     initDisclosure();
@@ -1483,6 +1647,21 @@
         const h = await healthResp.json();
         state.aiConfigured = Boolean(h.ai_configured);
         if(els.appVersion&&h.version)els.appVersion.textContent="FeasibleWeek v"+h.version+(h.commit?" ("+h.commit+")":"");
+        // Version handshake: if the live commit changed since this
+        // shell was cached, drop caches and reload once per commit so
+        // footer/health/GitHub can never disagree on screen.
+        if(h.commit&&h.commit!=="dev"){
+          try{
+            const seen=localStorage.getItem("feasibleweek-commit");
+            if(seen&&seen!==h.commit&&sessionStorage.getItem("feasibleweek-reloaded")!==h.commit){
+              sessionStorage.setItem("feasibleweek-reloaded",h.commit);
+              localStorage.setItem("feasibleweek-commit",h.commit);
+              if("caches" in window){const keys=await caches.keys();await Promise.all(keys.map(k=>caches.delete(k)));}
+              location.reload(); return;
+            }
+            localStorage.setItem("feasibleweek-commit",h.commit);
+          }catch(_e){}
+        }
         els.aiModeStatus.textContent = t(state.aiConfigured?"aiOptional":"aiOff");
       }
     } catch (_e) { /* health is non-fatal; demo must not wait on it */ } })();
@@ -1758,12 +1937,11 @@ const refDt = noticeReferenceIso();
 
   /* --- Round 5: guided demo, disruption recovery, ICS import, PWA --- */
   const tourSteps=[
-    ["#verdict-banner","1/6 · The verdict comes first: does this week fit without cutting sleep? No planner hope — a modeled check with evidence.","১/৬ · সিদ্ধান্ত সবার আগে: ঘুম না কেটে এই সপ্তাহ ধরে কিনা? প্ল্যানারের আশা নয় — প্রমাণসহ মডেল যাচাই।"],
-    [".panel-proof","2/6 · Why: exact required vs available hours in the busy window, and the tasks that clash.","২/৬ · কেন: ব্যস্ত সময়কালে প্রয়োজন বনাম পাওয়া যাবে এমন ঘণ্টা, আর যে কাজগুলো ধাক্কা খাচ্ছে।"],
-    [".panel-repairs","3/6 · Ranked fixes, each re-solved by CP-SAT. Apply one and the week is checked again; sleep never moves.","৩/৬ · ক্রম অনুযায়ী ফিক্স, প্রতিটি আবার সমাধান করা। একটি প্রয়োগ করলে সপ্তাহ আবার যাচাই হয়; ঘুম কখনো সরে না।"],
-    [".panel-schedule","4/6 · Your week hour by hour. Compare Smart check with Simple greedy to see why a modeled check beats guessing.","৪/৬ · আপনার সপ্তাহ ঘণ্টায় ঘণ্টায়। স্মার্ট যাচাই বনাম সাধারণ গ্রিডি তুলনা করুন।"],
-    [".panel-evidence","5/6 · Paste a Bangla, Banglish or English notice. Every field cites its source line; you confirm before anything is added.","৫/৬ · বাংলা, বাংলিশ বা ইংরেজি নোটিশ পেস্ট করুন। প্রতিটি তথ্যের উৎস লাইন আছে; নিশ্চিত না করলে কিছু যোগ হয় না।"],
-    ["#verdict-banner","6/6 · Export the summary/calendar, import your .ics timetable, or tap “Something changed” when life happens — recovery fixes are re-checked.","৬/৬ · সারসংক্ষেপ/ক্যালেন্ডার রপ্তানি করুন, .ics সময়সূচি আমদানি করুন, বা “কিছু বদলে গেছে” চাপুন — পুনরুদ্ধারের ফিক্স আবার যাচাই হয়।"]];
+    ["#verdict-banner","1/5 · The verdict: this week does not fit without cutting sleep. Shortfall first, no planner hope.","১/৫ · সিদ্ধান্ত সবার আগে: ঘুম না কেটে এই সপ্তাহ ধরে না। ঘাটতি সবার আগে, প্ল্যানারের আশা নয়।"],
+    [".panel-repairs","2/5 · Apply the best fix. Every fix was re-checked; sleep never moves.","২/৫ · সেরা ফিক্স প্রয়োগ করুন। প্রতিটি ফিক্স আবার যাচাই করা; ঘুম কখনো সরে না।"],
+    [".panel-schedule","3/5 · The week now fits, hour by hour, sleep and classes fixed.","৩/৫ · সপ্তাহ এখন ধরে, ঘণ্টায় ঘণ্টায়, ঘুম ও ক্লাস স্থির।"],
+    [".panel-evidence","4/5 · Paste a Bangla, Banglish or English notice. Every field cites its source line; you confirm before anything is added.","৪/৫ · বাংলা, বাংলিশ বা ইংরেজি নোটিশ পেস্ট করুন। প্রতিটি তথ্যের উৎস লাইন আছে; নিশ্চিত না করলে কিছু যোগ হয় না।"],
+    [".hero-compact","5/5 · Proof in one line, methodology one tap away, and Print receipt for the verdict + fixes + week.","৫/৫ · এক লাইনে প্রমাণ, এক ট্যাপে পদ্ধতি, আর সিদ্ধান্ত + ফিক্স + সপ্তাহের জন্য রসিদ ছাপুন।"]];
   let tourIdx=0,tourStart=0,tourTimer=null,tourSnapshot=null;
   const cloneJson=v=>v==null?null:JSON.parse(JSON.stringify(v));
   function snapshotTourState(){
@@ -1841,7 +2019,7 @@ const refDt = noticeReferenceIso();
     if(state.demoBundle)loadScenario("sust_crunch_week");
     tourIdx=0;tourStart=Date.now();els.guidedPanel.hidden=false;showTourStep();
     if(tourTimer)clearInterval(tourTimer);
-    tourTimer=setInterval(()=>{const left=Math.max(0,60-Math.floor((Date.now()-tourStart)/1000));
+    tourTimer=setInterval(()=>{const left=Math.max(0,45-Math.floor((Date.now()-tourStart)/1000));
       els.guidedTimer.textContent=t("tourLeft").replace("{s}",fmtNum(left,0));},500);
   });
   if(els.btnGuidedNext)els.btnGuidedNext.addEventListener("click",()=>{if(tourIdx>=tourSteps.length-1)endTour();else{tourIdx++;showTourStep();}});
@@ -2079,7 +2257,7 @@ const refDt = noticeReferenceIso();
         else el.classList.add("reveal-pending");});
       document.documentElement.classList.add("js-anim");
       const io=new IntersectionObserver(es=>es.forEach(e=>e.target.classList.toggle("inview",e.isIntersecting)),{threshold:.12,rootMargin:"0px 0px -8% 0px"});
-      revealEls.forEach((el,i)=>{if(el.classList.contains("reveal-pending"))el.style.transitionDelay=(i%4*45)+"ms";io.observe(el);});
+      revealEls.forEach(el=>io.observe(el));
       // Fail-safe: if IO is delayed/broken, anything on screen shows fast.
       setTimeout(()=>revealEls.forEach(el=>{const r=el.getBoundingClientRect();if(r.top<innerHeight&&r.bottom>0)el.classList.add("inview");}),600);
     }catch(_e){
@@ -2093,6 +2271,23 @@ const refDt = noticeReferenceIso();
     const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     els.verdictBanner.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
   });
+  // Verdict spotlight (round 20): the one glow follows the pointer.
+  // Fine pointers + motion allowed only; rAF-throttled; CSS owns colour.
+  if (els.verdictBanner && window.matchMedia &&
+      window.matchMedia("(hover: hover) and (pointer: fine)").matches &&
+      !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    let spotRaf = 0;
+    els.verdictBanner.addEventListener("pointermove", (e) => {
+      if (spotRaf) return;
+      spotRaf = requestAnimationFrame(() => {
+        spotRaf = 0;
+        const r = els.verdictBanner.getBoundingClientRect();
+        if (!r.width || !r.height) return;
+        els.verdictBanner.style.setProperty("--mx", ((e.clientX - r.left) / r.width * 100).toFixed(1) + "%");
+        els.verdictBanner.style.setProperty("--my", ((e.clientY - r.top) / r.height * 100).toFixed(1) + "%");
+      });
+    }, { passive: true });
+  }
   syncHeaderHeight(); updateVerdictMiniVisibility();
   if ("ResizeObserver" in window) {
     const ro = new ResizeObserver(() => syncHeaderHeight());
@@ -2101,6 +2296,14 @@ const refDt = noticeReferenceIso();
     if (els.verdictMini) ro.observe(els.verdictMini);
   }
   addEventListener("resize", () => { syncHeaderHeight(); updateVerdictMiniVisibility(); }, { passive: true });
-  addEventListener("scroll",()=>{const h=document.documentElement,p=h.scrollTop/Math.max(1,h.scrollHeight-h.clientHeight);document.querySelector(".scroll-progress")?.style.setProperty("--p",p);updateVerdictMiniVisibility();},{passive:true});
+  const progressEl=document.querySelector(".scroll-progress");
+  let scrollRaf=0;
+  addEventListener("scroll",()=>{
+    if(scrollRaf)return;
+    scrollRaf=requestAnimationFrame(()=>{scrollRaf=0;
+      const h=document.documentElement;
+      if(progressEl)progressEl.style.setProperty("--p",h.scrollTop/Math.max(1,h.scrollHeight-h.clientHeight));
+      updateVerdictMiniVisibility();});
+  },{passive:true});
   document.addEventListener("DOMContentLoaded", init);
 })();

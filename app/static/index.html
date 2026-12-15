@@ -35,7 +35,7 @@
         <button type="button" class="theme-btn" data-theme-pref="dark" aria-pressed="false" data-i18n="themeDark">Dark</button>
       </div>
       <button type="button" id="btn-restore-saved" class="btn btn-secondary" data-i18n="restoreSaved" hidden>Restore my saved week</button>
-      <button type="button" id="btn-guided" class="btn btn-secondary" data-i18n="guidedDemo">60-second guided demo</button>
+      <button type="button" id="btn-guided" class="btn btn-secondary" data-i18n="guidedDemo">45-second guided demo</button>
       <button type="button" id="btn-revert" class="btn btn-secondary" data-i18n="undoFix" hidden>
         Undo fix
       </button>
@@ -77,30 +77,19 @@
         <div id="capacity-track" class="capacity-track" role="img" aria-label=""><span id="capacity-available" class="capacity-seg capacity-available"></span><span id="capacity-overflow" class="capacity-seg capacity-overflow"></span></div>
         <div class="capacity-labels"><span id="capacity-available-label"></span><span id="capacity-overflow-label"></span></div>
         <p id="capacity-preview-note" class="capacity-preview-note" aria-live="polite" hidden></p>
-      </div><div class="export-row"><button type="button" id="btn-import-ics" class="btn btn-secondary btn-sm" data-i18n="importIcs">Import calendar (.ics)</button><input type="file" id="ics-file" accept=".ics,text/calendar" class="sr-only" tabindex="-1" aria-hidden="true"><span id="ics-status" class="panel-sub" role="status"></span><button type="button" id="btn-export-md" class="btn btn-secondary btn-sm" data-i18n="exportMd">Export summary (.md)</button><button type="button" id="btn-export-ics" class="btn btn-secondary btn-sm" data-i18n="exportIcs">Export calendar (.ics)</button></div>
-
+      </div>
+      <div class="verdict-actions"><button type="button" id="btn-apply-best" class="btn btn-primary" data-i18n="applyBestFix" hidden>Apply best fix</button></div>
       <div id="validation-errors-box" class="alert-box" role="alert" hidden></div>
 
-      <!-- Scenario Band Strip + Honesty Caption -->
-      <div id="uncertainty-strip" class="uncertainty-strip" hidden>
-        <div class="uncertainty-pills">
-          <span class="scenario-label" data-i18n="ifLonger">If work takes longer:</span>
-          <span id="band-low" class="scenario-pill">Low: &mdash;</span>
-          <span id="band-expected" class="scenario-pill">Expected: &mdash;</span>
-          <span id="band-high" class="scenario-pill">High: &mdash;</span>
-          <span id="band-verdict" class="scenario-verdict-tag">&mdash;</span>
-        </div>
-        <p id="uncertainty-caption" class="uncertainty-caption"></p>
-      </div>
     </section>
-    <section class="hero hero-compact reveal"><p class="eyebrow" data-i18n="eyebrow">Student wellbeing · evidence, not another planner</p><h2 data-i18n="heroTitle">Can you actually finish this week?</h2><p data-i18n="heroBody">Other planners fill your calendar and hope. FeasibleWeek checks whether the supplied week fits under a 30-minute model without sacrificing sleep — and ranks tested single-step fixes.</p><div class="hero-chips"><span data-i18n="chipSleep">🌙 Sleep protected</span><span data-i18n="chipFix">✓ Every fix re-checked</span><span data-i18n="chipBangla">বাংলা notice supported</span></div></section></div>
+    <section class="hero hero-compact reveal" aria-label="Method and proof"><p class="formal-predicate" data-i18n="formalPredicate">Feasible means: every mandatory task fits in 30-minute slots before its deadline, outside sleep and classes, under your daily focus cap and break rule. Commute, meals and energy count only if you add them as fixed blocks.</p><p class="proof-line"><span data-i18n="proofLine">Parser eval: 22 English/Bangla/Banglish cases, precision/recall published, 1 known miss.</span> <a href="#methodology-details" id="proof-methodology-link" data-i18n="proofMethodology">See methodology</a></p><details id="methodology-details" class="methodology-details"><summary data-i18n="methodologyTitle">Methodology &amp; benchmarks</summary><div id="methodology-body" class="methodology-body" aria-live="polite"></div></details><div class="method-actions"><button type="button" id="btn-print-receipt" class="btn btn-secondary btn-sm" data-i18n="printReceipt">Print receipt</button></div></section></div>
     <div id="verdict-mini" class="verdict-mini" data-status="UNKNOWN" role="status" aria-label="Current verdict" data-i18n-aria="currentVerdict">
       <span id="verdict-mini-status" class="verdict-mini-status" data-i18n="loading">Loading</span>
       <span id="verdict-mini-headline" class="verdict-mini-headline">Checking your week…</span>
       <nav class="context-nav" aria-label="Sections" data-i18n-aria="navSections"><a href="#week-section" data-i18n="navWeek">Week</a><a href="#fixes-section" data-i18n="navFixes">Fixes</a><a href="#tasks-section" data-i18n="navTasks">Tasks</a><a href="#notice-section" data-i18n="navNotice">Notice</a></nav><button type="button" id="btn-verdict-mini-top" class="verdict-mini-btn" aria-label="Back to full verdict" data-i18n-aria="backVerdict">↑</button>
     </div>
     <section id="guided-panel" class="panel glass guided-panel" hidden role="dialog" aria-modal="false" aria-live="polite" aria-labelledby="guided-title" aria-describedby="guided-step">
-      <h2 id="guided-title" data-i18n="guidedDemo">60-second guided demo</h2>
+      <h2 id="guided-title" data-i18n="guidedDemo">45-second guided demo</h2>
       <p id="guided-step" class="guided-step"></p>
       <p id="guided-timer" class="panel-sub"></p>
       <div class="export-row"><button type="button" id="btn-guided-back" class="btn btn-secondary btn-sm" data-i18n="back">Back</button><button type="button" id="btn-guided-next" class="btn btn-primary btn-sm">Next</button><button type="button" id="btn-guided-end" class="btn btn-secondary btn-sm" data-i18n="endTour">End tour</button></div>
@@ -145,9 +134,10 @@
           <span class="legend-item legend-sleep" data-i18n="sleepProtected">Sleep protected</span>
           <span class="legend-item legend-fixed" data-i18n="classFixed">Class / fixed</span>
           <span class="legend-item legend-focus" data-i18n="focusWork">Focus work</span>
-          <span class="legend-item legend-greedy" data-i18n="greedyTag">Simple plan</span>
-          <span class="legend-item legend-deadline" data-i18n="deadline">Deadline line</span><span class="legend-item legend-partial" data-i18n="partialPlaced">Partially placed (does not fit)</span><span class="legend-item legend-break" data-i18n="breakLabel">Break</span>
         </div>
+
+        <p class="sleep-note" data-i18n="sleepCollapsed">Sleep is shown compressed so waking hours stay readable — it is still fully protected.</p>
+        <div id="deadline-strip" class="deadline-strip" hidden></div>
 
         <!-- Desktop proportional geometry grid -->
         <div id="week-grid-desktop" class="week-grid-desktop" role="region" aria-label="Weekly schedule grid" data-i18n-aria="weekGrid"></div>
@@ -164,6 +154,18 @@
             <span id="proof-minimality-tag" class="mono-tag" hidden></span>
           </div>
           <div id="proof-body" class="proof-body"></div>
+          <details id="sensitivity-details" class="sensitivity-details"><summary data-i18n="ifLonger">If work takes longer:</summary>
+      <div id="uncertainty-strip" class="uncertainty-strip" hidden>
+        <div class="uncertainty-pills">
+          <span class="scenario-label" data-i18n="ifLonger">If work takes longer:</span>
+          <span id="band-low" class="scenario-pill">Low: &mdash;</span>
+          <span id="band-expected" class="scenario-pill">Expected: &mdash;</span>
+          <span id="band-high" class="scenario-pill">High: &mdash;</span>
+          <span id="band-verdict" class="scenario-verdict-tag">&mdash;</span>
+        </div>
+        <p id="uncertainty-caption" class="uncertainty-caption"></p>
+      </div>
+          </details>
           <div id="draft-container" class="draft-container" hidden>
             <div class="draft-header">
               <h3 data-i18n="messageSend">Message you can send</h3>
@@ -338,6 +340,9 @@
         </div>
       </section>
     </div>
+    <section class="utility-row" aria-label="Import and export">
+      <div class="export-row"><button type="button" id="btn-import-ics" class="btn btn-secondary btn-sm" data-i18n="importIcs">Import calendar (.ics)</button><input type="file" id="ics-file" accept=".ics,text/calendar" class="sr-only" tabindex="-1" aria-hidden="true"><span id="ics-status" class="panel-sub" role="status"></span><button type="button" id="btn-export-md" class="btn btn-secondary btn-sm" data-i18n="exportMd">Export summary (.md)</button><button type="button" id="btn-export-ics" class="btn btn-secondary btn-sm" data-i18n="exportIcs">Export calendar (.ics)</button></div>
+    </section>
   </main>
 
   <footer class="app-footer">

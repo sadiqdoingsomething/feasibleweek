@@ -135,7 +135,7 @@
   }
   function capacityBasis(c, req, lang) {
     return tpl(lang, "certBasisT", {
-      avail: lang === "bn" ? "পাওয়া যাবে" : "available_hours",
+      avail: lang === "bn" ? "পাওয়া যাবে" : "Available time",
       cap: hours(req.max_focus_hours_per_day, lang), run: hours(req.max_contiguous_focus_hours, lang)
     });
   }
