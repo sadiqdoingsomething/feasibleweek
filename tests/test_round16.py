@@ -95,4 +95,4 @@ def test_no_slop_in_round16():
 
 
 def test_sw_cache_bumped():
-    assert "feasibleweek-v14" in (ROOT / "app/static/sw.js").read_text()
+    assert "feasibleweek-v16" in (ROOT / "app/static/sw.js").read_text()

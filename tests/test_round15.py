@@ -25,4 +25,4 @@ def test_deadline_tag_not_clipped_at_grid_top():
     assert 'min < 60 ? " tag-below"' in JS
     assert ".deadline-marker.tag-below.deadline-marker-tag{top:2px}" in FLAT
 def test_sw_cache_bumped():
-    assert "feasibleweek-v14" in (ROOT/"app/static/sw.js").read_text()
+    assert "feasibleweek-v16" in (ROOT/"app/static/sw.js").read_text()

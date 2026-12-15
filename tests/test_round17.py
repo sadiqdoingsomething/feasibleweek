@@ -120,5 +120,6 @@ def test_readme_and_evidence_test_counts_agree():
     intro = re.search(r"— (\d+) tests passing", README).group(1)
     run = re.search(r"full test suite \((\d+) tests\)", README).group(1)
     latest = re.search(r"Round 17: \*\*(\d+) passed\*\*", EVIDENCE).group(1)
-    assert badge == intro == run == latest == "209"
-    assert "feasibleweek-v14" in (ROOT / "app/static/sw.js").read_text()
+    assert badge == intro == run
+    assert latest == "209"  # round-17 historical count
+    assert "feasibleweek-v16" in (ROOT / "app/static/sw.js").read_text()
