@@ -26,7 +26,7 @@
     background-color: #FAF6EE;
     color: #0B3B3C;
     scroll-behavior: smooth;
-    scroll-padding-top: 9rem;
+    scroll-padding-top: 10.5rem;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
@@ -373,12 +373,14 @@
 
 /* Round26: wrapped sticky header is taller on narrow screens; anchors must
    land below it instead of sliding under the header/guided-demo controls. */
-section[id],
-div[id='verdict'] {
-  scroll-margin-top: 9rem;
+/* Sticky TopBar wraps to two rows below 1180px (nav hidden, controls wrap),
+   so anchor targets need the taller offset there; single row above it. */
+:where(section, div, aside, article, h1, h2, h3)[id] {
+  scroll-margin-top: 10.5rem;
 }
-@media (min-width: 720px) {
-  html { scroll-padding-top: 5.5rem; }
-  section[id],
-  div[id='verdict'] { scroll-margin-top: 5.5rem; }
+@media (min-width: 1180px) {
+  html { scroll-padding-top: 6rem; }
+  :where(section, div, aside, article, h1, h2, h3)[id] {
+    scroll-margin-top: 6rem;
+  }
 }

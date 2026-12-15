@@ -183,6 +183,29 @@ export default function App() {
     setDisplayedEngineSource(src);
   };
 
+  // Reload always lands at the top on the deterministic demo, not at the
+  // browser-restored scroll position or a stale section hash.
+  useEffect(() => {
+    try {
+      if ('scrollRestoration' in window.history) {
+        window.history.scrollRestoration = 'manual';
+      }
+      const nav = performance.getEntriesByType?.('navigation')?.[0] as
+        | PerformanceNavigationTiming
+        | undefined;
+      if (nav?.type === 'reload' && window.location.hash) {
+        window.history.replaceState(
+          null,
+          '',
+          `${window.location.pathname}${window.location.search}`
+        );
+      }
+    } catch {
+      // Scroll restoration is best-effort only.
+    }
+    window.scrollTo(0, 0);
+  }, []);
+
   // Sync themePref ('system' | 'light' | 'dark') onto <html>
   useEffect(() => {
     const root = document.documentElement;
