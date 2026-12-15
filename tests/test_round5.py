@@ -65,7 +65,7 @@ def test_uncertainty_edges_clamped():
 
 def test_pwa_and_frontend_features_present():
     assert client.get('/manifest.webmanifest').status_code==200
-    sw=client.get('/sw.js'); assert sw.status_code==200 and 'feasibleweek-v9' in sw.text
+    sw=client.get('/sw.js'); assert sw.status_code==200 and 'feasibleweek-v10' in sw.text
     html=(ROOT/'app/static/index.html').read_text(); js=(ROOT/'app/static/app.js').read_text()
     for token in ('btn-guided','btn-disruption','ics-file','manifest.webmanifest'): assert token in html
     for token in ('tourSteps','parseIcs','serviceWorker','getDate() + d'): assert token in js

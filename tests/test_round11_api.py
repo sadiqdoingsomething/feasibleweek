@@ -31,7 +31,7 @@ def test_client_key_ignores_xff_unless_trusted(monkeypatch):
     monkeypatch.delenv("TRUST_PROXY", raising=False)
     assert m._client_key(_req("1.2.3.4, 9.9.9.9")) == "10.0.0.1"
     monkeypatch.setenv("TRUST_PROXY", "true")
-    assert m._client_key(_req("1.2.3.4, 9.9.9.9")) == "1.2.3.4"  # first hop only
+    assert m._client_key(_req("1.2.3.4, 9.9.9.9")) == "1.2.3.4"  # client before 1 trusted proxy hop
     assert m._client_key(_req("not-an-ip")) == "10.0.0.1"
     assert m._client_key(_req(None)) == "10.0.0.1"
 
