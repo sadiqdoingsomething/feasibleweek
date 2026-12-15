@@ -1146,6 +1146,14 @@ def _run_greedy_edf(
         )
     elif greedy_ok and solver_succeeded:
         explanation = "Both Greedy EDF and CP-SAT found a feasible schedule for this instance."
+    elif greedy_ok and not solver_succeeded:
+        # A greedy schedule is itself a feasible witness, so this can only
+        # mean the two engines disagree on the rules. Never claim proof.
+        explanation = (
+            "Greedy EDF placed every task but CP-SAT did not confirm a "
+            "schedule; treat this as an inconsistency to investigate, "
+            "not as proof either way."
+        )
     else:
         explanation = "Workload is mathematically infeasible; neither Greedy EDF nor CP-SAT can satisfy all constraints."
 
