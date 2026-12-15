@@ -88,12 +88,20 @@ export interface CopyBundle {
     headroomLabel: string;
     busyWindowLabel: string;
     certificateTitle: string;
+    certificateTitleFeasible: string;
     plainEnglishTitle: string;
     technicalProofTitle: string;
     resetDemo: string;
     partialBannerTitle: string;
     partialBasisNote: string;
     sensitivityTitle: string;
+    sensitivityHelp: string;
+    sensitivityLow: string;
+    sensitivityExpected: string;
+    sensitivityHigh: string;
+    sensitivityFits: string;
+    sensitivityDoesntFit: string;
+    sensitivityUnknown: string;
     greedyCompareTitle: string;
     greedyViewBtn: string;
     exactViewBtn: string;
@@ -316,12 +324,20 @@ export const COPY: Record<Language, CopyBundle> = {
       headroomLabel: 'Headroom',
       busyWindowLabel: 'Busy window',
       certificateTitle: 'Why it does not fit',
+      certificateTitleFeasible: 'Why it fits',
       plainEnglishTitle: 'In plain words',
       technicalProofTitle: 'The numbers (30-minute slots)',
       resetDemo: 'Reset crunch week',
       partialBannerTitle: 'Best-effort partial plan (required work first, then optional)',
       partialBasisNote: 'Best effort, not a proof: hatched items show unplaced shortfall.',
-      sensitivityTitle: 'If work takes longer (Low / Expected / High)',
+      sensitivityTitle: 'If your estimates are off',
+      sensitivityHelp: 'Same week re-checked with each task at its low, expected, and high effort estimate. Expected uses the estimates above, so it matches the verdict.',
+      sensitivityLow: 'Low estimate',
+      sensitivityExpected: 'Expected estimate',
+      sensitivityHigh: 'High estimate',
+      sensitivityFits: 'fits',
+      sensitivityDoesntFit: "doesn't fit",
+      sensitivityUnknown: 'not decided',
       greedyCompareTitle: 'Greedy EDF vs Exact Solver',
       greedyViewBtn: 'Show Greedy EDF on grid',
       exactViewBtn: 'Show Exact Schedule',
@@ -560,12 +576,20 @@ export const COPY: Record<Language, CopyBundle> = {
       headroomLabel: 'বাড়তি সময়',
       busyWindowLabel: 'ব্যস্ত সময়কাল',
       certificateTitle: 'কেন ধরছে না',
+      certificateTitleFeasible: 'কেন ধরছে',
       plainEnglishTitle: 'সহজ কথায়',
       technicalProofTitle: 'হিসাবটা (৩০-মিনিটের স্লট)',
       resetDemo: 'চাপের সপ্তাহে ফিরুন',
       partialBannerTitle: 'যতটা সম্ভব আংশিক সূচি (আগে বাধ্যতামূলক, পরে ঐচ্ছিক)',
       partialBasisNote: 'এটি সেরা-চেষ্টা, প্রমাণ নয়: লাল ডোরা অংশগুলো জায়গা পায়নি।',
-      sensitivityTitle: 'কাজ বেশি সময় নিলে (কম / প্রত্যাশিত / বেশি)',
+      sensitivityTitle: 'আপনার হিসাব কম-বেশি হলে',
+      sensitivityHelp: 'একই সপ্তাহ প্রতিটি কাজের কম, প্রত্যাশিত ও বেশি সময়ের হিসাব দিয়ে আবার যাচাই করা হয়েছে। প্রত্যাশিত হিসাব উপরের সংখ্যাগুলোই ব্যবহার করে, তাই তা মূল সিদ্ধান্তের সঙ্গে মেলে।',
+      sensitivityLow: 'কম হিসাব',
+      sensitivityExpected: 'প্রত্যাশিত হিসাব',
+      sensitivityHigh: 'বেশি হিসাব',
+      sensitivityFits: 'ধরে',
+      sensitivityDoesntFit: 'ধরে না',
+      sensitivityUnknown: 'সিদ্ধান্ত হয়নি',
       greedyCompareTitle: 'সাধারণ গ্রিডি বনাম সঠিক সলভার',
       greedyViewBtn: 'গ্রিডে গ্রিডি দেখুন',
       exactViewBtn: 'সঠিক সূচি দেখুন',
