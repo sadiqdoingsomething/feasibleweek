@@ -25,10 +25,14 @@ describe('round26 header crowding + pending solver source', () => {
     expect(nav.className).toContain('min-[1180px]:flex');
     expect(nav.className).toContain('hidden');
     // Language toggle and theme controls keep 44px targets.
-    const langBtn = screen.getByRole('button', { name: /Switch language to Bangla/i });
-    expect(langBtn.className).toContain('h-11');
-    expect(langBtn.className).toContain('w-11');
-    expect(langBtn.className).toContain('rounded-full');
+    const langGroup = screen.getByTestId('language-toggle');
+    expect(langGroup.className).toContain('h-11');
+    expect(langGroup.className).toContain('rounded-full');
+    for (const id of ['language-en', 'language-bn']) {
+      const segment = screen.getByTestId(id);
+      expect(segment.className).toContain('min-h-[44px]');
+      expect(segment.className).toContain('min-w-[44px]');
+    }
     for (const name of ['System', 'Light', 'Dark']) {
       const btn = screen.getByRole('button', { name });
       expect(btn.className).toContain('min-h-[44px]');

@@ -111,7 +111,7 @@ describe('FeasibleWeek Verdict-first UI, Apply best fix, Deadline chips, Sleep c
     expect(document.documentElement.classList.contains('dark')).toBe(false);
 
     // Bangla toggle
-    const langBtn = screen.getByRole('button', { name: /Switch language to Bangla/i });
+    const langBtn = screen.getByTestId('language-bn');
     fireEvent.click(langBtn);
 
     expect(await screen.findByText(/এই সপ্তাহ ধরছে না/i)).toBeInTheDocument();
@@ -120,7 +120,7 @@ describe('FeasibleWeek Verdict-first UI, Apply best fix, Deadline chips, Sleep c
     expect(screen.getByText(/৪৫-সেকেন্ডের গাইডেড ডেমো/i)).toBeInTheDocument();
 
     // Switch back to EN & test Parser Proof trap check + Printable Receipt
-    fireEvent.click(screen.getByRole('button', { name: /Switch language to English/i }));
+    fireEvent.click(screen.getByTestId('language-en'));
     const trapBtn = await screen.findByRole('button', { name: /Trap check/i });
     fireEvent.click(trapBtn);
     expect(screen.getByTestId('parser-proof-panel')).toHaveTextContent('not in the notice');

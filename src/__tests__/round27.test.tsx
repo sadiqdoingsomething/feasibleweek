@@ -21,18 +21,26 @@ describe('round27 plain provenance, language toggle, citations', () => {
     expect(humanProofNote('proven_optimal', 'bn')).not.toContain('proven_optimal');
   });
 
-  it('circular EN/বাংলা slash toggle is 44px and accessible', async () => {
+  it('simple segmented EN | বাংলা pill is 44px and accessible', async () => {
     render(<App />);
-    const btn = await screen.findByTestId('language-toggle');
-    expect(btn.className).toContain('rounded-full');
-    expect(btn.className).toContain('h-11');
-    expect(btn.className).toContain('w-11');
-    expect(btn.getAttribute('aria-label')).toMatch(/Switch language to Bangla/i);
-    expect(btn.textContent).toContain('EN');
-    expect(btn.textContent).toContain('বাংলা');
-    fireEvent.click(btn);
-    expect(btn.getAttribute('aria-label')).toMatch(/Switch language to English/i);
-    expect(btn.getAttribute('aria-pressed')).toBe('true');
+    const group = await screen.findByTestId('language-toggle');
+    expect(group.className).toContain('rounded-full');
+    expect(group.className).toContain('h-11');
+    expect(group.getAttribute('role')).toBe('group');
+    const en = screen.getByTestId('language-en');
+    const bn = screen.getByTestId('language-bn');
+    expect(en.textContent).toBe('EN');
+    expect(bn.textContent).toBe('বাংলা');
+    expect(en.className).toContain('min-h-[44px]');
+    expect(bn.className).toContain('min-w-[44px]');
+    expect(en.getAttribute('aria-pressed')).toBe('true');
+    expect(bn.getAttribute('aria-pressed')).toBe('false');
+    fireEvent.click(bn);
+    expect(screen.getByTestId('language-bn').getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByTestId('language-en').getAttribute('aria-pressed')).toBe('false');
+    // Clicking the active segment is a no-op.
+    fireEvent.click(screen.getByTestId('language-bn'));
+    expect(screen.getByTestId('language-bn').getAttribute('aria-pressed')).toBe('true');
   });
 
   it('certificate scope is labelled and no AI sparkle text remains', async () => {
