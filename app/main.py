@@ -51,15 +51,116 @@ app.add_middleware(
 )
 
 
-_hits=defaultdict(deque)
+MAX_BODY_BYTES = 262144
+RATE_LIMIT = 30
+RATE_WINDOW_S = 60.0
+_hits: dict[tuple[str, str], deque] = defaultdict(deque)
+_last_prune = 0.0
+
+
+def _prune_hits(now: float | None = None, force: bool = False) -> int:
+    """Drop expired rate-limit buckets so _hits cannot grow without bound."""
+    global _last_prune
+    now = time.monotonic() if now is None else now
+    if not force and now - _last_prune < RATE_WINDOW_S:
+        return 0
+    _last_prune = now
+    removed = 0
+    for key in list(_hits):
+        q = _hits[key]
+        while q and q[0] < now - RATE_WINDOW_S:
+            q.popleft()
+        if not q:
+            del _hits[key]
+            removed += 1
+    return removed
+
+
+class BodyLimitMiddleware:
+    """Pure-ASGI streaming body cap.
+
+    Counts bytes as they arrive (chunked / missing / lying Content-Length
+    cannot bypass it), aborts with 413 past the cap, otherwise replays the
+    buffered body downstream unchanged.
+    """
+
+    def __init__(self, app, max_bytes: int = MAX_BODY_BYTES):
+        self.app = app
+        self.max_bytes = max_bytes
+
+    async def __call__(self, scope, receive, send):
+        if scope.get("type") != "http" or scope.get("method") not in (
+            "POST", "PUT", "PATCH",
+        ):
+            await self.app(scope, receive, send)
+            return
+        chunks: list[bytes] = []
+        total = 0
+        while True:
+            message = await receive()
+            if message["type"] == "http.disconnect":
+                return
+            if message["type"] != "http.request":
+                continue
+            chunk = message.get("body", b"")
+            total += len(chunk)
+            if total > self.max_bytes:
+                body = b'{"detail":"Request too large"}'
+                await send({
+                    "type": "http.response.start", "status": 413,
+                    "headers": [
+                        (b"content-type", b"application/json"),
+                        (b"content-length", str(len(body)).encode()),
+                        (b"x-content-type-options", b"nosniff"),
+                        (b"strict-transport-security",
+                         b"max-age=31536000; includeSubDomains"),
+                    ],
+                })
+                await send({"type": "http.response.body", "body": body})
+                return
+            chunks.append(chunk)
+            if not message.get("more_body"):
+                break
+        buffered = b"".join(chunks)
+        replayed = False
+
+        async def replay_receive():
+            nonlocal replayed
+            if not replayed:
+                replayed = True
+                return {"type": "http.request", "body": buffered,
+                        "more_body": False}
+            return await receive()
+
+        await self.app(scope, replay_receive, send)
+
+
+app.add_middleware(BodyLimitMiddleware)
+
+
 @app.middleware("http")
 async def limits(request: Request, call_next):
-    if int(request.headers.get("content-length") or 0)>262144:
-        return JSONResponse(status_code=413,content={"detail":"Request too large"})
-    if request.url.path in ("/solve","/parse-notice"):
-        now=time.monotonic(); q=_hits[(request.client.host if request.client else "?",request.url.path)]
-        while q and q[0]<now-60: q.popleft()
-        if len(q)>=30: return JSONResponse(status_code=429,content={"detail":"Too many requests; wait a minute"})
+    # Fast path: honest Content-Length. Malformed values fall through to the
+    # streaming check below instead of crashing the middleware.
+    try:
+        declared = int(request.headers.get("content-length") or 0)
+    except (TypeError, ValueError):
+        declared = 0
+    if declared > MAX_BODY_BYTES:
+        return JSONResponse(status_code=413, content={"detail": "Request too large"})
+    if request.url.path in ("/solve", "/parse-notice"):
+        now = time.monotonic()
+        _prune_hits(now)
+        q = _hits[(request.client.host if request.client else "?", request.url.path)]
+        while q and q[0] < now - RATE_WINDOW_S:
+            q.popleft()
+        if len(q) >= RATE_LIMIT:
+            retry = max(1, int(RATE_WINDOW_S - (now - q[0])) + 1)
+            return JSONResponse(
+                status_code=429,
+                content={"detail": "Too many requests; wait a minute"},
+                headers={"Retry-After": str(retry)},
+            )
         q.append(now)
     return await call_next(request)
 @app.middleware("http")
@@ -67,7 +168,9 @@ async def add_security_headers(request: Request, call_next):  # type: ignore[no-
     response = await call_next(request)
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["X-Frame-Options"] = "DENY"
-    response.headers["Strict-Transport-Security"]="max-age=31536000"
+    response.headers["Strict-Transport-Security"] = (
+        "max-age=31536000; includeSubDomains"
+    )
     response.headers["Referrer-Policy"] = "no-referrer"
     response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
     response.headers["Content-Security-Policy"] = (

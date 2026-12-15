@@ -15,28 +15,30 @@
         <h1>FeasibleWeek</h1>
         <span id="synthetic-badge" class="badge-meta" hidden>SYNTHETIC DEMO</span>
       </div>
-      <p class="brand-subtitle">
+      <p class="brand-subtitle" data-i18n="subtitle">
         Your week, honestly. We check if it fits — without cutting your sleep.
       </p>
     </div>
 
     <div class="header-actions" role="toolbar" aria-label="Scenario controls">
-      <button type="button" id="btn-demo-crunch" class="btn btn-secondary">
+      <button type="button" id="btn-lang" class="btn btn-secondary" aria-pressed="false" aria-label="Switch language / ভাষা বদলান">বাংলা</button>
+      <button type="button" id="btn-reset" class="btn btn-secondary" data-i18n="reset">Reset</button>
+      <button type="button" id="btn-demo-crunch" class="btn btn-secondary" data-i18n="demoCrunch">
         Try the crunch week
       </button>
-      <button type="button" id="btn-demo-greedy" class="btn btn-secondary">
+      <button type="button" id="btn-demo-greedy" class="btn btn-secondary" data-i18n="demoGreedy">
         See greedy fail
       </button>
-      <button type="button" id="btn-revert" class="btn btn-secondary" hidden>
+      <button type="button" id="btn-revert" class="btn btn-secondary" data-i18n="undoFix" hidden>
         Undo fix
       </button>
-      <button type="button" id="btn-resolve-top" class="btn btn-primary">
+      <button type="button" id="btn-resolve-top" class="btn btn-primary" data-i18n="checkWeek">
         Check my week
       </button>
     </div>
   </header>
 
-  <main class="ledger-main"><div class="scroll-progress" aria-hidden="true"></div><section class="hero reveal"><p class="eyebrow">Student wellbeing · proof, not another planner</p><h2>Can you actually finish this week?</h2><p>Other planners fill your calendar and hope. FeasibleWeek proves whether the week fits without sacrificing sleep — and shows the smallest fix.</p><div class="hero-chips"><span>🌙 Sleep protected</span><span>✓ Every fix re-checked</span><span>বাংলা notice supported</span></div></section>
+  <main class="ledger-main"><div class="scroll-progress" aria-hidden="true"></div><section class="hero reveal"><p class="eyebrow" data-i18n="eyebrow">Student wellbeing · proof, not another planner</p><h2 data-i18n="heroTitle">Can you actually finish this week?</h2><p data-i18n="heroBody">Other planners fill your calendar and hope. FeasibleWeek proves whether the week fits without sacrificing sleep — and shows the smallest fix.</p><div class="hero-chips"><span data-i18n="chipSleep">🌙 Sleep protected</span><span data-i18n="chipFix">✓ Every fix re-checked</span><span data-i18n="chipBangla">বাংলা notice supported</span></div></section>
     <!-- 1. VERDICT BAND FIRST (Sticky on mobile, aria-live for updates) -->
     <section
       id="verdict-banner"
@@ -53,7 +55,7 @@
         <div id="verdict-telemetry" class="verdict-telemetry"></div>
       </div>
 
-      <h2 id="verdict-headline" class="verdict-headline">Checking your week…</h2>
+      <h2 id="verdict-headline" class="verdict-headline" data-i18n="checking">Checking your week…</h2>
       <p id="verdict-detail" class="verdict-detail"></p>
 
       <div id="validation-errors-box" class="alert-box" role="alert" hidden></div>
@@ -61,7 +63,7 @@
       <!-- Scenario Band Strip + Honesty Caption -->
       <div id="uncertainty-strip" class="uncertainty-strip" hidden>
         <div class="uncertainty-pills">
-          <span class="scenario-label">If work takes longer:</span>
+          <span class="scenario-label" data-i18n="ifLonger">If work takes longer:</span>
           <span id="band-low" class="scenario-pill">Low: &mdash;</span>
           <span id="band-expected" class="scenario-pill">Expected: &mdash;</span>
           <span id="band-high" class="scenario-pill">High: &mdash;</span>
@@ -77,8 +79,8 @@
       <section class="panel panel-schedule glass reveal" aria-labelledby="schedule-heading">
         <div class="panel-header">
           <div>
-            <h2 id="schedule-heading">Your week, hour by hour</h2>
-            <p id="schedule-subtitle" class="panel-sub">
+            <h2 id="schedule-heading" data-i18n="weekHour">Your week, hour by hour</h2>
+            <p id="schedule-subtitle" class="panel-sub" data-i18n="scheduleSub">
               Sleep and classes stay fixed. Focus work moves around them.
             </p>
           </div>
@@ -86,7 +88,7 @@
             <button
               type="button"
               id="btn-view-cpsat"
-              class="btn btn-toggle"
+              class="btn btn-toggle" data-i18n="smartCheck"
               aria-pressed="true"
             >
               Smart check
@@ -94,7 +96,7 @@
             <button
               type="button"
               id="btn-view-greedy"
-              class="btn btn-toggle"
+              class="btn btn-toggle" data-i18n="simpleGreedy"
               aria-pressed="false"
             >
               Simple greedy
@@ -106,11 +108,11 @@
         <div id="overflow-annotation" class="overflow-annotation" role="note" hidden></div>
 
         <div class="legend-row" aria-label="Grid legend">
-          <span class="legend-item legend-sleep">Sleep protected</span>
-          <span class="legend-item legend-fixed">Class / fixed</span>
-          <span class="legend-item legend-focus">Focus work</span>
+          <span class="legend-item legend-sleep" data-i18n="sleepProtected">Sleep protected</span>
+          <span class="legend-item legend-fixed" data-i18n="classFixed">Class / fixed</span>
+          <span class="legend-item legend-focus" data-i18n="focusWork">Focus work</span>
           <span class="legend-item legend-greedy">Greedy</span>
-          <span class="legend-item legend-deadline">| Deadline</span>
+          <span class="legend-item legend-deadline" data-i18n="deadline">| Deadline</span>
         </div>
 
         <!-- Desktop proportional geometry grid -->
@@ -124,14 +126,14 @@
       <aside class="right-rail" aria-label="Certificate and repair actions">
         <section class="panel panel-proof glass reveal" aria-labelledby="proof-heading">
           <div class="panel-header">
-            <h2 id="proof-heading">Why this week cannot fit</h2>
+            <h2 id="proof-heading" data-i18n="whyCantFit">Why this week cannot fit</h2>
             <span id="proof-minimality-tag" class="mono-tag" hidden></span>
           </div>
           <div id="proof-body" class="proof-body"></div>
           <div id="draft-container" class="draft-container" hidden>
             <div class="draft-header">
-              <h3>Message you can send</h3>
-              <button type="button" id="btn-copy-draft" class="btn btn-secondary btn-sm">
+              <h3 data-i18n="messageSend">Message you can send</h3>
+              <button type="button" id="btn-copy-draft" class="btn btn-secondary btn-sm" data-i18n="copyMessage">
                 Copy message
               </button>
             </div>
@@ -142,10 +144,10 @@
 
         <section class="panel panel-repairs glass reveal" aria-labelledby="repairs-heading">
           <div class="panel-header">
-            <h2 id="repairs-heading">Smallest fixes first</h2>
+            <h2 id="repairs-heading" data-i18n="smallestFixes">Smallest fixes first</h2>
           </div>
           <details id="cost-disclosure-details" class="technical-details" hidden>
-            <summary>How repairs are ranked (technical details)</summary>
+            <summary data-i18n="howRanked">How repairs are ranked (technical details)</summary>
             <p id="cost-disclosure" class="cost-disclosure"></p>
           </details>
           <div id="repairs-list" class="repairs-list"></div>
@@ -158,29 +160,29 @@
       <section class="panel panel-tasks glass reveal" aria-labelledby="tasks-heading">
         <div class="panel-header">
           <div>
-            <h2 id="tasks-heading">Your tasks &amp; sleep</h2>
-            <p class="panel-sub">Change anything, then check again</p>
+            <h2 id="tasks-heading" data-i18n="tasksSleep">Your tasks &amp; sleep</h2>
+            <p class="panel-sub" data-i18n="changeCheck">Change anything, then check again</p>
           </div>
-          <button type="button" id="btn-solve-bottom" class="btn btn-primary">
+          <button type="button" id="btn-solve-bottom" class="btn btn-primary" data-i18n="checkWeek">
             Check my week
           </button>
         </div>
 
         <div class="policy-grid">
           <label class="field">
-            <span>Sleep each night (hours, protected)</span>
+            <span data-i18n="sleepNight">Sleep each night (hours, protected)</span>
             <input type="number" id="inp-sleep" min="6" max="12" step="0.5">
           </label>
           <label class="field">
-            <span>Sleep starts (hour 0&ndash;23)</span>
+            <span data-i18n="sleepStarts">Sleep starts (hour 0&ndash;23)</span>
             <input type="number" id="inp-sleep-start" min="0" max="23" step="1">
           </label>
           <label class="field">
-            <span>Max focus / day (h)</span>
+            <span data-i18n="maxFocus">Max focus / day (h)</span>
             <input type="number" id="inp-daily-cap" min="0.5" max="24" step="0.5">
           </label>
           <label class="field">
-            <span>Horizon (days)</span>
+            <span data-i18n="horizon">Horizon (days)</span>
             <input type="number" id="inp-horizon" min="1" max="14" step="1">
           </label>
         </div>
@@ -189,11 +191,11 @@
           <table class="ledger-table">
             <thead>
               <tr>
-                <th scope="col">Task</th>
-                <th scope="col">Effort (h)</th>
-                <th scope="col">Window</th>
-                <th scope="col">Flags</th>
-                <th scope="col">Action</th>
+                <th scope="col" data-i18n="task">Task</th>
+                <th scope="col" data-i18n="effortH">Effort (h)</th>
+                <th scope="col" data-i18n="window">Window</th>
+                <th scope="col" data-i18n="flags">Flags</th>
+                <th scope="col" data-i18n="action">Action</th>
               </tr>
             </thead>
             <tbody id="tasks-tbody"></tbody>
@@ -201,35 +203,35 @@
         </div>
 
         <form id="add-task-form" class="add-task-form">
-          <h3>Add a task</h3>
+          <h3 data-i18n="addTask">Add a task</h3>
           <div class="add-task-fields">
             <label class="field">
-              <span>Title</span>
+              <span data-i18n="title">Title</span>
               <input type="text" id="new-title" required maxlength="160" placeholder="e.g. CSE 335 Quiz">
             </label>
             <label class="field">
-              <span>Effort (h)</span>
+              <span data-i18n="effortH">Effort (h)</span>
               <input type="number" id="new-effort" required min="0.5" max="100" step="0.5" value="2.0">
             </label>
             <label class="field">
-              <span>Earliest start</span>
+              <span data-i18n="earliest">Earliest start</span>
               <input type="datetime-local" id="new-earliest">
             </label>
             <label class="field">
-              <span>Deadline</span>
+              <span data-i18n="deadlinePlain">Deadline</span>
               <input type="datetime-local" id="new-deadline" required>
             </label>
           </div>
           <div class="add-task-checks">
             <label class="check-label">
               <input type="checkbox" id="new-optional">
-              <span>Optional</span>
+              <span data-i18n="optional">Optional</span>
             </label>
             <label class="check-label">
               <input type="checkbox" id="new-splittable" checked>
-              <span>Splittable (30-min blocks)</span>
+              <span data-i18n="splittable">Splittable (30-min blocks)</span>
             </label>
-            <button type="submit" class="btn btn-secondary">Add task</button>
+            <button type="submit" class="btn btn-secondary" data-i18n="addTask">Add task</button>
           </div>
         </form>
       </section>
@@ -238,7 +240,7 @@
       <section class="panel panel-evidence glass reveal" aria-labelledby="evidence-heading">
         <div class="panel-header">
           <div>
-            <h2 id="evidence-heading">Paste a class notice</h2>
+            <h2 id="evidence-heading" data-i18n="pasteNotice">Paste a class notice</h2>
             <p class="panel-sub">
               English, Banglish &amp; Bangla &middot; Missing fields stay <code>null</code> &middot; Confirmation required
             </p>
@@ -249,7 +251,7 @@
         <div id="sample-notice-bar" class="sample-bar" role="group" aria-label="Sample notices"></div>
 
         <label class="field">
-          <span>Paste assignment notice (max 8,000 chars / 150 lines)</span>
+          <span data-i18n="pasteLabel">Paste assignment notice (max 8,000 chars / 150 lines)</span>
           <textarea
             id="notice-textarea"
             rows="4"
@@ -261,9 +263,9 @@
         <div class="notice-controls">
           <label class="check-label">
             <input type="checkbox" id="chk-use-ai">
-            <span>Use Gemini AI extraction (only if configured on server)</span>
+            <span data-i18n="useAi">Use Gemini AI extraction (only if configured on server)</span>
           </label>
-          <button type="button" id="btn-parse-notice" class="btn btn-primary">
+          <button type="button" id="btn-parse-notice" class="btn btn-primary" data-i18n="readNotice">
             Read notice
           </button>
         </div>
@@ -272,20 +274,20 @@
 
         <div id="evidence-workspace" class="evidence-workspace" hidden>
           <div class="source-lines-pane">
-            <h3>Original notice lines</h3>
+            <h3 data-i18n="originalLines">Original notice lines</h3>
             <ol id="source-lines-list" class="source-lines-list"></ol>
           </div>
 
           <div class="extracted-pane">
-            <h3>What we found — check each line</h3>
+            <h3 data-i18n="whatFound">What we found — check each line</h3>
             <div id="extracted-tasks-list" class="extracted-tasks-list"></div>
 
             <div class="confirm-gate">
               <label class="check-label">
                 <input type="checkbox" id="chk-confirm-evidence">
-                <span>I confirm every extracted/edited field against the highlighted source lines.</span>
+                <span data-i18n="confirmEvidence">I confirm every extracted/edited field against the highlighted source lines.</span>
               </label>
-              <button type="button" id="btn-confirm-add" class="btn btn-primary" disabled>
+              <button type="button" id="btn-confirm-add" class="btn btn-primary" data-i18n="looksRight" disabled>
                 Looks right — add tasks
               </button>
             </div>

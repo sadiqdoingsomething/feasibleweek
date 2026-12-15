@@ -20,6 +20,8 @@
     btnDemoGreedy: document.getElementById("btn-demo-greedy"),
     btnRevert: document.getElementById("btn-revert"),
     btnResolveTop: document.getElementById("btn-resolve-top"),
+    btnLang: document.getElementById("btn-lang"),
+    btnReset: document.getElementById("btn-reset"),
     btnSolveBottom: document.getElementById("btn-solve-bottom"),
 
     verdictBanner: document.getElementById("verdict-banner"),
@@ -81,6 +83,35 @@
     btnConfirmAdd: document.getElementById("btn-confirm-add"),
   };
 
+
+  /* --- i18n (en / bn) + request persistence --- */
+  const LANG_KEY = "feasibleweek-lang";
+  const REQUEST_KEY = "feasibleweek-request-v1";
+  const I18N = {
+    en: {reset:"Reset",subtitle:"Your week, honestly. We check if it fits — without cutting your sleep.",demoCrunch:"Try the crunch week",demoGreedy:"See greedy fail",undoFix:"Undo fix",checkWeek:"Check my week",eyebrow:"Student wellbeing · proof, not another planner",heroTitle:"Can you actually finish this week?",heroBody:"Other planners fill your calendar and hope. FeasibleWeek proves whether the week fits without sacrificing sleep — and shows the smallest fix.",chipSleep:"🌙 Sleep protected",chipFix:"✓ Every fix re-checked",chipBangla:"বাংলা notice supported",checking:"Checking your week…",ifLonger:"If work takes longer:",weekHour:"Your week, hour by hour",scheduleSub:"Sleep and classes stay fixed. Focus work moves around them.",smartCheck:"Smart check",simpleGreedy:"Simple greedy",sleepProtected:"Sleep protected",classFixed:"Class / fixed",focusWork:"Focus work",deadline:"| Deadline",whyCantFit:"Why this week cannot fit",messageSend:"Message you can send",copyMessage:"Copy message",smallestFixes:"Smallest fixes first",howRanked:"How repairs are ranked (technical details)",tasksSleep:"Your tasks & sleep",changeCheck:"Change anything, then check again",sleepNight:"Sleep each night (hours, protected)",sleepStarts:"Sleep starts (hour 0–23)",maxFocus:"Max focus / day (h)",horizon:"Horizon (days)",task:"Task",effortH:"Effort (h)",window:"Window",flags:"Flags",action:"Action",addTask:"Add a task",title:"Title",earliest:"Earliest start",deadlinePlain:"Deadline",optional:"Optional",splittable:"Splittable (30-min blocks)",pasteNotice:"Paste a class notice",pasteLabel:"Paste assignment notice (max 8,000 chars / 150 lines)",useAi:"Use Gemini AI extraction (only if configured on server)",readNotice:"Read notice",originalLines:"Original notice lines",whatFound:"What we found — check each line",confirmEvidence:"I confirm every extracted/edited field against the highlighted source lines.",looksRight:"Looks right — add tasks",weekFits:"Week fits",noConclusion:"No conclusion yet",applyFix:"Apply fix",preview:"Preview",remove:"Remove",required:"Required",available:"Available",shortfall:"Shortfall",busyWindow:"Busy window",tasksClash:"Tasks that clash:",techDetails:"Technical details",moreFixes:"more fixes",hour:"Hour",noBlocks:"No scheduled blocks on this day.",backendFailed:"Backend request failed",low:"Low",expected:"Expected",high:"High"},
+    bn: {reset:"রিসেট",subtitle:"আপনার সপ্তাহ, সত্যভাবে। ঘুম না কেটে সপ্তাহটা ধরে কিনা আমরা যাচাই করি।",demoCrunch:"চাপের সপ্তাহ দেখুন",demoGreedy:"গ্রিডি ব্যর্থ দেখুন",undoFix:"ফিক্স বাতিল",checkWeek:"আমার সপ্তাহ যাচাই করুন",eyebrow:"শিক্ষার্থী কল্যাণ · প্রমাণ, আরেকটা প্ল্যানার নয়",heroTitle:"এই সপ্তাহটা আসলেই শেষ করতে পারবেন?",heroBody:"অন্য প্ল্যানার ক্যালেন্ডার ভরে আশা করে। FeasibleWeek প্রমাণ করে ঘুম না কেটে সপ্তাহ ধরে কিনা — আর সবচেয়ে ছোট ফিক্স দেখায়।",chipSleep:"🌙 ঘুম সুরক্ষিত",chipFix:"✓ প্রতিটি ফিক্স আবার যাচাই",chipBangla:"বাংলা নোটিশ সমর্থিত",checking:"আপনার সপ্তাহ যাচাই হচ্ছে…",ifLonger:"কাজ বেশি সময় নিলে:",weekHour:"আপনার সপ্তাহ, ঘণ্টায় ঘণ্টায়",scheduleSub:"ঘুম ও ক্লাস স্থির থাকে। মনোযোগের কাজ তার চারপাশে সরে।",smartCheck:"স্মার্ট যাচাই",simpleGreedy:"সাধারণ গ্রিডি",sleepProtected:"ঘুম সুরক্ষিত",classFixed:"ক্লাস / স্থির",focusWork:"মনোযোগের কাজ",deadline:"| শেষ সময়",whyCantFit:"কেন এই সপ্তাহ ধরছে না",messageSend:"পাঠানোর মতো বার্তা",copyMessage:"বার্তা কপি করুন",smallestFixes:"সবচেয়ে ছোট ফিক্স আগে",howRanked:"ফিক্সের ক্রম কীভাবে (কারিগরি বিবরণ)",tasksSleep:"আপনার কাজ ও ঘুম",changeCheck:"কিছু বদলে আবার যাচাই করুন",sleepNight:"প্রতি রাতে ঘুম (ঘণ্টা, সুরক্ষিত)",sleepStarts:"ঘুম শুরু (ঘণ্টা ০–২৩)",maxFocus:"দিনে সর্বোচ্চ মনোযোগ (ঘণ্টা)",horizon:"সময়সীমা (দিন)",task:"কাজ",effortH:"সময় (ঘণ্টা)",window:"সময়কাল",flags:"চিহ্ন",action:"কাজ",addTask:"কাজ যোগ করুন",title:"শিরোনাম",earliest:"সবচেয়ে আগে শুরু",deadlinePlain:"শেষ সময়",optional:"ঐচ্ছিক",splittable:"ভাগ করা যায় (৩০-মিনিট ব্লক)",pasteNotice:"ক্লাসের নোটিশ পেস্ট করুন",pasteLabel:"অ্যাসাইনমেন্ট নোটিশ পেস্ট করুন (সর্বোচ্চ ৮,০০০ অক্ষর / ১৫০ লাইন)",useAi:"Gemini AI ব্যবহার করুন (সার্ভারে থাকলে)",readNotice:"নোটিশ পড়ুন",originalLines:"মূল নোটিশের লাইন",whatFound:"যা পেয়েছি — প্রতিটি লাইন যাচাই করুন",confirmEvidence:"হাইলাইট করা লাইনের সঙ্গে প্রতিটি তথ্য যাচাই করেছি।",looksRight:"ঠিক আছে — কাজ যোগ করুন",weekFits:"সপ্তাহ ধরে",noConclusion:"এখনো সিদ্ধান্ত নয়",applyFix:"ফিক্স প্রয়োগ করুন",preview:"দেখুন",remove:"মুছুন",required:"প্রয়োজন",available:"পাওয়া যাবে",shortfall:"ঘাটতি",busyWindow:"ব্যস্ত সময়কাল",tasksClash:"যে কাজগুলো ধাক্কা খাচ্ছে:",techDetails:"কারিগরি বিবরণ",moreFixes:"আরও ফিক্স",hour:"ঘণ্টা",noBlocks:"এই দিনে কোনো ব্লক নেই।",backendFailed:"সার্ভারে অনুরোধ ব্যর্থ",low:"কম",expected:"প্রত্যাশিত",high:"বেশি"}
+  };
+  function storedLang(){try{return localStorage.getItem(LANG_KEY)==="bn"?"bn":"en";}catch(_e){return "en";}}
+  state.lang = storedLang();
+  function locale(){return state.lang==="bn"?"bn-BD":"en-GB";}
+  function t(key){return (I18N[state.lang]&&I18N[state.lang][key])||I18N.en[key]||key;}
+  function fmtNum(n,digits=1){return new Intl.NumberFormat(locale(),{minimumFractionDigits:digits,maximumFractionDigits:digits}).format(Number(n));}
+  function fmtHours(n){return fmtNum(n,1)+(state.lang==="bn"?" ঘণ্টা":"h");}
+  function applyI18n(){
+    document.documentElement.lang = state.lang==="bn"?"bn":"en";
+    document.querySelectorAll("[data-i18n]").forEach(el=>{const v=t(el.dataset.i18n);if(v)el.textContent=v;});
+    if(els.btnLang){els.btnLang.textContent=state.lang==="bn"?"English":"বাংলা";els.btnLang.setAttribute("aria-pressed",String(state.lang==="bn"));}
+  }
+  function persistRequest(){
+    try{if(state.currentRequest)localStorage.setItem(REQUEST_KEY,JSON.stringify(state.currentRequest));}catch(_e){/* quota/private mode: non-fatal */}
+  }
+  function restoreRequest(){
+    try{const raw=localStorage.getItem(REQUEST_KEY);if(!raw)return null;const r=JSON.parse(raw);
+      if(r&&Array.isArray(r.tasks)&&r.start_datetime)return r;}catch(_e){/* corrupted: ignore */}
+    return null;
+  }
+  function clearPersistedRequest(){try{localStorage.removeItem(REQUEST_KEY);}catch(_e){}}
+
   function makeSvgIcon(status) {
     const svg = document.createElementNS(SVG_NS, "svg");
     svg.setAttribute("viewBox", "0 0 24 24");
@@ -130,14 +161,14 @@
   function formatShortTime(iso) {
     const d = new Date(iso);
     if (Number.isNaN(d.getTime())) return iso;
-    return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false });
+    return d.toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit", hour12: false });
   }
 
   function formatShortDayTime(iso) {
     const d = new Date(iso);
     if (Number.isNaN(d.getTime())) return iso;
-    const day = d.toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" });
-    const tm = d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false });
+    const day = d.toLocaleDateString(locale(), { weekday: "short", month: "short", day: "numeric" });
+    const tm = d.toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit", hour12: false });
     return `${day} ${tm}`;
   }
 
@@ -187,9 +218,15 @@
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(requestObj),
       });
-      const data = await resp.json();
+      let data = null;
+      try { data = await resp.json(); } catch (_e) { data = null; }
+      if (!data || (!data.status && !resp.ok)) {
+        renderNetworkError((data && data.detail) || `Request failed (${resp.status}).`);
+        return;
+      }
       state.currentRequest = JSON.parse(JSON.stringify(requestObj));
       state.currentSolution = data;
+      persistRequest();
       renderAll();
     } catch (err) {
       renderNetworkError("Could not reach /solve endpoint.");
@@ -200,12 +237,25 @@
   }
 
   function renderNetworkError(message) {
+    // Clear every stale result panel: an old proof/repair must never sit
+    // beside a fresh error as if it were current.
+    state.currentSolution = null;
     els.verdictBanner.setAttribute("data-status", "UNKNOWN");
     clearNode(els.verdictIcon);
     els.verdictIcon.appendChild(makeSvgIcon("UNKNOWN"));
     els.verdictStatusLabel.textContent = "ERROR";
-    els.verdictHeadline.textContent = "Backend request failed";
+    els.verdictHeadline.textContent = t("backendFailed");
     els.verdictDetail.textContent = message;
+    clearNode(els.verdictTelemetry);
+    clearNode(els.validationErrorsBox); els.validationErrorsBox.hidden = true;
+    els.uncertaintyStrip.hidden = true;
+    els.greedyCaption.hidden = true; els.greedyCaption.textContent = "";
+    els.overflowAnnotation.hidden = true; els.overflowAnnotation.textContent = "";
+    clearNode(els.weekGridDesktop); clearNode(els.weekGridMobile);
+    clearNode(els.proofBody); els.proofMinimalityTag.hidden = true;
+    els.draftContainer.hidden = true; els.renegotiationDraft.textContent = "";
+    clearNode(els.repairsList);
+    els.costDisclosureDetails.hidden = true; els.costDisclosure.textContent = "";
   }
 
   function renderVerdict() {
@@ -223,10 +273,18 @@
     if (sol.stats) {
       const items = [
         `CP-SAT: ${sol.stats.status_name}`,
-        `Wall: ${sol.stats.wall_time_s}s`,
-        `Protected Sleep: ${(sol.stats.sleep_slots_protected * 0.5).toFixed(1)}h`,
-        `Task Effort: ${(sol.stats.task_slots_required * 0.5).toFixed(1)}h`,
+        `Wall: ${fmtNum(sol.stats.wall_time_s, 3)}s`,
+        `Protected Sleep: ${fmtHours(sol.stats.sleep_slots_protected * 0.5)}`,
+        `Task Effort: ${fmtHours(sol.stats.task_slots_required * 0.5)}`,
       ];
+      if (sol.stats.global_budget_s) {
+        items.push(
+          `Budget: ${fmtNum(sol.stats.budget_used_s, 2)}/${fmtNum(sol.stats.global_budget_s, 1)}s` +
+          ` · limit ${fmtNum(sol.stats.effective_time_limit_s, 2)}/${fmtNum(sol.stats.requested_time_limit_s, 2)}s` +
+          ` · ${fmtNum(sol.stats.subsolve_count, 0)} solves` +
+          (sol.stats.budget_exhausted ? " · exhausted" : "")
+        );
+      }
       for (const text of items) {
         const span = document.createElement("span");
         span.textContent = text;
@@ -253,9 +311,9 @@
     if (sol.uncertainty) {
       els.uncertaintyStrip.hidden = false;
       const u = sol.uncertainty;
-      els.bandLow.textContent = `Low (${u.low_total_hours}h): ${u.low_status}`;
-      els.bandExpected.textContent = `Expected (${u.expected_total_hours}h): ${u.expected_status}`;
-      els.bandHigh.textContent = `High (${u.high_total_hours}h): ${u.high_status}`;
+      els.bandLow.textContent = `${t("low")} (${fmtHours(u.low_total_hours)}): ${u.low_status}`;
+      els.bandExpected.textContent = `${t("expected")} (${fmtHours(u.expected_total_hours)}): ${u.expected_status}`;
+      els.bandHigh.textContent = `${t("high")} (${fmtHours(u.high_total_hours)}): ${u.high_status}`;
       els.bandVerdict.textContent = u.label.toUpperCase();
       els.uncertaintyCaption.textContent =
         `${u.explanation} Honesty note: CP-SAT proves feasibility only over modeled tasks, fixed blocks, sleep, and daily caps; UNKNOWN timeouts are never treated as infeasible.`;
@@ -330,7 +388,7 @@
     axisCol.className = "time-axis-col";
     const axisHdr = document.createElement("div");
     axisHdr.className = "time-axis-header";
-    axisHdr.textContent = "Hour";
+    axisHdr.textContent = t("hour");
     axisCol.appendChild(axisHdr);
     const axisBody = document.createElement("div");
     axisBody.className = "time-axis-body";
@@ -348,7 +406,7 @@
     clearNode(els.weekGridMobile);
 
     for (const { dayStart, dayEnd } of days) {
-      const dayLabel = dayStart.toLocaleDateString([], {
+      const dayLabel = dayStart.toLocaleDateString(locale(), {
         weekday: "short",
         month: "short",
         day: "numeric",
@@ -403,11 +461,11 @@
         box.style.top = `${(startMin / 1440) * 100}%`;
         box.style.height = `max(16px, ${(durMin / 1440) * 100}%)`;
 
-        const tLabel = `${new Date(clipStart).toLocaleTimeString([], {
+        const tLabel = `${new Date(clipStart).toLocaleTimeString(locale(), {
           hour: "2-digit",
           minute: "2-digit",
           hour12: false,
-        })}-${new Date(clipEnd).toLocaleTimeString([], {
+        })}-${new Date(clipEnd).toLocaleTimeString(locale(), {
           hour: "2-digit",
           minute: "2-digit",
           hour12: false,
@@ -464,7 +522,7 @@
       if (daySegments.length === 0) {
         const emptyLi = document.createElement("li");
         emptyLi.className = "mobile-slot-item";
-        emptyLi.textContent = "No scheduled blocks on this day.";
+        emptyLi.textContent = t("noBlocks");
         mobileList.appendChild(emptyLi);
       }
 
@@ -491,9 +549,9 @@
       const grid = document.createElement("div");
       grid.className = "proof-math-grid";
       const metrics = [
-        ["Required", `${c.required_hours.toFixed(1)}h`],
-        ["Available", `${c.available_hours.toFixed(1)}h`],
-        ["Shortfall", `${c.shortfall_hours.toFixed(1)}h`],
+        [t("required"), fmtHours(c.required_hours)],
+        [t("available"), fmtHours(c.available_hours)],
+        [t("shortfall"), fmtHours(c.shortfall_hours)],
       ];
       for (const [label, val] of metrics) {
         const box = document.createElement("div");
@@ -512,12 +570,12 @@
 
       const winP = document.createElement("p");
       winP.className = "proof-definition";
-      winP.textContent = `Busy window: ${formatShortDayTime(c.window_start)} -> ${formatShortDayTime(c.window_end)}`;
+      winP.textContent = `${t("busyWindow")}: ${formatShortDayTime(c.window_start)} -> ${formatShortDayTime(c.window_end)}`;
       els.proofBody.appendChild(winP);
 
       const conflictHdr = document.createElement("strong");
       conflictHdr.style.fontSize = "0.875rem";
-      conflictHdr.textContent = "Tasks that clash:";
+      conflictHdr.textContent = t("tasksClash");
       els.proofBody.appendChild(conflictHdr);
 
       const ul = document.createElement("ul");
@@ -532,7 +590,7 @@
       const tech = document.createElement("details");
       tech.className = "technical-details";
       const techSummary = document.createElement("summary");
-      techSummary.textContent = "Technical details";
+      techSummary.textContent = t("techDetails");
       tech.appendChild(techSummary);
       const defP = document.createElement("p");
       defP.className = "proof-definition";
@@ -597,7 +655,7 @@
       moreDetails = document.createElement("details");
       moreDetails.className = "more-repairs";
       const summary = document.createElement("summary");
-      summary.textContent = `Show ${sol.repairs.length - 3} more fixes`;
+      summary.textContent = `${fmtNum(sol.repairs.length - 3, 0)} ${t("moreFixes")}`;
       moreDetails.appendChild(summary);
       moreBody = document.createElement("div");
       moreBody.className = "repairs-list";
@@ -621,8 +679,8 @@
         ? "repair-badge-ok"
         : "repair-badge-fail";
       badge.textContent = rep.fixes_infeasibility
-        ? "Week fits"
-        : rep.remaining_shortfall_hours==null?"No conclusion yet":`Still short ${rep.remaining_shortfall_hours.toFixed(1)}h`;
+        ? t("weekFits")
+        : rep.remaining_shortfall_hours==null?t("noConclusion"):`${t("shortfall")} ${fmtHours(rep.remaining_shortfall_hours)}`;
 
       top.appendChild(rank);
       top.appendChild(badge);
@@ -636,7 +694,7 @@
       const tech = document.createElement("details");
       tech.className = "technical-details";
       const techSummary = document.createElement("summary");
-      techSummary.textContent = "Technical details";
+      techSummary.textContent = t("techDetails");
       tech.appendChild(techSummary);
       const cost = document.createElement("p");
       cost.className = "repair-meta";
@@ -658,9 +716,7 @@
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = rep.fixes_infeasibility ? "btn btn-primary" : "btn btn-secondary";
-      btn.textContent = rep.fixes_infeasibility
-        ? "Apply fix"
-        : "Preview";
+      btn.textContent = rep.fixes_infeasibility ? t("applyFix") : t("preview");
       btn.addEventListener("click", () => {
         runSolve(rep.patched_request);
       });
@@ -700,7 +756,7 @@
 
       const tdEff = document.createElement("td");
       tdEff.style.fontFamily = "var(--font-mono)";
-      tdEff.textContent = `${task.effort_hours}h`;
+      tdEff.textContent = fmtHours(task.effort_hours);
       tr.appendChild(tdEff);
 
       const tdWin = document.createElement("td");
@@ -722,7 +778,7 @@
       const delBtn = document.createElement("button");
       delBtn.type = "button";
       delBtn.className = "btn btn-secondary btn-sm";
-      delBtn.textContent = "Remove";
+      delBtn.textContent = t("remove");
       delBtn.addEventListener("click", () => {
         state.currentRequest.tasks.splice(idx, 1);
         runSolve(state.currentRequest);
@@ -854,6 +910,7 @@
   }
 
   async function init() {
+    applyI18n();
     try {
       const healthResp = await fetch("/health");
       if (healthResp.ok) {
@@ -887,13 +944,31 @@
         els.sampleNoticeBar.appendChild(btn);
       }
 
-      loadScenario("sust_crunch_week");
+      const saved = restoreRequest();
+      if (saved) {
+        state.originalRequest = JSON.parse(JSON.stringify(saved));
+        state.currentRequest = JSON.parse(JSON.stringify(saved));
+        els.syntheticBadge.hidden = true;
+        await runSolve(saved);
+      } else {
+        loadScenario("sust_crunch_week");
+      }
     } catch (_err) {
       renderNetworkError("Failed to load initial demo from /demo.");
     }
   }
 
   // Event wiring
+  if (els.btnLang) els.btnLang.addEventListener("click", () => {
+    state.lang = state.lang === "bn" ? "en" : "bn";
+    try { localStorage.setItem(LANG_KEY, state.lang); } catch (_e) {}
+    applyI18n();
+    if (state.currentSolution) renderAll();
+  });
+  if (els.btnReset) els.btnReset.addEventListener("click", () => {
+    clearPersistedRequest();
+    loadScenario("sust_crunch_week");
+  });
   els.btnDemoCrunch.addEventListener("click", () => loadScenario("sust_crunch_week"));
   els.btnDemoGreedy.addEventListener("click", () => loadScenario("greedy_counterexample"));
 
@@ -1026,8 +1101,19 @@ const refDt = localNowIso();
     }
   });
 
-  const io=new IntersectionObserver(es=>es.forEach(e=>e.target.classList.toggle("inview",e.isIntersecting)),{threshold:.12});
-  document.querySelectorAll(".reveal").forEach((el,i)=>{el.style.transitionDelay=(i%4*45)+"ms";io.observe(el);});
+  // Reveal is progressive enhancement: content is visible by default and
+  // only hidden once we know IntersectionObserver can bring it back.
+  const revealEls=document.querySelectorAll(".reveal");
+  const reducedMotion=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if("IntersectionObserver" in window&&!reducedMotion){
+    document.documentElement.classList.add("js-anim");
+    const io=new IntersectionObserver(es=>es.forEach(e=>e.target.classList.toggle("inview",e.isIntersecting)),{threshold:.12,rootMargin:"0px 0px -8% 0px"});
+    revealEls.forEach((el,i)=>{el.style.transitionDelay=(i%4*45)+"ms";io.observe(el);});
+    // Safety net: never leave content hidden if IO misbehaves.
+    setTimeout(()=>revealEls.forEach(el=>{const r=el.getBoundingClientRect();if(r.top<innerHeight&&r.bottom>0)el.classList.add("inview");}),1500);
+  }else{
+    revealEls.forEach(el=>el.classList.add("inview"));
+  }
   addEventListener("scroll",()=>{const h=document.documentElement,p=h.scrollTop/Math.max(1,h.scrollHeight-h.clientHeight);document.querySelector(".scroll-progress")?.style.setProperty("--p",p);},{passive:true});
   document.addEventListener("DOMContentLoaded", init);
 })();

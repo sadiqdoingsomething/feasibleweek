@@ -1109,3 +1109,13 @@ body{background:radial-gradient(900px 500px at 15% -5%,#bbf7d0aa,transparent 60%
 .primary-grid{align-items:start}.right-rail{position:sticky;top:92px}
 @media(max-width:800px){.hero{padding:24px}.right-rail{position:static}.ledger-header{position:static}}
 @media(prefers-reduced-motion:reduce){.reveal{opacity:1;transform:none;transition:none}*{animation:none!important;scroll-behavior:auto!important}}
+/* Round 2: reveal visible fallback + sticky offsets + bn typography */
+:root{--header-h:76px;--sticky-offset:calc(var(--header-h) + 16px)}
+.reveal{opacity:1;transform:none}
+html.js-anim .reveal{opacity:0;transform:translateY(26px) scale(.985);transition:opacity .65s cubic-bezier(.2,.8,.2,1),transform .65s cubic-bezier(.2,.8,.2,1)}
+html.js-anim .reveal.inview{opacity:1;transform:none}
+section[id],.panel,.verdict-banner{scroll-margin-top:var(--sticky-offset)}
+.right-rail{top:var(--sticky-offset)}
+html[lang="bn"] body{font-family:"Noto Sans Bengali","SolaimanLipi","Kalpurush",var(--font-sans);line-height:1.6}
+@media(max-width:800px){:root{--header-h:0px;--sticky-offset:12px}.verdict-banner{top:12px}}
+@media(prefers-reduced-motion:reduce){html.js-anim .reveal{opacity:1;transform:none;transition:none}}

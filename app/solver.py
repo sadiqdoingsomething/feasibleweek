@@ -40,9 +40,20 @@ GLOBAL_BUDGET_S = 8.0
 MAX_REPAIR_CANDIDATES = 12
 
 class _Budget:
-    def __init__(self,total=GLOBAL_BUDGET_S): self.end=time.monotonic()+total
-    def limit(self,requested): return max(0.0,min(requested,1.0,self.end-time.monotonic()))
-    def exhausted(self): return self.end-time.monotonic()<=0.01
+    """Request-wide CP-SAT budget. The caller's per-solve limit is honoured
+    (never silently capped below it) until the global ceiling is reached."""
+    def __init__(self,total=GLOBAL_BUDGET_S):
+        self.total=float(total); self.start=time.monotonic(); self.end=self.start+self.total
+        self.calls=0; self.last_limit=0.0
+    def remaining(self): return max(0.0,self.end-time.monotonic())
+    def used(self): return max(0.0,time.monotonic()-self.start)
+    def allocate(self,requested):
+        self.calls+=1
+        self.last_limit=max(0.0,min(float(requested),max(0.0,self.remaining()-0.05)))
+        return self.last_limit
+    # Backwards-compatible alias
+    def limit(self,requested): return self.allocate(requested)
+    def exhausted(self): return self.remaining()<=0.01
 
 
 def _align_dt(dt: datetime, ref: datetime) -> datetime:
@@ -319,8 +330,14 @@ def _solve_cpsat_core(
     grid: _GridContext,
     time_limit_s: float,
     solve_fn: Callable[[cp_model.CpSolver, cp_model.CpModel], int] | None = None,
+    budget: _Budget | None = None,
+    optimize: bool = True,
 ) -> tuple[SolverStatus, str, float, dict[str, list[int]]]:
     """Run OR-Tools CP-SAT for a task list on a precomputed grid."""
+    if budget is not None:
+        time_limit_s = budget.allocate(time_limit_s)
+        if time_limit_s <= 0.01:
+            return SolverStatus.UNKNOWN, "BUDGET_EXHAUSTED", 0.0, {}
     t0 = time.perf_counter()
     if not tasks:
         return SolverStatus.FEASIBLE, "OPTIMAL", time.perf_counter() - t0, {}
@@ -406,11 +423,14 @@ def _solve_cpsat_core(
         if day_vars:
             model.add(sum(day_vars) <= grid.daily_cap_slots)
 
-    if objective_terms:
+    # Feasibility-only subsolves (MUS / uncertainty / repairs) skip the
+    # earliest-slot objective: satisfaction returns as soon as a witness or
+    # proof exists instead of burning the whole budget proving optimality.
+    if optimize and objective_terms:
         model.minimize(sum(objective_terms))
 
     solver = cp_model.CpSolver()
-    solver.parameters.max_time_in_seconds = float(max(0.01,min(time_limit_s,0.35)))
+    solver.parameters.max_time_in_seconds = float(max(0.01,time_limit_s))
     solver.parameters.num_search_workers = 1
 
     raw_status = solve_fn(solver, model) if solve_fn is not None else solver.solve(model)
@@ -453,7 +473,8 @@ def _proof_note(status: SolverStatus, status_name: str) -> str:
 
 
 def _extract_minimal_conflict(
-    tasks: list[TaskInput], grid: _GridContext, time_limit_s: float
+    tasks: list[TaskInput], grid: _GridContext, time_limit_s: float,
+    budget: _Budget | None = None,
 ) -> tuple[list[TaskInput], bool]:
     """Deletion-based Minimal Unsatisfiable Subset (MUS) extraction."""
     mus = list(tasks)
@@ -462,7 +483,7 @@ def _extract_minimal_conflict(
         if len(mus) <= 1:
             break
         trial = [t for t in mus if t.id != candidate.id]
-        st, _, _, _ = _solve_cpsat_core(trial, grid, time_limit_s)
+        st, _, _, _ = _solve_cpsat_core(trial, grid, time_limit_s, budget=budget, optimize=False)
         if st == SolverStatus.INFEASIBLE:
             mus = trial
         elif st == SolverStatus.UNKNOWN:
@@ -576,6 +597,7 @@ def _evaluate_repairs(
     mus: list[TaskInput],
     orig_cert: Certificate,
     time_limit_s: float,
+    budget: _Budget | None = None,
 ) -> list[RepairIntervention]:
     """Generate, re-solve, and rank deterministic repairs. Never touches sleep."""
     candidates: list[tuple[InterventionKind, TaskInput, float, str, str, SolveRequest]] = []
@@ -676,7 +698,7 @@ def _evaluate_repairs(
     evaluated: list[tuple[tuple[int, float, float, str], RepairIntervention]] = []
     for kind, task, cost_score, desc, disclosure, patched in candidates:
         p_grid = _GridContext(patched)
-        st, st_name, _, _ = _solve_cpsat_core(patched.tasks, p_grid, time_limit_s)
+        st, st_name, _, _ = _solve_cpsat_core(patched.tasks, p_grid, time_limit_s, budget=budget, optimize=False)
         proof_note = _proof_note(st, st_name)
         fixes = st == SolverStatus.FEASIBLE
         rem_shortfall = 0.0 if st==SolverStatus.FEASIBLE else None
@@ -720,7 +742,8 @@ def _evaluate_repairs(
 
 
 def _compute_uncertainty_band(
-    req: SolveRequest, expected_status: SolverStatus, time_limit_s: float
+    req: SolveRequest, expected_status: SolverStatus, time_limit_s: float,
+    budget: _Budget | None = None,
 ) -> UncertaintyBand:
     """Evaluate low / expected / high effort scenario band."""
     low_tasks: list[TaskInput] = []
@@ -740,8 +763,8 @@ def _compute_uncertainty_band(
         high_tasks.append(task.model_copy(update={"effort_hours": high_eff}))
 
     grid = _GridContext(req)
-    low_status, _, _, _ = _solve_cpsat_core(low_tasks, grid, time_limit_s)
-    high_status, _, _, _ = _solve_cpsat_core(high_tasks, grid, time_limit_s)
+    low_status, _, _, _ = _solve_cpsat_core(low_tasks, grid, time_limit_s, budget=budget, optimize=False)
+    high_status, _, _, _ = _solve_cpsat_core(high_tasks, grid, time_limit_s, budget=budget, optimize=False)
 
     if SolverStatus.UNKNOWN in (low_status, expected_status, high_status):
         label = UncertaintyLabel.UNKNOWN
@@ -903,9 +926,11 @@ def solve_workload(
         )
 
     grid = _GridContext(req)
+    budget = _Budget(total=min(GLOBAL_BUDGET_S, max(GLOBAL_BUDGET_S, req.solver_time_limit_s)))
     status, status_name, wall_time, assignment = _solve_cpsat_core(
-        req.tasks, grid, req.solver_time_limit_s, solve_fn=solve_fn
+        req.tasks, grid, req.solver_time_limit_s, solve_fn=solve_fn, budget=budget
     )
+    effective_limit = budget.last_limit
 
     stats = SolverStats(
         status_name=status_name,
@@ -915,7 +940,21 @@ def solve_workload(
         sleep_slots_protected=sum(1 for s in grid.is_sleep if s),
         fixed_slots=sum(1 for f in grid.is_fixed if f),
         task_slots_required=sum(_task_required_slots(t.effort_hours) for t in req.tasks),
+        requested_time_limit_s=req.solver_time_limit_s,
+        effective_time_limit_s=round(effective_limit, 4),
+        global_budget_s=budget.total,
+        budget_used_s=round(budget.used(), 4),
+        budget_remaining_s=round(budget.remaining(), 4),
+        subsolve_count=budget.calls,
+        budget_exhausted=budget.exhausted(),
     )
+
+    def _finalize_stats() -> SolverStats:
+        stats.budget_used_s = round(budget.used(), 4)
+        stats.budget_remaining_s = round(budget.remaining(), 4)
+        stats.subsolve_count = budget.calls
+        stats.budget_exhausted = budget.exhausted()
+        return stats
 
     sleep_windows = grid.sleep_blocks()
     fixed_merged = grid.fixed_blocks_merged()
@@ -944,7 +983,7 @@ def solve_workload(
         )
 
     uncertainty = (
-        _compute_uncertainty_band(req, status, req.solver_time_limit_s)
+        _compute_uncertainty_band(req, status, req.solver_time_limit_s, budget=budget)
         if req.include_uncertainty
         else None
     )
@@ -978,16 +1017,16 @@ def solve_workload(
             original_summary=f"{len(req.tasks)} tasks ({total_req_h:.1f}h), {req.sleep_hours_per_night:.1f}h/night sleep.",
             uncertainty=uncertainty,
             greedy_comparison=greedy,
-            stats=stats,
+            stats=_finalize_stats(),
         )
 
     # INFEASIBLE: extract minimal conflict + certificate + ranked repairs
     mus, minimality_proven = _extract_minimal_conflict(
-        req.tasks, grid, req.solver_time_limit_s
+        req.tasks, grid, req.solver_time_limit_s, budget=budget
     )
     cert = _build_certificate(mus, minimality_proven, grid)
     repairs = (
-        _evaluate_repairs(req, mus, cert, req.solver_time_limit_s)
+        _evaluate_repairs(req, mus, cert, req.solver_time_limit_s, budget=budget)
         if req.include_repairs
         else []
     )
@@ -1007,5 +1046,5 @@ def solve_workload(
         uncertainty=uncertainty,
         greedy_comparison=greedy,
         renegotiation_draft=draft,
-        stats=stats,
+        stats=_finalize_stats(),
     )

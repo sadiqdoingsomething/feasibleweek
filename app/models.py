@@ -181,6 +181,13 @@ class SolverStats(BaseModel):
     sleep_slots_protected: int
     fixed_slots: int
     task_slots_required: int
+    requested_time_limit_s: float = 0.0
+    effective_time_limit_s: float = 0.0
+    global_budget_s: float = 0.0
+    budget_used_s: float = 0.0
+    budget_remaining_s: float = 0.0
+    subsolve_count: int = 0
+    budget_exhausted: bool = False
 
 
 class SolveResponse(BaseModel):
