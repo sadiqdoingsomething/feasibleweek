@@ -66,10 +66,10 @@ describe('fallback parity golden cases (labelled estimation only)', () => {
   });
 
   it('solver-source labels exist in EN and Bangla and never call fallback CP-SAT', () => {
-    expect(COPY.en.engine.sourceLabel).toMatch(/Solver source/);
-    expect(COPY.bn.engine.sourceLabel).toContain('সলভার');
-    expect(COPY.en.engine.fallbackBadge).toMatch(/not CP-SAT/i);
-    expect(COPY.en.engine.liveBadge).toMatch(/CP-SAT backend/i);
-    expect(COPY.bn.engine.fallbackBadge).toContain('CP-SAT নয়');
+    expect(COPY.en.engine.sourceLabel).toBe('Checked by:');
+    expect(COPY.bn.engine.sourceLabel).toBe('যাচাই করেছে:');
+    expect(COPY.en.engine.fallbackBadge).toMatch(/browser estimate only/i);
+    expect(COPY.en.engine.liveBadge).toMatch(/exact solver/i);
+    expect(COPY.bn.engine.fallbackBadge).toContain('ব্রাউজারের হিসাব');
   });
 });
