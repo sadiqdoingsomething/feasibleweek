@@ -23,3 +23,7 @@ env/
 .DS_Store
 Thumbs.db
 *.swp
+
+# Frontend build
+node_modules/
+dist/

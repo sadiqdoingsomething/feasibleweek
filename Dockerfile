@@ -1,3 +1,15 @@
+# Stage 1: build the React frontend (same-origin production UI).
+FROM node:20-slim AS frontend
+WORKDIR /build
+COPY package.json package-lock.json ./
+RUN npm ci --no-audit --no-fund
+COPY index.html vite.config.ts tsconfig.json ./
+COPY src ./src
+# React imports the pre-solved CP-SAT demo fixture from the Python tree.
+COPY app/static/demo-fallback.json ./app/static/demo-fallback.json
+RUN npm run build
+
+# Stage 2: Python CP-SAT service serving API + built React assets.
 FROM python:3.12-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
@@ -12,6 +24,7 @@ COPY requirements.txt requirements.lock ./
 RUN pip install --no-cache-dir -r requirements.lock
 
 COPY app ./app
+COPY --from=frontend /build/dist ./dist
 
 RUN chown -R appuser:appuser /app
 USER appuser

@@ -3,52 +3,51 @@
 [![CI](https://github.com/sadiqdoingsomething/feasibleweek/actions/workflows/ci.yml/badge.svg)](https://github.com/sadiqdoingsomething/feasibleweek/actions/workflows/ci.yml)
 ![Python 3.12](https://img.shields.io/badge/python-3.12-blue)
 ![FastAPI](https://img.shields.io/badge/FastAPI-CP--SAT-0F4C3A)
-![Tests](https://img.shields.io/badge/tests-230%20passing-brightgreen)
+![Tests](https://img.shields.io/badge/tests-286%20passing-brightgreen)
 ![License: MIT](https://img.shields.io/badge/license-MIT-lightgrey)
 
 **Live demo:** https://feasibleweek.onrender.com · **API help:** https://feasibleweek.onrender.com/docs
 
-**Deterministic Student Workload Feasibility & Repair Engine** — 230 tests passing, AI-off by default, English/বাংলা UI.
+**Can you actually finish this week — without cutting sleep?** FeasibleWeek checks whether a student's supplied assignments, fixed classes, daily focus cap, and protected sleep fit under an explicit 30-minute model. If they do not fit, it shows the exact shortfall, the tasks that clash, and ranked tested single-step fixes, each re-solved before being offered. English/বাংলা UI, AI-off by default — 286 tests passing in the local suite (CI runs the same suite on every push; the live deploy can lag local rounds until redeployed).
 
-FeasibleWeek is a constraint-satisfaction and schedule-repair instrument built with FastAPI and Google OR-Tools CP-SAT. It checks whether a student's supplied assignments, fixed classes, daily focus caps, and protected sleep fit under an explicit 30-minute slot model—and when they do not, produces a conflict certificate and ranked tested single-step repair options (each re-solved).
+FeasibleWeek is **not** an AI study planner. Scheduling, infeasibility checks, shortfall math, repair ranking, and uncertainty bands are computed deterministically with Google OR-Tools CP-SAT. Gemini is optional and only extracts structured fields from pasted notices under line-citation validation.
 
-> **Important:** FeasibleWeek is **not** an AI study planner. All scheduling, modeled infeasibility checks, shortfall math, repair rankings, and uncertainty bands are computed deterministically by Google OR-Tools CP-SAT. Gemini is optional and strictly limited to extracting structured JSON from pasted assignment notices under line-citation validation.
+## Problem
 
----
+Students overload short deadline windows without seeing that classes, sleep, and daily focus limits leave fewer usable hours than assignments require. To-do lists and AI planners fill a calendar and hope: they confuse greedy packing failure with impossibility, silently erode sleep, or invent advice when a week is overcommitted. FeasibleWeek treats feasibility as an exact question over a declared model — not a guarantee about real life, where effort estimates vary.
 
-## Problem Statement
+## 45-second demo
 
-Students frequently overload short deadline windows without realizing that fixed classes, sleep needs, and daily focus limits leave fewer usable hours than their assignments require. Heuristic "to-do" or AI study planners either:
-1. Confuse greedy packing failure with impossibility,
-2. Silently erode sleep to make schedules fit, or
-3. Invent unverified advice when a week is mathematically overcommitted.
+1. Open the app: the synthetic crunch week loads pre-solved. The verdict comes first — **"This week doesn't fit — short by 5.0 hours"** — with sleep protected.
+2. Click **Apply best fix** in the verdict card. Every fix was re-solved before being offered; the week turns feasible and sleep never moves. Undo restores your exact previous week.
+3. Look at the week grid: sleep (compressed, still protected), classes, and focus work, with deadline chips above the grid.
+4. Paste a Bangla, Banglish, or English class notice. Every extracted field cites its source line; nothing is added until you confirm.
+5. Open **Methodology & benchmarks** for the solver contract and parser evaluation, or **Print receipt** for a one-page verdict + fixes + week summary.
 
-FeasibleWeek treats time feasibility as an exact combinatorial problem over the declared model — not as a guarantee about real life, where effort estimates and interruptions vary.
+## Proof
 
----
+- **Formal predicate, on first paint:** feasible means every mandatory task fits in 30-minute slots before its deadline, outside sleep and classes, under the daily focus cap and break rule. Commute, meals, and energy count only as fixed blocks you add.
+- **Honest states:** `FEASIBLE` (a valid schedule exists), `INFEASIBLE` (proved none exists under the model, with a bottleneck certificate: required vs available vs shortfall in the busy window, plus a deletion-minimal clash set when every deletion check resolves), `UNKNOWN` (solver timed out — never relabeled infeasible), `INVALID` (fields failed validation).
+- **Parser eval:** 22 English/Bangla/Banglish golden cases (`golden-v1`), per-field precision/recall published in Methodology — deadline/optional/earliest 1.0/1.0, effort precision 1.0 recall 0.952, 1 known miss (`en-couple-hours-hard`, "a couple of hours") published rather than tuned away. Fixture limits are stated; this is not a real-world accuracy claim.
+- **Accounting invariant:** placed + unplaced = modeled effort (demo: 19.0 + 5.0 = 24.0h) while the busy-window certificate reads 20.0 required / 15.0 available / 5.0 shortfall — both views are explained in Methodology.
+- **Benchmarks:** three fixtures (crunch infeasible, greedy-counterexample feasible, light feasible) solved through the production path in `GET /methodology`, with single-warm-run timings labelled as such (not p50/p95, not cold-start).
 
-## What the Solver States Mean
+## Pilot status (honest)
 
-Every solve runs on discrete **30-minute slots** over the modeled horizon (`horizon_days <= 14`) and returns one of four honest states:
+No student pilot has been run yet: every demo week above is synthetic and labelled as such, and no outcome, adoption, or wellbeing claim is made. The next evidence step is a small consented pilot (5–8 students, real anonymized weeks, verdict comprehension + action taken + one consented quote); until then, Impact evidence is the problem analysis and methodology above, not user data.
 
-- **`FEASIBLE`**: CP-SAT found a valid slot assignment satisfying every task's `effort_hours`, `earliest_start`, `deadline`, `splittable`/`min_block_slots`, all `fixed_blocks`, `max_focus_hours_per_day`, a break after every `max_contiguous_focus_hours` (default 3h; a single longer non-splittable lab/exam is exempt), and hard-protected `sleep_hours_per_night` (minimum 6h). Mixed timezone-aware/naive inputs are normalized into the scenario frame instead of rejected.
-- **`INFEASIBLE`**: CP-SAT proved no valid schedule exists under the modeled constraints. FeasibleWeek then extracts:
-  - **Conflict Set**: A deletion-minimal conflict subset (`minimal_conflict_set`) only when every deletion check resolves cleanly; otherwise `conflict_set_unverified_minimality`.
-  - **Bottleneck Certificate**: Exact `window_start`, `window_end`, `required_hours`, `available_hours`, and `shortfall_hours = max(0, required_hours - available_hours)` respecting sleep, fixed blocks, and daily focus caps.
-  - **Ranked Repairs**: `split`, `drop_optional`, `extension_24h`, and `scope_minus_30` candidates are each patched onto a copy of the original request (sleep untouched), validated inside the modeled horizon, and re-solved with CP-SAT. They are ranked by a disclosed disruption-cost heuristic — tested single-step repairs, not a proven global minimum. Both passing and failed/partial repairs remain visible with cost disclosures and before/after summaries.
-- **`UNKNOWN`**: CP-SAT reached `solver_time_limit_s` before proving feasibility or infeasibility. **Timeouts are never mislabeled `INFEASIBLE`.**
-- **`INVALID`**: Structural or domain validation failed (e.g., negative effort, `deadline <= earliest_start`, `sleep_hours_per_night >= 24`, mixed naive/aware timezones).
+## Architecture — one stack, single solver truth
 
----
+Production is one stack served same-origin by FastAPI: the React build (`dist/`, built by the Dockerfile frontend stage or `npm run build`) is the UI at `/`, calling `/api/*` on the same origin; Python OR-Tools CP-SAT is the single solver truth. The browser estimator is only a labelled offline fallback, and the UI always shows a visible **Solver source** indicator (EN/বাংলা): CP-SAT backend, pre-solved CP-SAT demo snapshot, or offline fallback estimate (not CP-SAT) — never a silent substitution. The legacy vanilla SPA remains at `/legacy`, clearly labelled, and is the fallback shell when no React build exists (local tests).
 
-## Architecture
 
 - [`app/models.py`](app/models.py) — Pydantic v2 schemas for requests, honest solver states, certificates, ranked repairs, uncertainty bands, greedy comparisons, and cited notice fields.
 - [`app/solver.py`](app/solver.py) — Deterministic OR-Tools CP-SAT engine, deletion-based MUS extractor, bottleneck certificate builder, repair re-solver, low/expected/high scenario band evaluator, Greedy EDF counterexample runner, and grounded renegotiation draft generator.
 - [`app/notice_parser.py`](app/notice_parser.py) — English, Banglish, and Bangla notice parser with strict deterministic citation verification (`validate_parsed_tasks`): rejects uncited deadlines or effort estimates, keeps missing fields `null`, and requires `requires_user_confirmation=True`.
 - [`app/demo_data.py`](app/demo_data.py) — Labeled **SYNTHETIC DEMO DATA** modeling a SUST (Sylhet) CSE week and a Greedy-vs-CP-SAT counterexample.
 - [`app/main.py`](app/main.py) — FastAPI service (`GET /health`, `POST /solve`, `POST /parse-notice`, `GET /demo`, self-contained `GET /docs`, `GET /openapi.json`) with security headers/CSP, rate + body limits, restrictive `ALLOWED_ORIGINS` CORS, and single-page static frontend.
-- [`app/static/`](app/static/) — Glossy-glass, verdict-first SPA (see [`DESIGN.md`](DESIGN.md)): reversible scroll animation, English/বাংলা toggle, fixed-block & task editing, cited notice confirmation with scenario date anchoring, Markdown/ICS export.
+- [`app/static/`](app/static/) — Legacy vanilla SPA (see [`DESIGN.md`](DESIGN.md)), served at `/legacy` and as the no-build fallback shell; also holds the pre-solved CP-SAT demo fixture and PWA assets.
+- [`src/`](src/) — Production React 19/Vite/Tailwind 4 frontend (RevealWindow scroll pop-up glass windows, GuidedDemoBar, MethodologyAndProof, PrintableReceipt, visible Solver source indicator EN/বাংলা). The Dockerfile builds it (`npm ci && npm run build`) and FastAPI serves `dist/` same-origin with SPA fallback; `/api/*` routes take precedence and unknown `/api/*` stays JSON 404. Fallback parity golden tests pin the offline estimator to the CP-SAT demo verdicts while tagging it non-authoritative.
 
 ---
 
@@ -61,58 +60,43 @@ Every solve runs on discrete **30-minute slots** over the modeled horizon (`hori
 
 ---
 
-## Local Run & Test
+## Local run & test
 
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 
-# Run full test suite (230 tests)
+# Run full test suite (286 tests)
 pytest -q
 node --check app/static/app.js
+node --check app/static/sw.js
 
-# Start local server (AI off by default)
+# Frontend (separate count): 18 Vitest tests
+npm install
+npm test
+npm run lint
+npm run build
+
+# Build React UI, then start local server (AI off by default)
+npm run build
 uvicorn app.main:app --host 127.0.0.1 --port 8000
+# Without dist/, / serves the legacy SPA (also at /legacy)
 ```
 
-Open `http://127.0.0.1:8000/`.
+Open `http://127.0.0.1:8000/`. The 286 tests are the local suite result; GitHub Actions CI runs the same suite on push (badge above shows the last pushed commit, which may lag local-only rounds).
 
 ### Render / Docker Deployment
 
-The included [`Dockerfile`](Dockerfile) targets `python:3.12-slim`, runs as non-root `appuser`, binds `${PORT:-8000}`, and includes a `/health` `HEALTHCHECK`. Set any optional environment variables (`ALLOW_AI_NOTICE_EXTRACTION` default `false`, `GEMINI_API_KEY`, `GEMINI_MODEL`, `ALLOWED_ORIGINS`, `GIT_COMMIT` (shown in `/health` and the footer, default `dev`), `APP_ENV=production` (hides `/docs` and `/redoc`), `MAX_CONCURRENT_SOLVES`, `GEMINI_TIMEOUT_S` (default 8, max 20), `TRUST_PROXY` default `false` — set `true` only behind a trusted proxy such as Render so rate limiting uses `X-Forwarded-For`) in Render's dashboard environment settings rather than `.env` files.
+The included [`Dockerfile`](Dockerfile) is multi-stage: Node 20 builds the React frontend, then `python:3.12-slim` serves API + `dist/` same-origin as non-root `appuser`, binds `${PORT:-8000}`, and includes a `/health` `HEALTHCHECK` (`/health` also reports `"ui": "react"` or `"legacy"`). Set any optional environment variables (`ALLOW_AI_NOTICE_EXTRACTION` default `false`, `GEMINI_API_KEY`, `GEMINI_MODEL`, `ALLOWED_ORIGINS`, `GIT_COMMIT` (shown in `/health` and the footer, default `dev`), `APP_ENV=production` (hides `/docs` and `/redoc`), `MAX_CONCURRENT_SOLVES`, `GEMINI_TIMEOUT_S` (default 8, max 20), `TRUST_PROXY` default `false` — set `true` only behind a trusted proxy such as Render so rate limiting uses `X-Forwarded-For`) in Render's dashboard environment settings rather than `.env` files.
 
 ---
 
-## Synthetic Demo Data
+## Synthetic demo data
 
-Built-in demo presets (`sust_crunch_week`, `greedy_counterexample`, and sample English/Banglish/Bangla notices) are **synthetic** scenarios created solely to demonstrate infeasibility certificates, sleep protection, live repairs, and greedy failure modes.
+Built-in presets (`sust_crunch_week`, `greedy_counterexample`, sample English/Banglish/Bangla notices) are **synthetic** scenarios demonstrating infeasibility certificates, sleep protection, live repairs, and greedy failure. They are labelled synthetic in the UI and are not real student data.
 
----
-
-## 90-second demo
-
-1. Open the app (system theme is applied before first paint; toggle System / Light / Dark in the header). The pre-solved crunch week loads first.
-2. Read the verdict banner: **"This week doesn't fit — short by X hours"**, with the sleep-protected note. The verdict is the first thing on screen and announced to screen readers.
-3. Open **Why this week cannot fit**: required vs available hours, the clash set, and the capacity basis.
-4. Look at the grid: sleep (dashed), classes (dotted) and focus work (solid, thick edge) stay distinguishable in both themes; **hatched red work is the best-effort partial plan**, and the bar under the verdict shows hours placed vs unplaced (optional work goes unplaced first).
-5. Apply the top ranked fix. Every fix was re-solved; the week turns green and the per-day **free focus time** strip appears.
-6. Switch to বাংলা: verdict, certificate, sensitivity band, grid labels, dates and numerals all switch; backend English stays inside Technical details.
-7. Click **See simple plan fail** to compare against Earliest-Deadline-First, then paste a Bangla/Banglish notice to see line-cited extraction.
-
-## Measured results
-
-| Metric | Before | After |
-|---|---|---|
-| Audit score (reviewer rubric) | 61 | 72 |
-| Fix #1 repair evaluation | 2.03 s | 0.27 s |
-| N8 worst-case solve | 8.19 s | 0.048 s |
-
-Figures are the maintainer's recorded benchmark runs; the "Audit score" row is the reviewer rubric figure supplied with the round-11 brief.
-
-(Plain-text form: 61 → 72, 2.03 s → 0.27 s, 8.19 s → 0.048 s.)
-
-## Honest Limitations
+## Honest limitations
 
 1. **30-minute discretization**: Tasks are rounded up to 30-minute slots (`ceil(effort_hours * 2)`), and slot boundaries align with `start_datetime`.
 2. **Modeled horizon & inputs**: Feasibility results apply strictly to the declared `horizon_days` (1–14), tasks (max 50), fixed blocks (max 100), supported years (2020–2100), and self-reported effort estimates.
@@ -121,6 +105,9 @@ Figures are the maintainer's recorded benchmark runs; the "Audit score" row is t
 
 5. **Notice dates anchor to the displayed week**: relative dates ("tomorrow", "porshu", "পরশু") are read against the scenario week's start, and out-of-week dates shift by whole days into the week — always shown in the confirmation panel before anything is added.
 
+## Changelog
+
+Development rounds, newest last. Full evidence in [`TEST_EVIDENCE.md`](TEST_EVIDENCE.md).
 
 Round 5: guided 60-second demo, “Something changed” disruption recovery, `.ics` import, and installable PWA shell (manifest + service worker; solve/parse POSTs are never cached).
 
@@ -133,3 +120,11 @@ Round 10: startup UI/UX + Light/Dark/System theme toggle (saved, Bangla labels, 
 Round 11 (Claude): best-effort partial plan + per-day slack for infeasible weeks, full Bangla client templates (`i18n.js`), Gemini prompt-injection fence + timeout, `/demo` rate limiting, production-hidden `/docs`, commit `dev` fallback, dark-theme token completeness, service-worker shell v8. Evidence: [`TEST_EVIDENCE.md`](TEST_EVIDENCE.md).
 
 Round 12: screenshot overlap/label/font fix — verdict pill is now a bottom dock (never over proof/grid), grid labels title-first with time only on tall blocks, lane layout for truly overlapping blocks, break markers never over fixed classes, one clean sans family (no serif/mono UI), calmer header with secondary actions in a More menu, service-worker shell v9.
+
+Round 22: formal feasibility predicate on first paint (EN/বাংলা, out-of-scope stated), progressive-disclosure Methodology & benchmarks panel (lazy `GET /methodology`: solver contract, benchmark fixtures with placed+unplaced=modeled invariant, versioned golden-v1 parser evaluation — 22 EN/Bangla/Banglish cases, per-field precision/recall, citation-valid and confirmation rates, known misses published), parser month-name/ordinal dates + `Optional: no`, SW v19. Evidence: [`TEST_EVIDENCE.md`](TEST_EVIDENCE.md).
+
+Round 23: first-viewport declutter — pitch hero, import/export, and sensitivity pills removed from the verdict card (verdict + shortfall + Apply best fix in one card; import/export re-homed to a utility row; sensitivity behind a disclosure in the proof panel), legend cut to 3 items, empty days de-emphasized with a plain note, simple-plan caption one plain line (detail in Methodology), main-flow jargon removed (`available_hours`, CP-SAT wording), partial blocks muted instead of alarm-red, visible parser-eval proof line + Print receipt, 45-second guided demo (verdict → apply best fix → feasible week → Bangla notice → print receipt, state restored on exit), README story-first with reconciled counts, SW v20. Local only, not pushed/deployed; not screenshot-verified.
+
+Round 24: polished React merge — RevealWindow reversible scroll pop-up glass windows, GuidedDemoBar, MethodologyAndProof, PrintableReceipt, `/api/*` aliases, labelled non-authoritative browser fallback, 13 Vitest tests. Local only at that point; React production serving was still pending.
+
+Round 25: one-stack production path — Dockerfile multi-stage builds React, FastAPI serves `dist/` same-origin with SPA fallback and API precedence, legacy SPA at `/legacy` (fallback shell when no build), visible Solver source indicator EN/বাংলা, fallback parity golden tests, external fonts removed for strict CSP, CI runs frontend test/lint/build. Local only, not pushed/deployed; screenshot/browser matrix still required before claiming the deployed score.
