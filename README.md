@@ -3,12 +3,12 @@
 [![CI](https://github.com/sadiqdoingsomething/feasibleweek/actions/workflows/ci.yml/badge.svg)](https://github.com/sadiqdoingsomething/feasibleweek/actions/workflows/ci.yml)
 ![Python 3.12](https://img.shields.io/badge/python-3.12-blue)
 ![FastAPI](https://img.shields.io/badge/FastAPI-CP--SAT-0F4C3A)
-![Tests](https://img.shields.io/badge/tests-291%20passing-brightgreen)
+![Tests](https://img.shields.io/badge/tests-305%20passing-brightgreen)
 ![License: MIT](https://img.shields.io/badge/license-MIT-lightgrey)
 
 **Live demo:** https://feasibleweek.onrender.com · **API help:** https://feasibleweek.onrender.com/docs
 
-**Can you actually finish this week — without cutting sleep?** FeasibleWeek checks whether a student's supplied assignments, fixed classes, daily focus cap, and protected sleep fit under an explicit 30-minute model. If they do not fit, it shows the exact shortfall, the tasks that clash, and ranked tested single-step fixes, each re-solved before being offered. English/বাংলা UI, AI-off by default — 301 tests passing in the local suite (CI runs the same suite on every push; the live deploy can lag local rounds until redeployed).
+**Can you actually finish this week — without cutting sleep?** FeasibleWeek checks whether a student's supplied assignments, fixed classes, daily focus cap, and protected sleep fit under an explicit 30-minute model. If they do not fit, it shows the exact shortfall, the tasks that clash, and ranked tested single-step fixes, each re-solved before being offered. English/বাংলা UI, AI-off by default — 305 tests passing in the local suite (CI runs the same suite on every push; the live deploy can lag local rounds until redeployed).
 
 FeasibleWeek is **not** an AI study planner. Scheduling, infeasibility checks, shortfall math, repair ranking, and uncertainty bands are computed deterministically with Google OR-Tools CP-SAT. Gemini is optional and only extracts structured fields from pasted notices under line-citation validation.
 
@@ -26,7 +26,7 @@ Students overload short deadline windows without seeing that classes, sleep, and
 
 ## Proof
 
-- **Formal predicate, on first paint:** feasible means every mandatory task fits in 30-minute slots before its deadline, outside sleep and classes, under the daily focus cap and break rule. Commute, meals, and energy count only as fixed blocks you add.
+- **Formal predicate, on first paint:** feasible means every selected task (mandatory and optional; optional hours count while selected and may be dropped as a repair) fits in 30-minute slots before its deadline, outside sleep and classes, under the daily focus cap and break rule. Commute, meals, and energy count only as fixed blocks you add.
 - **Honest states:** `FEASIBLE` (a valid schedule exists), `INFEASIBLE` (proved none exists under the model, with a bottleneck certificate: required vs available vs shortfall in the busy window, plus a deletion-minimal clash set when every deletion check resolves), `UNKNOWN` (solver timed out — never relabeled infeasible), `INVALID` (fields failed validation).
 - **Parser eval:** 22 English/Bangla/Banglish golden cases (`golden-v1`), per-field precision/recall published in Methodology — deadline/optional/earliest 1.0/1.0, effort precision 1.0 recall 0.952, 1 known miss (`en-couple-hours-hard`, "a couple of hours") published rather than tuned away. Fixture limits are stated; this is not a real-world accuracy claim.
 - **Accounting invariant:** placed + unplaced = modeled effort (demo: 19.0 + 5.0 = 24.0h) while the busy-window certificate reads 20.0 required / 15.0 available / 5.0 shortfall — both views are explained in Methodology.
@@ -67,7 +67,7 @@ python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 
-# Run full test suite (301 tests)
+# Run full test suite (305 tests)
 pytest -q
 node --check app/static/app.js
 node --check app/static/sw.js
@@ -84,7 +84,7 @@ uvicorn app.main:app --host 127.0.0.1 --port 8000
 # Without dist/, / serves the legacy SPA (also at /legacy)
 ```
 
-Open `http://127.0.0.1:8000/`. The 301 tests are the local suite result; GitHub Actions CI runs the same suite on push (badge above shows the last pushed commit, which may lag local-only rounds).
+Open `http://127.0.0.1:8000/`. The 305 tests are the local suite result; GitHub Actions CI runs the same suite on push (badge above shows the last pushed commit, which may lag local-only rounds).
 
 ### Render / Docker Deployment
 
