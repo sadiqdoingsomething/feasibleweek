@@ -3,12 +3,12 @@
 [![CI](https://github.com/sadiqdoingsomething/feasibleweek/actions/workflows/ci.yml/badge.svg)](https://github.com/sadiqdoingsomething/feasibleweek/actions/workflows/ci.yml)
 ![Python 3.12](https://img.shields.io/badge/python-3.12-blue)
 ![FastAPI](https://img.shields.io/badge/FastAPI-CP--SAT-0F4C3A)
-![Tests](https://img.shields.io/badge/tests-152%20passing-brightgreen)
+![Tests](https://img.shields.io/badge/tests-158%20passing-brightgreen)
 ![License: MIT](https://img.shields.io/badge/license-MIT-lightgrey)
 
 **Live demo:** https://feasibleweek.onrender.com · **API help:** https://feasibleweek.onrender.com/docs
 
-**Deterministic Student Workload Feasibility & Repair Engine** — 152 tests passing, AI-off by default, English/বাংলা UI.
+**Deterministic Student Workload Feasibility & Repair Engine** — 158 tests passing, AI-off by default, English/বাংলা UI.
 
 FeasibleWeek is a constraint-satisfaction and schedule-repair instrument built with FastAPI and Google OR-Tools CP-SAT. It checks whether a student's supplied assignments, fixed classes, daily focus caps, and protected sleep fit under an explicit 30-minute slot model—and when they do not, produces a conflict certificate and ranked tested single-step repair options (each re-solved).
 
@@ -68,7 +68,7 @@ python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 
-# Run full test suite (152 tests)
+# Run full test suite (158 tests)
 pytest -q
 node --check app/static/app.js
 
@@ -131,3 +131,5 @@ Round 9: DeepSeek + UI/UX fixes — ICS floating wall-time export and TZID/all-d
 Round 10: startup UI/UX + Light/Dark/System theme toggle (saved, Bangla labels, floating glass in both themes, no-flash head bootstrap), mixed non-splittable certificate capacity (break rule kept, exempt only as that one commitment), overlapping fixed-block warnings with both titles in the grid, undo snapshot preserving pre-repair edits, ICS RRULE expansion (DAILY/WEEKLY/MONTHLY/YEARLY, INTERVAL/COUNT/UNTIL/BYDAY/BYMONTHDAY, EXDATE, RECURRENCE-ID overrides, duplicate skip, unsupported-rule notice), and context-switch cost in the optimizer (block-start penalty, focus_blocks/context_switches telemetry). Version 0.4.0.
 
 Round 11 (Claude): best-effort partial plan + per-day slack for infeasible weeks, full Bangla client templates (`i18n.js`), Gemini prompt-injection fence + timeout, `/demo` rate limiting, production-hidden `/docs`, commit `dev` fallback, dark-theme token completeness, service-worker shell v8. Evidence: [`TEST_EVIDENCE.md`](TEST_EVIDENCE.md).
+
+Round 12: screenshot overlap/label/font fix — verdict pill is now a bottom dock (never over proof/grid), grid labels title-first with time only on tall blocks, lane layout for truly overlapping blocks, break markers never over fixed classes, one clean sans family (no serif/mono UI), calmer header with secondary actions in a More menu, service-worker shell v9.

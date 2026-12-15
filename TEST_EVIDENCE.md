@@ -89,3 +89,7 @@ Covered by `tests/test_round11.py`, `tests/test_round11_api.py`, and
 
 Result (local, Round 11): **152 passed** (`pytest -q`), `node --check`
 clean for `app.js`, `i18n.js`, `theme.js`, and `sw.js`.
+
+## Round 12 (overlap/label/font fix)
+
+Result (local, Round 12): **158 passed** (`pytest -q`), `node --check` clean for `app.js`/`sw.js`. Not screenshot-verified locally — eyeball bottom dock, grid labels, More menu after deploy.
