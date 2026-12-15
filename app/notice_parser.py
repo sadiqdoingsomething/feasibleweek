@@ -62,6 +62,21 @@ _WEEKDAYS = {
     "রবিবার": 6,
 }
 
+_MONTHS = {
+    "january": 1, "jan": 1, "জানুয়ারি": 1,
+    "february": 2, "feb": 2, "ফেব্রুয়ারি": 2,
+    "march": 3, "mar": 3, "মার্চ": 3,
+    "april": 4, "apr": 4, "এপ্রিল": 4,
+    "may": 5, "মে": 5,
+    "june": 6, "jun": 6, "জুন": 6,
+    "july": 7, "jul": 7, "জুলাই": 7,
+    "august": 8, "aug": 8, "আগস্ট": 8,
+    "september": 9, "sep": 9, "sept": 9, "সেপ্টেম্বর": 9,
+    "october": 10, "oct": 10, "অক্টোবর": 10,
+    "november": 11, "nov": 11, "নভেম্বর": 11,
+    "december": 12, "dec": 12, "ডিসেম্বর": 12,
+}
+
 
 def _norm_digits(text: str) -> str:
     return text.translate(_BANGLA_DIGITS)
@@ -138,6 +153,29 @@ def _extract_date_from_line(norm_line: str, ref_dt: datetime) -> date | None:
         except ValueError:
             return None
 
+    # Month-name dates: "16 December 2026", "December 16, 2026",
+    # "16 Dec 2026", "16 ডিসেম্বর 2026" (digits already normalised).
+    _mon = "|".join(sorted(_MONTHS, key=len, reverse=True))
+    m_named = (
+        re.search(rf"\b(\d{{1,2}})(?:st|nd|rd|th)?\s+(?:{_mon})\.?\s+(\d{{4}})\b", lower)
+        or re.search(rf"\b(?:{_mon})\.?\s+(\d{{1,2}})(?:st|nd|rd|th)?,?\s+(\d{{4}})\b", lower)
+    )
+    if m_named:
+        # Recover which alternative matched by re-checking group order:
+        # day-first puts day in group 1; month-first also puts day in
+        # group 1 (month name is non-capturing). Year is group 2 both.
+        month_name = next(
+            (name for name in _MONTHS if re.search(rf"\b{re.escape(name)}\b", lower)),
+            None,
+        )
+        year = int(m_named.group(2))
+        if month_name is None or not (2020 <= year <= 2100):
+            return None
+        try:
+            return date(year, _MONTHS[month_name], int(m_named.group(1)))
+        except ValueError:
+            return None
+
     # Relative days in English, Banglish, Bangla. Word boundaries matter:
     # "sakal"/"bikal" (morning/afternoon) and সকাল/বিকাল contain "kal"/কাল
     # but are times of day, NOT tomorrow; আগামীকাল is tomorrow explicitly.
@@ -207,6 +245,8 @@ _EVENT_KWS = ("event date","event time","event on","event:","class on","lecture 
 def _optional_value(lower: str) -> bool | None:
     """Negation first: 'not optional'/'not a bonus'/'no extra credit'
     is mandatory work, never optional. 'not required' is optional."""
+    if re.search(r"optional\s*[:\-]?\s*(no|false)\b", lower):
+        return False
     if any(k in lower for k in ("not optional","non-optional","non optional","not a bonus","not bonus","no bonus","not extra credit","no extra credit","not ঐচ্ছিক","ঐচ্ছিক নয়","ঐচ্ছিক না")):
         return False
     if any(k in lower for k in ("mandatory","required","compulsory","বাধ্যতামূলক")) and not any(k in lower for k in ("not mandatory","not required","not compulsory","বাধ্যতামূলক নয়")):
@@ -230,6 +270,8 @@ def _clause_datetimes(norm_line: str, ref_dt: datetime):
     """
     earliest = deadline = None
     unroled = []
+    # "December 16, 2026" is one date, not two clauses.
+    norm_line = re.sub(r",\s*(?=\d{4}\b)", " ", norm_line)
     clauses = [c.strip() for c in re.split(r"[,;]|(?<!\d)\.(?!\d)", norm_line) if c.strip()]
     for clause in clauses:
         lower = clause.lower()

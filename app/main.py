@@ -21,12 +21,30 @@ from app.models import (
     SolveResponse,
     SolverStatus,
 )
+from app.methodology import get_methodology
 from app.notice_parser import ai_extraction_allowed, parse_assignment_notice
 from app.solver import solve_workload
 
 load_dotenv()
 
 STATIC_DIR = Path(__file__).resolve().parent / "static"
+REPO_ROOT = Path(__file__).resolve().parent.parent
+
+
+def _dist_dir() -> Path:
+    """Built React assets dir. FEASIBLEWEEK_DIST_DIR overrides (tests/deploy);
+    default is <repo>/dist produced by `npm run build` / Docker stage 1."""
+    raw = os.getenv("FEASIBLEWEEK_DIST_DIR", "").strip()
+    return Path(raw).expanduser() if raw else REPO_ROOT / "dist"
+
+
+def _react_index() -> Path | None:
+    index = _dist_dir() / "index.html"
+    return index if index.is_file() else None
+
+
+def _ui_mode() -> str:
+    return "react" if _react_index() is not None else "legacy"
 
 APP_VERSION = "0.4.0"
 
@@ -58,7 +76,7 @@ _work_semaphore = threading.BoundedSemaphore(_concurrency_limit())
 def _allowed_origins() -> list[str]:
     raw = os.getenv("ALLOWED_ORIGINS", "").strip()
     if not raw:
-        return ["http://localhost:8000", "http://127.0.0.1:8000"]
+        return ["http://localhost:8000", "http://127.0.0.1:8000", "http://localhost:3000", "http://127.0.0.1:3000"]
     return [origin.strip() for origin in raw.split(",") if origin.strip()]
 
 
@@ -207,7 +225,7 @@ async def limits(request: Request, call_next):
         declared = 0
     if declared > MAX_BODY_BYTES:
         return JSONResponse(status_code=413, content={"detail": "Request too large"})
-    if request.url.path in ("/solve", "/parse-notice", "/demo"):
+    if request.url.path in ("/solve", "/parse-notice", "/demo", "/methodology", "/api/solve", "/api/parse-notice", "/api/demo", "/api/methodology"):
         now = time.monotonic()
         _prune_hits(now)
         q = _hits[(_client_key(request), request.url.path)]
@@ -234,9 +252,9 @@ async def add_security_headers(request: Request, call_next):  # type: ignore[no-
     response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
     response.headers["Content-Security-Policy"] = (
         "default-src 'self'; script-src 'self'; style-src 'self'; worker-src 'self'; manifest-src 'self'; connect-src 'self'; "
-        "img-src 'self' data:; object-src 'none'; frame-ancestors 'none'; base-uri 'self'"
+        "img-src 'self' data:; font-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'self'"
     )
-    if request.url.path in ("/solve", "/parse-notice"):
+    if request.url.path in ("/solve", "/parse-notice", "/api/solve", "/api/parse-notice"):
         response.headers["Cache-Control"] = "no-store"
     return response
 
@@ -269,7 +287,7 @@ async def handle_validation_error(
         msg = str(err.get("msg", "invalid"))
         msg = msg.replace("Value error, ", "").replace("field required", "is missing")
         errs.append(f"{label}: {msg}")
-    if request.url.path == "/parse-notice":
+    if request.url.path in ("/parse-notice", "/api/parse-notice"):
         payload = ParseNoticeResponse(
             mode="deterministic_offline",
             valid=False,
@@ -293,6 +311,7 @@ async def handle_validation_error(
 
 
 @app.get("/health")
+@app.get("/api/health", include_in_schema=False)
 def health() -> dict[str, object]:
     """Read-only health check; never exposes secret values."""
     ai_configured = ai_extraction_allowed() and bool(os.getenv("GEMINI_API_KEY", "").strip())
@@ -305,6 +324,7 @@ def health() -> dict[str, object]:
         "ai_configured": ai_configured,
         "ai_study_planner": False,
         "max_concurrent_solves": _concurrency_limit(),
+        "ui": _ui_mode(),
     }
 
 
@@ -317,6 +337,7 @@ def _busy_response() -> JSONResponse:
 
 
 @app.post("/solve", response_model=SolveResponse)
+@app.post("/api/solve", response_model=SolveResponse, include_in_schema=False)
 def solve_endpoint(req: SolveRequest) -> JSONResponse:
     """Run deterministic CP-SAT check; honest states, certificate, repairs."""
     if not _work_semaphore.acquire(blocking=False):
@@ -333,6 +354,7 @@ def solve_endpoint(req: SolveRequest) -> JSONResponse:
 
 
 @app.post("/parse-notice", response_model=ParseNoticeResponse)
+@app.post("/api/parse-notice", response_model=ParseNoticeResponse, include_in_schema=False)
 def parse_notice_endpoint(req: ParseNoticeRequest) -> JSONResponse:
     """Parse pasted assignment notice with strict line-citation verification."""
     if not _work_semaphore.acquire(blocking=False):
@@ -349,9 +371,18 @@ def parse_notice_endpoint(req: ParseNoticeRequest) -> JSONResponse:
 
 
 @app.get("/demo")
+@app.get("/api/demo", include_in_schema=False)
 def demo_endpoint() -> dict[str, object]:
     """Return synthetic labeled SUST demo scenarios (works 100% with AI off)."""
     return get_demo_bundle()
+
+
+@app.get("/methodology")
+@app.get("/api/methodology", include_in_schema=False)
+def methodology_endpoint() -> dict[str, object]:
+    """Formal predicate, solver contract, benchmark fixtures, and the
+    golden parser evaluation (computed once, then cached)."""
+    return get_methodology()
 
 
 @app.get("/docs", include_in_schema=False)
@@ -372,6 +403,8 @@ def api_docs() -> HTMLResponse:
         "<li><a href=\"/\">Open the app</a></li>"
         "<li><code>GET /health</code> — service status (AI on/off)</li>"
         "<li><code>GET /demo</code> — synthetic demo scenarios, pre-solved</li>"
+        "<li><code>GET /methodology</code> — formal feasibility predicate, "
+        "solver contract, benchmark fixtures, golden parser evaluation</li>"
         "<li><code>POST /solve</code> — modeled feasibility check, "
         "certificate, ranked tested single-step repairs "
         "(FEASIBLE / INFEASIBLE / UNKNOWN / INVALID)</li>"
@@ -405,6 +438,59 @@ def service_worker() -> FileResponse:
 if STATIC_DIR.is_dir():
     app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 
-    @app.get("/", include_in_schema=False)
-    def serve_spa() -> FileResponse:
-        return FileResponse(STATIC_DIR / "index.html")
+
+@app.get("/legacy", include_in_schema=False)
+def serve_legacy_spa() -> FileResponse:
+    """Legacy vanilla SPA, clearly labelled; React is production when built."""
+    return FileResponse(
+        STATIC_DIR / "index.html",
+        headers={"X-FeasibleWeek-UI": "legacy", "Cache-Control": "no-cache"},
+    )
+
+
+@app.get("/assets/{asset_path:path}", include_in_schema=False)
+def serve_react_asset(asset_path: str) -> FileResponse:
+    """Serve Vite hashed assets same-origin; traversal-safe."""
+    assets_root = (_dist_dir() / "assets").resolve()
+    target = (assets_root / asset_path).resolve()
+    if assets_root not in target.parents or not target.is_file():
+        raise HTTPException(status_code=404, detail="Not Found")
+    return FileResponse(
+        target,
+        headers={
+            "X-FeasibleWeek-UI": "react",
+            "Cache-Control": "public, max-age=31536000, immutable",
+        },
+    )
+
+
+# SPA fallback LAST: API routes above take precedence. Unknown /api/* stays
+# JSON 404 (never HTML), asset-like paths 404, other GET paths serve the
+# React shell when dist/ exists, else legacy shell only at /.
+@app.get("/{full_path:path}", include_in_schema=False)
+def serve_spa(full_path: str) -> FileResponse:
+    if full_path.startswith("api/") or full_path in {
+        "health", "solve", "parse-notice", "demo", "methodology",
+        "docs", "redoc", "openapi.json", "manifest.webmanifest", "sw.js",
+    }:
+        raise HTTPException(status_code=404, detail="Not Found")
+    react_index = _react_index()
+    if react_index is not None:
+        if "." in Path(full_path).name:
+            # Missing file (favicon.ico, stale hashed asset): honest 404,
+            # not an HTML shell masquerading as the file.
+            candidate = (_dist_dir() / full_path).resolve()
+            dist_root = _dist_dir().resolve()
+            if dist_root in candidate.parents and candidate.is_file():
+                return FileResponse(candidate, headers={"X-FeasibleWeek-UI": "react"})
+            raise HTTPException(status_code=404, detail="Not Found")
+        return FileResponse(
+            react_index,
+            headers={"X-FeasibleWeek-UI": "react", "Cache-Control": "no-cache"},
+        )
+    if full_path == "":
+        return FileResponse(
+            STATIC_DIR / "index.html",
+            headers={"X-FeasibleWeek-UI": "legacy", "Cache-Control": "no-cache"},
+        )
+    raise HTTPException(status_code=404, detail="Not Found")
