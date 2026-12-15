@@ -14,39 +14,47 @@ FLAT = re.sub(r"\s+", "", CSS)
 R18 = FLAT[FLAT.rindex("Round18"):] if "Round18" in FLAT else FLAT
 
 
-def _lanes(tmp_path, mins):
-    start = JS.index("  function deadlineLanes")
+def _sleep_y(tmp_path, expr):
+    start = JS.index("  function sleepIntervals")
     end = JS.index("  function renderProofReceipt()")
-    script = tmp_path / "lanes.js"
+    script = tmp_path / "sleepy.js"
     script.write_text(JS[start:end] +
-                      f"console.log(JSON.stringify(deadlineLanes({json.dumps(mins)})));")
+                      f"console.log(JSON.stringify({expr}));")
     out = subprocess.run(["node", str(script)], capture_output=True,
                          text=True, timeout=30, check=True)
     return json.loads(out.stdout)
 
 
-def test_deadline_lanes_never_overlap_close_pills(tmp_path):
-    # 23:30, 23:45, 23:59 style cluster: every close pill its own lane.
-    assert _lanes(tmp_path, [1410, 1425, 1439]) == [0, 1, 2]
-    # Far apart: same lane reused; unsorted input maps back correctly.
-    assert _lanes(tmp_path, [600, 60, 640]) == [0, 0, 1]
-    assert _lanes(tmp_path, [0, 55, 110]) == [0, 0, 0]
-    assert _lanes(tmp_path, []) == []
+def test_sleep_collapse_mapping(tmp_path):
+    # Round 21 supersedes DUE lanes: sleep 23:00+8h compresses to a
+    # band; waking minutes expand. Monotonic, endpoints exact.
+    iv = _sleep_y(tmp_path, "sleepIntervals(23,8)")
+    assert iv == [[0, 420], [1380, 1440]]
+    ys = _sleep_y(tmp_path,
+                  "[0,420,480,840,1380,1440].map(m=>sleepY(m,sleepIntervals(23,8)))")
+    assert ys[0] == 0 and abs(ys[-1] - 100) < 1e-9
+    assert ys == sorted(ys)
+    # 00:00-07:00 sleep band is ~9.7% of height (was 29.17%).
+    assert 9 < ys[1] < 10.5
+    # A 30-min waking block is taller than the old 18px/864px=2.08%.
+    wake30 = _sleep_y(tmp_path,
+                      "sleepY(510,sleepIntervals(23,8))-sleepY(480,sleepIntervals(23,8))")
+    assert wake30 > 2.5
 
 
-def test_deadline_grouping_and_lane_wiring():
-    assert "dueGroups" in JS and "deadlineLanes(dueList" in JS
-    assert '"--due-lane"' in JS
-    assert "group.titles.join" in JS  # grouped titles stay in tooltip
-    assert "translateY(calc(var(--due-lane,0)*-21px))" in R18
-    assert ".tag-below.deadline-marker-tag{top:2px;transform:translateY(calc(var(--due-lane,0)*21px))}" in R18
+def test_deadline_grouping_and_strip_wiring():
+    assert "dueGroups" in JS and "deadlineItems.push" in JS
+    assert "deadline-chip" in JS and "deadlineStrip" in JS
+    assert "group.titles" in JS  # grouped titles printed in strip chip
+    # No DUE pill element is created inside the grid any more.
+    assert "deadline-marker-tag" not in JS
 
 
 def test_short_block_labels_readable():
     assert ".grid-block.is-short,.grid-block.is-tiny{display:flex" in R18
     assert ".grid-block.is-tiny{font-size:12px;line-height:18px}" in R18
     assert 'box.setAttribute("role","img")' in JS  # aria-label announced
-    assert 'durMin<45?`🌙 ${t("sleepTag")}`' in JS  # abbreviated tiny sleep
+    assert 'heightPct < 1.8 ? "🌙"' in JS  # collapsed sleep: moon only
 
 
 def test_first_paint_never_blank():
@@ -81,7 +89,7 @@ def test_no_greedy_jargon_label():
 
 
 def test_service_worker_health_and_api_network_only():
-    assert "feasibleweek-v16" in SW
+    assert "feasibleweek-v20" in SW
     guard = SW.index('url.pathname==="/health"')
     assert '"/solve"' in SW and '"/parse-notice"' in SW
     # Guard returns before any cache put for those paths.

@@ -14,12 +14,12 @@ JS = (ROOT / "app/static/app.js").read_text()
 CSS = (ROOT / "app/static/styles.css").read_text()
 SW = (ROOT / "app/static/sw.js").read_text()
 FLAT = re.sub(r"\s+", "", CSS)
-R19 = FLAT[FLAT.rindex("Round19"):]
+R19 = FLAT[FLAT.rindex("Round19"):FLAT.rindex("Round20")]
 
 
 def _ratios(tmp_path, calls):
     start = JS.index("  function dayLoadRatio")
-    end = JS.index("  // Collision-aware DUE lanes")
+    end = JS.index("  // Round 21 pure helpers")
     script = tmp_path / "ratios.js"
     script.write_text(JS[start:end] +
                       f"console.log(JSON.stringify({calls}));")
@@ -94,4 +94,4 @@ def test_human_finish_one_accent_solid_surfaces():
 
 
 def test_sw_cache_bumped_v16():
-    assert "feasibleweek-v16" in SW
+    assert "feasibleweek-v20" in SW

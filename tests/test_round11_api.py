@@ -67,7 +67,7 @@ def test_footer_shows_version_and_commit_and_readme_has_demo_and_metrics():
     assert 'h.version' in js and 'h.commit' in js and 'id="app-version"' in (
         ROOT / "app/static/index.html").read_text()
     readme = (ROOT / "README.md").read_text()
-    assert "90-second demo" in readme
-    for needle in ("61 → 72", "2.03 s → 0.27 s", "8.19 s → 0.048 s"):
+    assert "45-second demo" in readme
+    for needle in ("22 English/Bangla/Banglish", "precision/recall", "1 known miss"):
         assert needle in readme
-    assert len(re.findall(r"^\d+\. ", readme.split("90-second demo")[1], re.M)) >= 6
+    assert len(re.findall(r"^\d+\. ", readme.split("45-second demo")[1].split("## Proof")[0], re.M)) >= 5

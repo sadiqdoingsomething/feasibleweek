@@ -22,7 +22,8 @@ def test_grid_headers_pinned_inside_scrolling_grid():
     assert ".day-col-header,.time-axis-header{position:sticky;top:0" in FLAT
     assert ".week-grid-desktop{overflow:auto" in FLAT
 def test_deadline_tag_not_clipped_at_grid_top():
-    assert 'min < 60 ? " tag-below"' in JS
-    assert ".deadline-marker.tag-below.deadline-marker-tag{top:2px}" in FLAT
+    # Round 21: no DUE tag inside the grid at all, so nothing clips.
+    assert "deadline-marker-tag" not in JS
+    assert "deadlineItems.push" in JS
 def test_sw_cache_bumped():
-    assert "feasibleweek-v16" in (ROOT/"app/static/sw.js").read_text()
+    assert "feasibleweek-v20" in (ROOT/"app/static/sw.js").read_text()

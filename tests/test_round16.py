@@ -11,7 +11,7 @@ CSS = (ROOT / "app/static/styles.css").read_text()
 JS = (ROOT / "app/static/app.js").read_text()
 HTML = (ROOT / "app/static/index.html").read_text()
 FLAT = CSS.replace(" ", "")
-R16 = CSS[CSS.rindex("Round 16"):]
+R16 = CSS[CSS.rindex("Round 16"):CSS.rindex("Round 20")]
 
 
 def test_capacity_fill_markup_in_verdict():
@@ -95,4 +95,4 @@ def test_no_slop_in_round16():
 
 
 def test_sw_cache_bumped():
-    assert "feasibleweek-v16" in (ROOT / "app/static/sw.js").read_text()
+    assert "feasibleweek-v20" in (ROOT / "app/static/sw.js").read_text()

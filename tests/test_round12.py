@@ -57,4 +57,7 @@ def test_header_secondary_actions_in_more_menu():
 
 
 def test_deadline_tag_short_with_full_tooltip():
-    assert 'tag.title = `${t("dueTag")}: ${group.titles.join(", ")}`' in JS  # round18: grouped
+    # Round 21: readable DUE text moved to the strip above the grid;
+    # grouped titles are printed in the chip, not hidden in a tooltip.
+    assert 'item.titles.join(", ")' in JS
+    assert "deadline-chip" in JS and 'id="deadline-strip"' in HTML

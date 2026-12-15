@@ -26,4 +26,4 @@ def test_context_nav_anchors_exist():
 def test_neutral_dark_surfaces_colour_for_meaning():
     assert "--bg-paper:#101312" in FLAT and "--status-infeasible-bg:#2B1B1B" in FLAT
 def test_sw_cache_bumped():
-    assert "feasibleweek-v16" in (ROOT/"app/static/sw.js").read_text()
+    assert "feasibleweek-v20" in (ROOT/"app/static/sw.js").read_text()

@@ -122,4 +122,4 @@ def test_readme_and_evidence_test_counts_agree():
     latest = re.search(r"Round 17: \*\*(\d+) passed\*\*", EVIDENCE).group(1)
     assert badge == intro == run
     assert latest == "209"  # round-17 historical count
-    assert "feasibleweek-v16" in (ROOT / "app/static/sw.js").read_text()
+    assert "feasibleweek-v20" in (ROOT / "app/static/sw.js").read_text()
