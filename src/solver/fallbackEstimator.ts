@@ -859,8 +859,11 @@ function runGreedyEDF(tasks: TaskItem[], grid: GridContext, solverSucceeded: boo
     explanation = `Greedy Earliest-Deadline-First failed on ${missedTitles.join(', ')} because it committed early slots greedily without lookahead; browser fallback found a valid schedule.`;
   } else if (greedySucceeded && solverSucceeded) {
     explanation = 'Both Greedy EDF and the browser fallback found a feasible schedule for this instance.';
+  } else if (greedySucceeded && !solverSucceeded) {
+    explanation =
+      'Greedy placed every task, so a schedule exists in this estimate; the exact check has not confirmed it yet.';
   } else {
-    explanation = 'Workload appears infeasible in the offline fallback estimate; run FastAPI CP-SAT for a formal proof.';
+    explanation = 'This browser estimate could not fit the work; that is not a proof. The exact check decides.';
   }
 
   return {
@@ -1103,7 +1106,7 @@ function computeUncertaintyBand(
   const highStatus: SolverStatus = solveFallbackCore(highTasks, grid).feasible ? 'FEASIBLE' : 'INFEASIBLE';
 
   let label: UncertaintyLabel = 'infeasible';
-  let explanation = 'Infeasible at expected effort (offline fallback estimate).';
+  let explanation = 'Does not fit at expected effort in this browser estimate.';
   if (expectedStatus === 'FEASIBLE' && highStatus === 'FEASIBLE') {
     label = 'robustly_feasible';
     explanation = 'Feasible even under high-effort overrun estimates with sleep protected.';
