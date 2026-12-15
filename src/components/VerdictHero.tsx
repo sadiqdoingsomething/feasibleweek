@@ -1,0 +1,656 @@
+import {
+  AlertTriangle,
+  ArrowRight,
+  CheckCircle2,
+  Cpu,
+  Flag,
+  Info,
+  RotateCcw,
+  Sparkles,
+} from 'lucide-react';
+import { motion, useReducedMotion } from 'motion/react';
+import { useEffect, useState } from 'react';
+import { WEEK_DAYS } from '../data/demoWeek';
+import { CopyBundle, fmtHours, fmtNum } from '../i18n/translations';
+import {
+  AppliedFixRecord,
+  FixSuggestion,
+  Language,
+  SolverResult,
+  TaskItem,
+} from '../types/planner';
+
+interface VerdictHeroProps {
+  result: SolverResult;
+  tasks: TaskItem[];
+  bestFix: FixSuggestion | null;
+  lastTransition: AppliedFixRecord | null;
+  backendHealth: 'checking' | 'online' | 'offline';
+  lang: Language;
+  copy: CopyBundle['hero'];
+  navCopy: CopyBundle['nav'];
+  engineCopy: CopyBundle['engine'];
+  sleepWindow: string;
+  dailyCapHours: number;
+  scenarioMode: 'crunch' | 'greedy';
+  onSwitchScenario: (mode: 'crunch' | 'greedy') => void;
+  gridViewMode: 'exact' | 'greedy';
+  onToggleGridView: (mode: 'exact' | 'greedy') => void;
+  isPreviewing: boolean;
+  previewTitle?: string;
+  onApplyPreview: () => void;
+  onCancelPreview: () => void;
+  onApplyBestFix: () => void;
+  onSelectDeadlineChip: (taskId: string) => void;
+  onRestoreSleepBaseline: () => void;
+  onResetDemo: () => void;
+  isModified: boolean;
+  solveTick: number;
+}
+
+function useCountUp(target: number, durationMs = 420, triggerKey = 0): number {
+  const [display, setDisplay] = useState(target);
+
+  useEffect(() => {
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReduced) {
+      setDisplay(target);
+      return;
+    }
+
+    let frame = 0;
+    const startVal = 0;
+    const startTime = performance.now();
+
+    const step = (now: number) => {
+      const elapsed = now - startTime;
+      const progress = Math.min(1, elapsed / durationMs);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      setDisplay(startVal + (target - startVal) * eased);
+      if (progress < 1) {
+        frame = requestAnimationFrame(step);
+      } else {
+        setDisplay(target);
+      }
+    };
+
+    frame = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(frame);
+  }, [target, durationMs, triggerKey]);
+
+  return display;
+}
+
+export function VerdictHero({
+  result,
+  tasks,
+  bestFix,
+  lastTransition,
+  backendHealth,
+  lang,
+  copy,
+  navCopy,
+  engineCopy,
+  sleepWindow,
+  dailyCapHours,
+  scenarioMode,
+  onSwitchScenario,
+  gridViewMode,
+  onToggleGridView,
+  isPreviewing,
+  previewTitle,
+  onApplyPreview,
+  onCancelPreview,
+  onApplyBestFix,
+  onSelectDeadlineChip,
+  onRestoreSleepBaseline,
+  onResetDemo,
+  isModified,
+  solveTick,
+}: VerdictHeroProps) {
+  const reducedMotion = useReducedMotion();
+  const deltaTarget = result.feasible ? result.headroomHours : result.shortfallHours;
+  const animatedDelta = useCountUp(deltaTarget, 440, solveTick);
+  const animatedReq = useCountUp(result.requiredHours, 400, solveTick);
+  const animatedAvail = useCountUp(result.availableHours, 400, solveTick);
+
+  const scaleMax = Math.max(result.requiredHours, result.availableHours, 1);
+  const availPct = Math.min(100, (result.availableHours / scaleMax) * 100);
+  const reqPct = Math.min(100, (result.requiredHours / scaleMax) * 100);
+  const shortfallPct = result.feasible ? 0 : Math.max(0, reqPct - availPct);
+  const headroomPct = result.feasible ? Math.max(0, availPct - reqPct) : 0;
+
+  const busyWindow = lang === 'bn' ? result.busyWindowLabelBn : result.busyWindowLabel;
+  const breakdown = lang === 'bn' ? result.dailyBreakdownTextBn : result.dailyBreakdownText;
+  const clashTitles = result.minimalConflictTitles.join(', ');
+
+  const engineBadgeText =
+    result.engineSource === 'cpsat-backend'
+      ? engineCopy.liveBadge
+      : result.engineSource === 'prebaked-cpsat-demo'
+        ? engineCopy.prebakedBadge
+        : engineCopy.fallbackBadge;
+
+  const engineDescText =
+    result.engineSource === 'cpsat-backend'
+      ? engineCopy.liveDesc
+      : result.engineSource === 'prebaked-cpsat-demo'
+        ? engineCopy.prebakedDesc
+        : engineCopy.fallbackDesc;
+
+  const activeTasks = tasks
+    .filter((t) => !t.dropped)
+    .sort((a, b) => a.deadlineDay - b.deadlineDay || a.deadlineTime.localeCompare(b.deadlineTime));
+
+  return (
+    <motion.section
+      id="verdict"
+      initial={reducedMotion ? { opacity: 1 } : { opacity: 0, y: 12 }}
+      animate={reducedMotion ? { opacity: 1 } : { opacity: 1, y: 0 }}
+      transition={reducedMotion ? { duration: 0 } : { type: 'spring', stiffness: 260, damping: 26 }}
+      className="glass-hero sheen-hover rounded-2xl p-6 sm:p-8"
+      aria-labelledby="verdict-heading"
+      aria-live="polite"
+    >
+      {/* Honest Engine Provenance Strip (never hides fallback vs CP-SAT) */}
+      <div
+        data-testid="solver-source-indicator"
+        role="status"
+        aria-live="polite"
+        data-engine-source={result.engineSource}
+        className={`mb-4 rounded-xl border px-3.5 py-2.5 text-xs flex flex-wrap items-center justify-between gap-2 ${
+          result.engineSource === 'ts-fallback'
+            ? 'border-amber-700/30 bg-amber-50/85 text-amber-950 dark:border-amber-300/30 dark:bg-amber-950/40 dark:text-amber-100'
+            : 'border-[#0B3B3C]/14 bg-[#FAF6EE]/80 text-[#254A4B] dark:border-teal-200/18 dark:bg-[#061A1B]/75 dark:text-[#C4DDD8]'
+        }`}
+      >
+        <div className="flex flex-wrap items-center gap-2 min-w-0">
+          <Cpu className="w-3.5 h-3.5 shrink-0 text-[#0F4C4D] dark:text-teal-300" aria-hidden="true" />
+          <span className="font-semibold uppercase tracking-wide">{engineCopy.sourceLabel}</span>
+          <span className="font-semibold text-[#0B3B3C] dark:text-white">{engineBadgeText}</span>
+          <span aria-hidden="true">·</span>
+          <span>{engineDescText}</span>
+          {backendHealth === 'checking' && (
+            <span className="font-mono text-[11px] opacity-80">({engineCopy.checking})</span>
+          )}
+        </div>
+        {result.wallTimeS !== undefined && (
+          <span className="font-mono text-[11px] tabular-nums text-[#456968] dark:text-[#9EC0BA]">
+            {result.engineSource === 'ts-fallback' ? 'fallback' : 'CP-SAT'} {(result.wallTimeS * 1000).toFixed(0)}ms
+          </span>
+        )}
+      </div>
+
+      {/* Preview mode bar */}
+      {isPreviewing && (
+        <div className="no-print mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#0F4C4D]/25 bg-[#0F4C4D]/8 px-4 py-3 dark:border-teal-300/30 dark:bg-teal-300/10">
+          <div className="text-sm font-medium text-[#0B3B3C] dark:text-teal-100">
+            <span>{copy.previewBanner}</span>
+            {previewTitle && (
+              <span className="ml-2 font-semibold underline decoration-teal-600/40 underline-offset-4">
+                ({previewTitle})
+              </span>
+            )}
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={onCancelPreview}
+              className="min-h-[44px] px-3.5 py-2 rounded-lg text-sm font-medium text-[#0B3B3C] dark:text-teal-100 hover:bg-[#0B3B3C]/10 dark:hover:bg-teal-200/10 transition-colors cursor-pointer"
+            >
+              {copy.cancelPreview}
+            </button>
+            <button
+              type="button"
+              onClick={onApplyPreview}
+              className="min-h-[44px] px-4 py-2 rounded-lg text-sm font-semibold bg-[#0B3B3C] text-[#FAF6EE] hover:bg-[#0F4C4D] dark:bg-teal-300 dark:text-[#041718] dark:hover:bg-teal-200 transition-colors cursor-pointer"
+            >
+              {copy.applyPreview}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Kicker, Status Label, and Scenario Preset Switcher */}
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
+        <div className="flex flex-wrap items-center gap-3 text-xs sm:text-sm font-medium text-[#456968] dark:text-[#9EC0BA]">
+          <span>{copy.kicker}</span>
+          <span aria-hidden="true">·</span>
+          <span
+            className={`inline-flex items-center gap-1.5 font-semibold ${
+              result.feasible
+                ? 'text-[#0F4C4D] dark:text-teal-300'
+                : 'text-[#C23B2D] dark:text-[#F47B6D]'
+            }`}
+          >
+            {result.feasible ? (
+              <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
+            ) : (
+              <AlertTriangle className="w-4 h-4 shrink-0" aria-hidden="true" />
+            )}
+            <span>{result.feasible ? copy.feasibleBadge : copy.infeasibleBadge}</span>
+          </span>
+        </div>
+
+        <div className="no-print flex flex-wrap items-center gap-2">
+          <div
+            role="group"
+            aria-label="Demo scenario"
+            className="inline-flex items-center rounded-lg border border-[#0B3B3C]/14 dark:border-teal-200/18 bg-[#FAF6EE]/70 dark:bg-[#061A1B]/70 p-0.5"
+          >
+            <button
+              type="button"
+              onClick={() => onSwitchScenario('crunch')}
+              aria-pressed={scenarioMode === 'crunch'}
+              className={`min-h-[38px] px-3 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                scenarioMode === 'crunch'
+                  ? 'bg-[#0B3B3C] text-[#FAF6EE] dark:bg-teal-300 dark:text-[#041718]'
+                  : 'text-[#375858] dark:text-[#A9C9C4] hover:text-[#0B3B3C] dark:hover:text-white'
+              }`}
+            >
+              {navCopy.crunchPreset}
+            </button>
+            <button
+              type="button"
+              onClick={() => onSwitchScenario('greedy')}
+              aria-pressed={scenarioMode === 'greedy'}
+              className={`min-h-[38px] px-3 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                scenarioMode === 'greedy'
+                  ? 'bg-[#0B3B3C] text-[#FAF6EE] dark:bg-teal-300 dark:text-[#041718]'
+                  : 'text-[#375858] dark:text-[#A9C9C4] hover:text-[#0B3B3C] dark:hover:text-white'
+              }`}
+            >
+              {navCopy.greedyPreset}
+            </button>
+          </div>
+
+          {isModified && !isPreviewing && (
+            <button
+              type="button"
+              onClick={onResetDemo}
+              className="min-h-[40px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-[#375858] dark:text-[#A9C9C4] hover:text-[#0B3B3C] dark:hover:text-white hover:bg-[#0B3B3C]/6 dark:hover:bg-teal-200/10 transition-colors cursor-pointer"
+            >
+              <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>{copy.resetDemo}</span>
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Main Verdict Headline */}
+      <h1
+        id="verdict-heading"
+        className="font-serif text-[clamp(1.75rem,3.6vw,2.85rem)] font-semibold leading-[1.15] tracking-tight text-[#0B3B3C] dark:text-[#F0F7F5] max-w-4xl"
+        style={{ textWrap: 'balance' }}
+      >
+        {result.feasible ? (
+          <>
+            {copy.fitsPrefix}{' '}
+            <span className="tabular-nums text-[#0F4C4D] dark:text-teal-300">
+              {fmtNum(animatedDelta, lang, 1)}h
+            </span>{' '}
+            {copy.headroomSuffix}
+          </>
+        ) : (
+          <>
+            {copy.doesntFitPrefix}{' '}
+            <span className="tabular-nums text-[#D14334] dark:text-[#F47B6D]">
+              {fmtNum(animatedDelta, lang, 1)}
+            </span>{' '}
+            <span className="text-[#D14334] dark:text-[#F47B6D]">{copy.shortBySuffix}</span>
+          </>
+        )}
+      </h1>
+
+      {/* VERDICT-FIRST PRIMARY ACTION: Single "Apply best fix" CTA */}
+      {!result.feasible && bestFix && !isPreviewing && (
+        <div className="no-print mt-5 flex flex-wrap items-center gap-3 rounded-xl border border-[#0F4C4D]/25 dark:border-teal-300/25 bg-[#0F4C4D]/[0.06] dark:bg-teal-300/[0.08] p-3.5 sm:p-4">
+          <button
+            type="button"
+            data-testid="apply-best-fix-btn"
+            onClick={onApplyBestFix}
+            className="min-h-[44px] inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold bg-[#0B3B3C] text-[#FAF6EE] hover:bg-[#0F4C4D] dark:bg-teal-300 dark:text-[#041718] dark:hover:bg-teal-200 transition-colors cursor-pointer shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F4C4D]"
+          >
+            <Sparkles className="w-4 h-4 shrink-0" aria-hidden="true" />
+            <span>
+              {copy.applyBestFixPrefix}: {lang === 'bn' ? bestFix.titleBn : bestFix.title}
+            </span>
+            <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
+          </button>
+
+          <div className="text-xs text-[#254A4B] dark:text-[#C4DDD8]">
+            <span className="font-semibold text-[#0F4C4D] dark:text-teal-300">
+              {copy.bestFixCostPrefix}
+            </span>{' '}
+            · {lang === 'bn' ? bestFix.outcomeLabelBn : bestFix.outcomeLabel}
+          </div>
+        </div>
+      )}
+
+      {/* Before / After Card shown after applying a fix */}
+      {lastTransition && !isPreviewing && (
+        <div
+          data-testid="before-after-summary"
+          className="mt-4 rounded-xl border border-[#0F4C4D]/28 dark:border-teal-300/28 bg-[#ECF7F4]/90 dark:bg-[#0A2E30]/90 px-4 py-3 text-xs sm:text-sm flex flex-wrap items-center justify-between gap-2"
+        >
+          <div className="flex flex-wrap items-center gap-2 text-[#0B3B3C] dark:text-teal-100">
+            <span className="font-semibold">{copy.beforeAfterTitle}:</span>
+            <span className="font-medium">{lang === 'bn' ? lastTransition.titleBn : lastTransition.title}</span>
+          </div>
+          <div className="font-mono text-xs tabular-nums flex flex-wrap items-center gap-2">
+            <span className="text-[#C23B2D] dark:text-[#F47B6D]">
+              {copy.beforeLabel}: {lastTransition.beforeStatus} (
+              {fmtHours(lastTransition.beforeShortfallHours, lang)} {copy.shortfallUnit})
+            </span>
+            <ArrowRight className="w-3.5 h-3.5 text-[#0F4C4D] dark:text-teal-300" aria-hidden="true" />
+            <span className="font-semibold text-[#0F4C4D] dark:text-teal-300">
+              {copy.afterLabel}: {lastTransition.afterStatus} (
+              {lastTransition.afterStatus === 'FEASIBLE'
+                ? `${fmtHours(lastTransition.afterHeadroomHours, lang)} ${copy.headroomUnit}`
+                : `${fmtHours(lastTransition.afterShortfallHours, lang)} ${copy.shortfallUnit}`}
+              )
+            </span>
+          </div>
+        </div>
+      )}
+
+      {/* Compressed Sleep Warning (never silently eats sleep) */}
+      {result.sleepCompression.isCompressed && (
+        <div
+          role="alert"
+          data-testid="sleep-compression-alert"
+          className="mt-4 rounded-xl border border-amber-700/35 bg-amber-50/95 dark:border-amber-300/35 dark:bg-amber-950/55 px-4 py-3 text-xs sm:text-sm text-amber-950 dark:text-amber-100 flex flex-wrap items-center justify-between gap-3"
+        >
+          <div className="flex items-start gap-2.5 min-w-0">
+            <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-amber-700 dark:text-amber-300" aria-hidden="true" />
+            <div>
+              <div className="font-semibold">{copy.sleepWarningTitle}</div>
+              <p className="mt-0.5 text-xs leading-relaxed">
+                {result.sleepCompression.compressedPerNightHours > 0 && (
+                  <>
+                    Sleep reduced by{' '}
+                    <strong className="font-mono tabular-nums">
+                      {result.sleepCompression.compressedPerNightHours.toFixed(1)}h/night
+                    </strong>{' '}
+                    ({result.sleepCompression.compressedPerWeekHours.toFixed(1)}h/week below 8.0h baseline; 6.0h hard floor locked).{' '}
+                  </>
+                )}
+                {result.sleepCompression.fixedOverlapHours > 0 && (
+                  <>
+                    Fixed block overlap with protected sleep:{' '}
+                    <strong className="font-mono tabular-nums">
+                      {result.sleepCompression.fixedOverlapHours.toFixed(1)}h
+                    </strong>{' '}
+                    ({result.sleepCompression.overlappingBlockTitles.join(', ')}).
+                  </>
+                )}
+              </p>
+            </div>
+          </div>
+          {result.sleepCompression.compressedPerNightHours > 0 && (
+            <button
+              type="button"
+              onClick={onRestoreSleepBaseline}
+              className="no-print min-h-[40px] px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-900 text-amber-50 hover:bg-amber-800 dark:bg-amber-300 dark:text-amber-950 dark:hover:bg-amber-200 transition-colors cursor-pointer whitespace-nowrap"
+            >
+              {copy.sleepRestoreBtn}
+            </button>
+          )}
+        </div>
+      )}
+
+      {/* Interactive Deadline Chips */}
+      {activeTasks.length > 0 && (
+        <div className="mt-5 pt-4 border-t border-[#0B3B3C]/10 dark:border-teal-200/12">
+          <div className="flex flex-wrap items-baseline justify-between gap-2 mb-2">
+            <span className="text-xs font-semibold text-[#375858] dark:text-[#A9C9C4]">
+              {copy.deadlineChipsLabel}
+            </span>
+            <span className="no-print text-[11px] text-[#456968] dark:text-[#8FB4AE]">
+              {copy.deadlineChipHelp}
+            </span>
+          </div>
+          <div className="flex flex-wrap gap-2" role="list" aria-label={copy.deadlineChipsLabel}>
+            {activeTasks.map((task) => {
+              const summary = result.taskSummaries[task.id];
+              const fits = summary ? summary.fits : true;
+              const d = WEEK_DAYS[task.deadlineDay];
+              return (
+                <button
+                  key={task.id}
+                  type="button"
+                  role="listitem"
+                  data-testid={`deadline-chip-${task.id}`}
+                  onClick={() => onSelectDeadlineChip(task.id)}
+                  className={`min-h-[40px] inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
+                    !fits
+                      ? 'border-[#D14334]/45 bg-[#D14334]/10 text-[#9B271B] hover:bg-[#D14334]/16 dark:border-[#F47B6D]/45 dark:bg-[#F47B6D]/14 dark:text-[#FFD4CE]'
+                      : task.optional
+                        ? 'border-dashed border-[#0F4C4D]/45 bg-[#0F4C4D]/6 text-[#0B3B3C] hover:bg-[#0F4C4D]/12 dark:border-teal-300/45 dark:bg-teal-300/10 dark:text-teal-100'
+                        : 'border-[#0B3B3C]/18 bg-[#FFFDF9]/85 text-[#0B3B3C] hover:bg-[#0B3B3C]/8 dark:border-teal-200/20 dark:bg-[#0B2527]/85 dark:text-[#E7F2EF]'
+                  }`}
+                >
+                  <Flag
+                    className={`w-3 h-3 shrink-0 ${
+                      !fits
+                        ? 'text-[#C23B2D] dark:text-[#F47B6D]'
+                        : 'text-[#0F4C4D] dark:text-teal-300'
+                    }`}
+                    aria-hidden="true"
+                  />
+                  <span className="font-mono font-semibold">{task.code}</span>
+                  <span className="tabular-nums">
+                    {lang === 'bn' ? d.shortBn : d.shortEn} {task.deadlineTime}
+                  </span>
+                  <span aria-hidden="true">·</span>
+                  <span className="font-semibold">
+                    {!fits
+                      ? copy.deadlineChipShort
+                      : task.optional
+                        ? copy.deadlineChipOptional
+                        : copy.deadlineChipFits}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* Capacity Bar */}
+      <div className="mt-6">
+        <div className="flex flex-wrap items-baseline justify-between gap-2 mb-2.5 text-sm">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[#2A4C4C] dark:text-[#C4DDD8]">
+            <span>
+              <strong className="font-serif text-lg font-semibold tabular-nums text-[#0B3B3C] dark:text-white">
+                {fmtHours(animatedReq, lang)}
+              </strong>{' '}
+              {copy.requiredLabel}
+            </span>
+            <span aria-hidden="true" className="text-[#456968]/60">
+              /
+            </span>
+            <span>
+              <strong className="font-serif text-lg font-semibold tabular-nums text-[#0F4C4D] dark:text-teal-300">
+                {fmtHours(animatedAvail, lang)}
+              </strong>{' '}
+              {copy.availableLabel}
+            </span>
+          </div>
+
+          <div className="font-mono text-xs sm:text-sm tabular-nums text-[#375858] dark:text-[#A9C9C4]">
+            {busyWindow}
+          </div>
+        </div>
+
+        <div
+          className="relative h-9 w-full overflow-hidden rounded-xl border border-[#0B3B3C]/14 dark:border-teal-200/18 bg-[#EBE4D5]/70 dark:bg-[#051516]/80 p-1"
+          role="img"
+          aria-label={`${result.requiredHours.toFixed(1)} hours required versus ${result.availableHours.toFixed(1)} hours available`}
+        >
+          <div className="flex h-full w-full overflow-hidden rounded-lg">
+            {result.feasible ? (
+              <>
+                <div
+                  className="h-full bg-[#0F4C4D] dark:bg-teal-400 transition-all duration-500 ease-out flex items-center px-3"
+                  style={{ width: `${Math.max(reqPct, 10)}%` }}
+                >
+                  <span className="text-xs font-mono font-medium text-[#FAF6EE] dark:text-[#041718] tabular-nums whitespace-nowrap">
+                    {fmtHours(result.requiredHours, lang)}
+                  </span>
+                </div>
+                {headroomPct > 0 && (
+                  <div
+                    className="h-full bg-[#0F4C4D]/18 dark:bg-teal-300/20 border-l border-[#0F4C4D]/35 dark:border-teal-300/35 flex items-center justify-center transition-all duration-500"
+                    style={{ width: `${headroomPct}%` }}
+                  >
+                    <span className="text-[11px] font-mono font-semibold text-[#0B3B3C] dark:text-teal-200 tabular-nums whitespace-nowrap px-1">
+                      +{fmtHours(result.headroomHours, lang)}
+                    </span>
+                  </div>
+                )}
+              </>
+            ) : (
+              <>
+                <div
+                  className="h-full bg-[#0F4C4D] dark:bg-teal-400 transition-all duration-500 ease-out flex items-center px-3"
+                  style={{ width: `${availPct}%` }}
+                >
+                  <span className="text-xs font-mono font-medium text-[#FAF6EE] dark:text-[#041718] tabular-nums whitespace-nowrap">
+                    {fmtHours(result.availableHours, lang)}
+                  </span>
+                </div>
+                <div
+                  key={`short-${solveTick}-${result.shortfallHours}`}
+                  className="h-full hatched-shortfall animate-shortfall-once border-l-2 border-[#D14334] dark:border-[#F47B6D] flex items-center justify-center px-2"
+                  style={{ width: `${Math.max(shortfallPct, 10)}%` }}
+                >
+                  <span className="text-xs font-mono font-semibold text-[#A32A1E] dark:text-[#FFD4CE] tabular-nums whitespace-nowrap">
+                    +{fmtHours(result.shortfallHours, lang)}
+                  </span>
+                </div>
+              </>
+            )}
+          </div>
+        </div>
+
+        {!result.feasible && result.partialPlan && (
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-[#375858] dark:text-[#B9D7D2]">
+            <span>
+              <strong className="font-semibold text-[#0B3B3C] dark:text-white">
+                {copy.partialBannerTitle}:
+              </strong>{' '}
+              <span className="font-mono tabular-nums">
+                {fmtHours(result.partialPlan.placedHours, lang)}
+              </span>{' '}
+              {lang === 'bn' ? 'বসানো,' : 'placed,'}{' '}
+              <span className="font-mono font-semibold tabular-nums text-[#C23B2D] dark:text-[#F47B6D]">
+                {fmtHours(result.partialPlan.unplacedHours, lang)}
+              </span>{' '}
+              {lang === 'bn' ? 'জায়গা পায়নি' : 'unplaced'}
+              {result.partialPlan.unplaced.length > 0 && (
+                <span className="ml-1.5 text-[#456968] dark:text-[#9EC0BA]">
+                  ({result.partialPlan.unplaced.map((u) => `${u.title}: ${fmtHours(u.hours, lang)}`).join(', ')})
+                </span>
+              )}
+            </span>
+          </div>
+        )}
+      </div>
+
+      {/* Clash Certificate */}
+      <div className="mt-6 pt-6 border-t border-[#0B3B3C]/12 dark:border-teal-200/14 grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div className="lg:col-span-7 space-y-2.5">
+          <div className="flex flex-wrap items-center gap-2 text-xs font-semibold tracking-wide text-[#456968] dark:text-[#9EC0BA]">
+            <span>
+              {copy.certificateTitle} · {copy.plainEnglishTitle}
+            </span>
+            {!result.feasible && result.minimalityProven && (
+              <>
+                <span aria-hidden="true">·</span>
+                <span className="text-[#0F4C4D] dark:text-teal-300">{copy.minimalityProven}</span>
+              </>
+            )}
+          </div>
+          <p className="text-sm sm:text-[15px] leading-relaxed text-[#143D3E] dark:text-[#DCECE8]">
+            {result.feasible
+              ? lang === 'bn'
+                ? `${busyWindow} সময়ের মধ্যে সব কাজের জন্য ${fmtHours(result.requiredHours, lang)} প্রয়োজন, এবং আপনার ক্লাস, ${sleepWindow} ঘুম, দৈনিক ${fmtHours(dailyCapHours, lang)} সীমা ও টানা ৩.০ ঘণ্টার পর বিরতি মেনে ${fmtHours(result.availableHours, lang)} পাওয়া যাচ্ছে (${fmtHours(result.headroomHours, lang)} বাড়তি)।`
+                : `Between ${busyWindow}, your active tasks require ${result.requiredHours.toFixed(1)}h. Around fixed classes, ${sleepWindow} protected sleep, your ${dailyCapHours.toFixed(1)}h/day focus cap, and a >=30-min break every 3.0h, ${result.availableHours.toFixed(1)}h are available — leaving ${result.headroomHours.toFixed(1)}h headroom.`
+              : lang === 'bn'
+                ? `${busyWindow} সময়ের মধ্যে ${clashTitles}-এর জন্য ${fmtHours(result.requiredHours, lang)} দরকার। কিন্তু ক্লাস, ${sleepWindow} সুরক্ষিত ঘুম, দৈনিক ${fmtHours(dailyCapHours, lang)} সীমা ও ৩.০ ঘণ্টা পর বিরতির নিয়ম মেনে হাতে থাকে ${fmtHours(result.availableHours, lang)} — তাই ${fmtHours(result.shortfallHours, lang)} ঘাটতি হচ্ছে।`
+                : `Between ${busyWindow}, ${clashTitles} require ${result.requiredHours.toFixed(1)}h, while fixed classes, ${sleepWindow} protected sleep, your ${dailyCapHours.toFixed(1)}h/day focus cap, and a >=30-min break every 3.0h leave ${result.availableHours.toFixed(1)}h — a ${result.shortfallHours.toFixed(1)}h shortfall.`}
+          </p>
+
+          <div className="pt-2 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-[#375858] dark:text-[#A9C9C4]">
+            <span>
+              <strong className="font-medium text-[#0B3B3C] dark:text-white">
+                {copy.sensitivityTitle}:
+              </strong>{' '}
+              <span className="font-mono tabular-nums">
+                {result.uncertainty.lowStatus} ({result.uncertainty.lowTotalHours.toFixed(1)}h) /{' '}
+                {result.uncertainty.expectedStatus} ({result.uncertainty.expectedTotalHours.toFixed(1)}h) /{' '}
+                {result.uncertainty.highStatus} ({result.uncertainty.highTotalHours.toFixed(1)}h)
+              </span>
+            </span>
+
+            {!result.greedyComparison.greedySucceeded && result.feasible && (
+              <button
+                type="button"
+                onClick={() => onToggleGridView(gridViewMode === 'greedy' ? 'exact' : 'greedy')}
+                className="no-print min-h-[36px] px-3 py-1 rounded-lg border border-[#0B3B3C]/20 dark:border-teal-200/20 font-semibold text-[#0B3B3C] dark:text-teal-200 hover:bg-[#0B3B3C]/8 dark:hover:bg-teal-200/10 transition-colors cursor-pointer"
+              >
+                {gridViewMode === 'greedy' ? copy.exactViewBtn : copy.greedyViewBtn}
+              </button>
+            )}
+          </div>
+        </div>
+
+        <div className="lg:col-span-5 space-y-2 lg:border-l lg:border-[#0B3B3C]/12 dark:lg:border-teal-200/14 lg:pl-6">
+          <div className="text-xs font-semibold tracking-wide text-[#456968] dark:text-[#9EC0BA]">
+            {copy.technicalProofTitle}
+          </div>
+          <div className="font-mono text-xs leading-relaxed text-[#254A4B] dark:text-[#B9D7D2] tabular-nums space-y-1">
+            <div>
+              {result.requiredHours.toFixed(1)}h req · {result.availableHours.toFixed(1)}h avail ·{' '}
+              <span
+                className={
+                  result.feasible
+                    ? 'font-semibold text-[#0F4C4D] dark:text-teal-300'
+                    : 'font-semibold text-[#C23B2D] dark:text-[#F47B6D]'
+                }
+              >
+                {result.feasible
+                  ? `+${result.headroomHours.toFixed(1)}h margin`
+                  : `-${result.shortfallHours.toFixed(1)}h deficit`}
+              </span>
+            </div>
+            <div className="text-[#456968] dark:text-[#8FB4AE]">{breakdown}</div>
+            <div className="text-[#456968] dark:text-[#8FB4AE]">
+              sleep({sleepWindow}) = locked · cap = {dailyCapHours.toFixed(1)}h/d · break@3.0h
+            </div>
+            {result.feasible && (
+              <div className="text-[#456968] dark:text-[#8FB4AE]">
+                blocks = {result.focusBlocks} · context_switches = {result.contextSwitches}
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {result.warnings.length > 0 && (
+        <div className="mt-4 rounded-xl border border-amber-700/25 bg-amber-50/75 dark:border-amber-300/25 dark:bg-amber-950/35 px-4 py-3 text-xs text-amber-950 dark:text-amber-100 space-y-1">
+          {result.warnings.map((w, i) => (
+            <div key={i} className="flex items-start gap-2">
+              <Info className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+              <span>{w}</span>
+            </div>
+          ))}
+        </div>
+      )}
+    </motion.section>
+  );
+}
