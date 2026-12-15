@@ -54,7 +54,7 @@
     </div>
   </header>
 
-  <main class="ledger-main"><div class="scroll-progress" aria-hidden="true"></div><!-- 1. VERDICT BAND FIRST (full card scrolls away; compact pill only when past it) -->
+  <main class="ledger-main"><div class="scroll-progress" aria-hidden="true"></div><div class="verdict-row"><!-- 1. VERDICT + HERO SIDE BY SIDE (round14 workbench: no side void) -->
     <section
       id="verdict-banner"
       class="verdict-banner glass reveal"
@@ -87,14 +87,12 @@
         <p id="uncertainty-caption" class="uncertainty-caption"></p>
       </div>
     </section>
+    <section class="hero hero-compact reveal"><p class="eyebrow" data-i18n="eyebrow">Student wellbeing · evidence, not another planner</p><h2 data-i18n="heroTitle">Can you actually finish this week?</h2><p data-i18n="heroBody">Other planners fill your calendar and hope. FeasibleWeek checks whether the supplied week fits under a 30-minute model without sacrificing sleep — and ranks tested single-step fixes.</p><div class="hero-chips"><span data-i18n="chipSleep">🌙 Sleep protected</span><span data-i18n="chipFix">✓ Every fix re-checked</span><span data-i18n="chipBangla">বাংলা notice supported</span></div></section></div>
     <div id="verdict-mini" class="verdict-mini" data-status="UNKNOWN" role="status" aria-label="Current verdict" data-i18n-aria="currentVerdict">
       <span id="verdict-mini-status" class="verdict-mini-status" data-i18n="loading">Loading</span>
       <span id="verdict-mini-headline" class="verdict-mini-headline">Checking your week…</span>
-      <button type="button" id="btn-verdict-mini-top" class="verdict-mini-btn" aria-label="Back to full verdict" data-i18n-aria="backVerdict">↑</button>
+      <nav class="context-nav" aria-label="Sections"><a href="#week-section" data-i18n="navWeek">Week</a><a href="#fixes-section" data-i18n="navFixes">Fixes</a><a href="#tasks-section" data-i18n="navTasks">Tasks</a><a href="#notice-section" data-i18n="navNotice">Notice</a></nav><button type="button" id="btn-verdict-mini-top" class="verdict-mini-btn" aria-label="Back to full verdict" data-i18n-aria="backVerdict">↑</button>
     </div>
-    <section class="hero hero-compact reveal"><p class="eyebrow" data-i18n="eyebrow">Student wellbeing · evidence, not another planner</p><h2 data-i18n="heroTitle">Can you actually finish this week?</h2><p data-i18n="heroBody">Other planners fill your calendar and hope. FeasibleWeek checks whether the supplied week fits under a 30-minute model without sacrificing sleep — and ranks tested single-step fixes.</p><div class="hero-chips"><span data-i18n="chipSleep">🌙 Sleep protected</span><span data-i18n="chipFix">✓ Every fix re-checked</span><span data-i18n="chipBangla">বাংলা notice supported</span></div></section>
-    
-
     <section id="guided-panel" class="panel glass guided-panel" hidden role="dialog" aria-modal="false" aria-live="polite" aria-labelledby="guided-title" aria-describedby="guided-step">
       <h2 id="guided-title" data-i18n="guidedDemo">60-second guided demo</h2>
       <p id="guided-step" class="guided-step"></p>
@@ -104,7 +102,7 @@
     <!-- 2. PRIMARY LEDGER: WEEK GRID + PROOF RECEIPT & REPAIRS -->
     <div class="primary-grid">
       <!-- Week Schedule Geometry -->
-      <section class="panel panel-schedule glass reveal" aria-labelledby="schedule-heading">
+      <section id="week-section" class="panel panel-schedule glass reveal" aria-labelledby="schedule-heading">
         <div class="panel-header">
           <div>
             <h2 id="schedule-heading" data-i18n="weekHour">Your week, hour by hour</h2>
@@ -172,7 +170,7 @@
           </div>
         </section>
 
-        <section class="panel panel-repairs glass reveal" aria-labelledby="repairs-heading">
+        <section id="fixes-section" class="panel panel-repairs glass reveal" aria-labelledby="repairs-heading">
           <div class="panel-header">
             <h2 id="repairs-heading" data-i18n="smallestFixes">Ranked fixes first</h2>
           </div>
@@ -187,7 +185,7 @@
 
     <!-- 3. INPUT LEDGER: CONSTRAINTS, TASKS & CITED NOTICE PARSER -->
     <div class="bottom-grid">
-      <section class="panel panel-tasks glass reveal" aria-labelledby="tasks-heading">
+      <section id="tasks-section" class="panel panel-tasks glass reveal" aria-labelledby="tasks-heading">
         <div class="panel-header">
           <div>
             <h2 id="tasks-heading" data-i18n="tasksSleep">Your tasks &amp; sleep</h2>
@@ -274,7 +272,7 @@
       </section>
 
       <!-- Cited Notice Evidence Panel -->
-      <section class="panel panel-evidence glass reveal" aria-labelledby="evidence-heading">
+      <section id="notice-section" class="panel panel-evidence glass reveal" aria-labelledby="evidence-heading">
         <div class="panel-header">
           <div>
             <h2 id="evidence-heading" data-i18n="pasteNotice">Paste a class notice</h2>

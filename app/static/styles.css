@@ -1372,3 +1372,71 @@ a{color:var(--link)}
   a{color:LinkText}
   :focus-visible{outline:2px solid Highlight}
 }
+
+/* Round 14: original workbench layout (patterns learned from Linear /
+   Things / Fantastical / Sunsama, no copying): neutral surfaces, colour
+   only for meaning, 4px spacing scale, dense content / quiet chrome,
+   in-flow sticky context bar instead of a floating bottom dock, and
+   columns that fill the width so no void sits beside a tall panel. */
+:root{--hour-px:28px;--radius-md:12px;
+  --body-bg:linear-gradient(180deg,#F7F5F0,#F1EFE8);
+  --glass-bg:rgba(255,255,255,.96);--glass-border:#DDD8CC;
+  --glass-shadow:0 1px 2px rgba(28,25,23,.05),0 8px 24px rgba(28,25,23,.06);
+  --header-bg:rgba(250,249,246,.96);--card-bg:#FFFFFF}
+html[data-theme="dark"]{
+  --bg-paper:#101312;--bg-surface:#171B19;--bg-muted:#1E2421;--bg-hover:#262E2A;
+  --ink-primary:#EDF1EE;--ink-secondary:#C7D0C9;--ink-muted:#9AA79E;
+  --border-hairline:#2B332E;--border-strong:#7E8F84;
+  --body-bg:linear-gradient(180deg,#0E110F,#101312);
+  --glass-bg:rgba(23,27,25,.97);--glass-border:#2B332E;
+  --glass-shadow:0 1px 2px rgba(0,0,0,.35),0 8px 24px rgba(0,0,0,.30);
+  --header-bg:rgba(16,19,18,.96);--card-bg:#1B201D;
+  --status-infeasible-bg:#2B1B1B;--partial-bg:#2B1B1B}
+body{background:var(--body-bg)}
+.ledger-main{max-width:1600px;padding:16px 20px 32px;gap:16px}
+.ledger-header{padding:10px 20px}
+.panel{padding:16px;border-radius:16px}
+.primary-grid{grid-template-columns:minmax(0,1.85fr) minmax(330px,.95fr);gap:16px}
+.bottom-grid{grid-template-columns:minmax(0,1.3fr) minmax(0,.9fr);gap:16px;align-items:start}
+.right-rail{gap:16px;max-height:calc(100vh - var(--sticky-offset) - 16px);overflow-y:auto;padding-right:2px;scrollbar-width:thin}
+.verdict-row{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(300px,1fr);gap:16px;align-items:stretch}
+.verdict-row .verdict-banner{margin:0;padding:20px 22px;border-radius:16px;border-left-width:4px}
+.verdict-row .hero{margin:0;max-width:none;padding:20px 22px;border-radius:16px;display:flex;flex-direction:column;justify-content:center}
+.verdict-headline{font-size:clamp(1.55rem,2.6vw,2.15rem)}
+.hero-compact h2{font-size:clamp(1.3rem,2vw,1.65rem)}
+/* Context bar: in flow, sticky under header, opaque. It reserves its
+   own space, so it can never float over repairs/tasks at the bottom. */
+.verdict-mini{position:sticky;top:calc(var(--header-h) + 8px);bottom:auto;left:auto;right:auto;
+  transform:none;opacity:1;visibility:visible;pointer-events:auto;
+  max-width:none;width:100%;min-height:52px;padding:4px 6px 4px 14px;border-radius:14px;
+  background:var(--card-bg);backdrop-filter:none}
+.verdict-mini.show{transform:none}
+.context-nav{display:flex;gap:2px;margin-left:auto;overflow-x:auto;scrollbar-width:none}
+.context-nav a{display:inline-flex;align-items:center;min-height:44px;padding:0 12px;border-radius:10px;
+  color:var(--ink-secondary);text-decoration:none;font-size:13.5px;font-weight:650;white-space:nowrap}
+.context-nav a:hover{background:var(--bg-hover);color:var(--ink-primary)}
+.app-footer{padding-bottom:24px}
+/* Fixed-block editor: one aligned grid row per block, inputs fill cells */
+.fixed-row{display:grid;grid-template-columns:minmax(150px,1.5fr) minmax(170px,1.15fr) minmax(170px,1.15fr) minmax(105px,.7fr) auto;
+  gap:8px;align-items:center}
+.fixed-row .inline-edit,.fixed-row select{width:100%;min-width:0}
+.fixed-row .edit-status{grid-column:1/-1;margin:0;min-height:0}
+.fixed-row .edit-status:empty{display:none}
+.add-task-fields{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+.field input,.field select,.field textarea{width:100%;min-width:0;border-radius:10px}
+.policy-grid{grid-template-columns:repeat(auto-fit,minmax(160px,1fr))}
+.repair-item{border-radius:14px;padding:14px}
+.btn{border-radius:10px}
+.theme-toggle{border-radius:12px}.theme-btn{border-radius:9px}
+@media(max-width:1180px){.verdict-row{grid-template-columns:1fr}.right-rail{max-height:none;overflow:visible}}
+@media(max-width:1024px){.primary-grid,.bottom-grid{grid-template-columns:1fr}}
+@media(max-width:800px){
+  .ledger-main{padding:12px;gap:12px}
+  .verdict-mini{top:8px;flex-wrap:wrap;padding:6px 8px}
+  .verdict-mini-headline{flex:1 1 160px;white-space:normal}
+  .context-nav{order:3;width:100%;margin-left:0}
+  .fixed-row{grid-template-columns:1fr 1fr}
+  .fixed-row .inline-edit:first-child{grid-column:1/-1}
+  .brand-subtitle{display:none}
+}
+@media(prefers-reduced-motion:reduce){.verdict-mini{transition:none}}
