@@ -106,7 +106,7 @@
     btnGuidedBack: document.getElementById("btn-guided-back"),
     btnGuidedNext: document.getElementById("btn-guided-next"),
     btnGuidedEnd: document.getElementById("btn-guided-end"),
-    icsFile: document.getElementById("ics-file"),
+    icsFile: document.getElementById("ics-file"), btnImportIcs: document.getElementById("btn-import-ics"),
     icsStatus: document.getElementById("ics-status"),
     appVersion: document.getElementById("app-version"),
   };
@@ -125,19 +125,34 @@
   function t(key){return (I18N[state.lang]&&I18N[state.lang][key])||I18N.en[key]||key;}
   Object.assign(I18N.en,{retry:"Retry",retryIn:"Retry in {s}s",serverBusy:"Solver is busy (503) — your week was not checked yet.",rateLimited:"Too many requests (429) — wait a moment, then retry.",editChecking:"Checking…",editTitle:"Title cannot be empty.",editEffort:"Effort must be above 0 and at most 168h.",editDeadline:"Deadline is required.",editWindow:"Earliest start must be before the deadline.",editFixedWindow:"Fixed block must end after it starts.",editFixedTitle:"Fixed block title cannot be empty."});
   Object.assign(I18N.bn,{retry:"আবার চেষ্টা করুন",retryIn:"{s} সেকেন্ডে আবার চেষ্টা",serverBusy:"সলভার ব্যস্ত (503) — আপনার সপ্তাহ এখনো যাচাই হয়নি।",rateLimited:"অনেক বেশি অনুরোধ (429) — একটু অপেক্ষা করে আবার চেষ্টা করুন।",editChecking:"যাচাই হচ্ছে…",editTitle:"শিরোনাম খালি রাখা যাবে না।",editEffort:"সময় ০-এর বেশি ও সর্বোচ্চ ১৬৮ ঘণ্টা হতে হবে।",editDeadline:"শেষ সময় দিতে হবে।",editWindow:"সবচেয়ে আগে শুরু শেষ সময়ের আগে হতে হবে।",editFixedWindow:"স্থির ব্লক শুরুর পরে শেষ হতে হবে।",editFixedTitle:"স্থির ব্লকের শিরোনাম খালি রাখা যাবে না।"});
+  async function fetchWithTimeout(url,opts={},timeoutMs=8000){
+    const ctrl=("AbortController" in window)?new AbortController():null;
+    let timedOut=false; const timer=ctrl?setTimeout(()=>{timedOut=true;ctrl.abort();},timeoutMs):null;
+    const parent=opts.signal;
+    if(parent&&ctrl){if(parent.aborted)ctrl.abort();else parent.addEventListener("abort",()=>ctrl.abort(),{once:true});}
+    try{return await fetch(url,{...opts,signal:ctrl?ctrl.signal:parent});}
+    catch(e){if(timedOut){const err=new Error("timeout");err.name="TimeoutError";throw err;}throw e;}
+    finally{if(timer)clearTimeout(timer);}
+  }
   // Mirrors BOUNDS in app/models.py exactly (round9 test asserts parity).
   const BOUNDS={sleep:[6,12],sleepStart:[0,23],focus:[0.5,16],contiguous:[0.5,8],horizon:[1,14],solverLimit:[0,5],effort:[0,168],titleMax:160,maxTasks:50,maxFixed:100,minBlock:[1,48]};
   Object.assign(I18N.en,{moreActions:"More",back:"Back",next:"Next",finish:"Finish",endTour:"End tour",restoreSaved:"Restore my saved week",showPanel:"Show",hidePanel:"Hide",skipVerdict:"Skip to solver verdict",scenarioControls:"Scenario controls",scheduleView:"Schedule algorithm view",gridLegend:"Grid legend",weekGrid:"Weekly schedule grid",dailyTimeline:"Daily schedule timeline",certRepairs:"Certificate and repair actions",sampleNotices:"Sample notices",currentVerdict:"Current verdict",backVerdict:"Back to full verdict",footerNote:"Checks the supplied workload under an explicit 30-minute model; sleep is never cut. Bangla/Banglish notice patterns are recognized for review — always confirm extracted fields.",certBasis:"How “available” is counted",certAssumptions:"Model assumptions",tourLeft:"Guided demo · about {s}s left (take as long as you need)",icsNone:"No events found in that .ics file.",icsBad:"Could not read that .ics file.",icsImported:"Imported {n} fixed block(s) — re-checking your week.",icsOutside:"{n} imported block(s) fall outside this week and will not show in the grid."});
   Object.assign(I18N.bn,{moreActions:"আরও",back:"পেছনে",next:"পরের",finish:"শেষ করুন",endTour:"ট্যুর শেষ করুন",restoreSaved:"আমার সংরক্ষিত সপ্তাহ ফিরিয়ে আনুন",showPanel:"দেখান",hidePanel:"লুকান",skipVerdict:"সলভারের সিদ্ধান্তে যান",scenarioControls:"দৃশ্য নিয়ন্ত্রণ",scheduleView:"সূচির অ্যালগরিদম দেখা",gridLegend:"গ্রিডের চিহ্ন",weekGrid:"সাপ্তাহিক সূচির গ্রিড",dailyTimeline:"দৈনিক সূচির তালিকা",certRepairs:"প্রমাণপত্র ও ফিক্স",sampleNotices:"নমুনা নোটিশ",currentVerdict:"বর্তমান সিদ্ধান্ত",backVerdict:"পুরো সিদ্ধান্তে ফিরুন",footerNote:"৩০-মিনিটের স্পষ্ট মডেলে দেওয়া কাজ যাচাই করে; ঘুম কখনো কাটা হয় না। বাংলা/বাংলিশ নোটিশের ধরন পর্যালোচনার জন্য চেনা হয় — তথ্য সবসময় নিশ্চিত করুন।",certBasis:"“পাওয়া যাবে” কীভাবে গোনা হয়",certAssumptions:"মডেলের অনুমান",tourLeft:"গাইডেড ডেমো · প্রায় {s} সেকেন্ড বাকি (যত সময় লাগে নিন)",icsNone:"এই .ics ফাইলে কোনো ইভেন্ট পাওয়া যায়নি।",icsBad:"এই .ics ফাইল পড়া যায়নি।",icsImported:"{n}টি স্থির ব্লক আমদানি হয়েছে — সপ্তাহ আবার যাচাই হচ্ছে।",icsOutside:"{n}টি আমদানি করা ব্লক এই সপ্তাহের বাইরে, গ্রিডে দেখা যাবে না।"});
   Object.assign(I18N.en,{themeLabel:"Theme",themeSystem:"System",themeLight:"Light",themeDark:"Dark",icsUnsupported:"{n} recurring rule(s) were not fully supported; only the first occurrence was imported.",icsDuplicates:"{n} duplicate block(s) skipped.",focusBlocks:"Focus blocks",contextSwitches:"Context switches"});
   Object.assign(I18N.bn,{themeLabel:"থিম",themeSystem:"সিস্টেম",themeLight:"হালকা",themeDark:"গাঢ়",icsUnsupported:"{n}টি পুনরাবৃত্তির নিয়ম পুরোপুরি সমর্থিত নয়; শুধু প্রথমটি আমদানি হয়েছে।",icsDuplicates:"{n}টি একই ব্লক বাদ দেওয়া হয়েছে।",focusBlocks:"মনোযোগের ব্লক",contextSwitches:"কাজ বদল"});
+  Object.assign(I18N.en,{loading:"Loading",syntheticDemo:"Synthetic demo data",status_FEASIBLE:"Feasible",status_INFEASIBLE:"Doesn't fit",status_UNKNOWN:"No conclusion",status_INVALID:"Check fields",status_ERROR:"Error",aiOff:"AI: Off (deterministic)",aiOptional:"AI: Optional (Gemini configured)",noticeSub:"English, Banglish & Bangla · Missing fields stay empty · Confirmation required",kind_class:"Class",kind_lab:"Lab",kind_work:"Work",kind_personal:"Personal",kind_other:"Other",titlePlaceholder:"e.g. CSE 335 Quiz",noticePlaceholder:"Paste English, Banglish, or Bangla notice lines here...",aiDisclosure:"Privacy: if you tick this and Gemini is configured, the notice text you paste is sent to Google Gemini for extraction. Leave it unticked to parse deterministically on this server only. Never paste passwords or private personal data.",timeout:"That took too long and was stopped — check your connection, then retry.",pasteFirst:"Paste an assignment notice before parsing.",copied:"Draft copied.",copyManual:"Select and copy the draft text manually."});
+  Object.assign(I18N.bn,{loading:"লোড হচ্ছে",syntheticDemo:"কৃত্রিম ডেমো তথ্য",status_FEASIBLE:"ধরে",status_INFEASIBLE:"ধরে না",status_UNKNOWN:"সিদ্ধান্ত নেই",status_INVALID:"তথ্য যাচাই করুন",status_ERROR:"ত্রুটি",aiOff:"AI: বন্ধ (নির্ধারিত নিয়মে)",aiOptional:"AI: ঐচ্ছিক (Gemini সেট করা আছে)",noticeSub:"ইংরেজি, বাংলিশ ও বাংলা · না-থাকা তথ্য খালি থাকে · নিশ্চিত করা লাগবে",kind_class:"ক্লাস",kind_lab:"ল্যাব",kind_work:"কাজ",kind_personal:"ব্যক্তিগত",kind_other:"অন্যান্য",titlePlaceholder:"যেমন CSE 335 কুইজ",noticePlaceholder:"ইংরেজি, বাংলিশ বা বাংলা নোটিশের লাইন এখানে পেস্ট করুন...",aiDisclosure:"গোপনীয়তা: এটি টিক দিলে ও Gemini সেট থাকলে, পেস্ট করা নোটিশের লেখা তথ্য বের করতে Google Gemini-তে পাঠানো হবে। টিক না দিলে শুধু এই সার্ভারে নির্ধারিত নিয়মে পড়া হবে। পাসওয়ার্ড বা ব্যক্তিগত গোপন তথ্য পেস্ট করবেন না।",timeout:"অনেক সময় লাগায় থামানো হয়েছে — সংযোগ দেখে আবার চেষ্টা করুন।",pasteFirst:"পড়ার আগে একটি অ্যাসাইনমেন্ট নোটিশ পেস্ট করুন।",copied:"বার্তা কপি হয়েছে।",copyManual:"বার্তার লেখা নিজে নির্বাচন করে কপি করুন।"});
+  function statusText(s){return t("status_"+String(s||"UNKNOWN").toUpperCase());}
   function fmtNum(n,digits=1){return new Intl.NumberFormat(locale(),{minimumFractionDigits:digits,maximumFractionDigits:digits}).format(Number(n));}
   function fmtHours(n){return fmtNum(n,1)+(state.lang==="bn"?" ঘণ্টা":"h");}
   function applyI18n(){
     document.documentElement.lang = state.lang==="bn"?"bn":"en";
     document.querySelectorAll("[data-i18n]").forEach(el=>{const v=t(el.dataset.i18n);if(v)el.textContent=v;});
+    document.querySelectorAll("[data-i18n-placeholder]").forEach(el=>{el.placeholder=t(el.dataset.i18nPlaceholder);});
     document.querySelectorAll("[data-i18n-aria]").forEach(el=>{const v=t(el.dataset.i18nAria);if(v)el.setAttribute("aria-label",v);});
     document.querySelectorAll(".disclosure-btn").forEach(b=>{const open=b.getAttribute("aria-expanded")==="true";b.textContent=open?t("hidePanel"):t("showPanel");});
+    if(els.aiModeStatus)els.aiModeStatus.textContent=t(state.aiConfigured?"aiOptional":"aiOff");
+    if(els.syntheticBadge&&!els.syntheticBadge.hidden)els.syntheticBadge.textContent=t("syntheticDemo");
     if(els.btnLang){els.btnLang.textContent=state.lang==="bn"?"English":"বাংলা";els.btnLang.setAttribute("aria-pressed",String(state.lang==="bn"));}
     applyTheme(storedThemePref(),false);
   }
@@ -409,12 +424,12 @@
     els.btnResolveTop.disabled = true;
     els.btnSolveBottom.disabled = true;
     try {
-      const resp = await fetch("/solve", {
+      const resp = await fetchWithTimeout("/solve", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(requestObj),
         signal: solveAbort?solveAbort.signal:undefined,
-      });
+      },15000);
       if(seq!==solveSeq)return; // superseded while in flight
       let data = null;
       try { data = await resp.json(); } catch (_e) { data = null; }
@@ -432,7 +447,7 @@
       renderAll();
     } catch (err) {
       if(seq!==solveSeq||(err&&err.name==="AbortError"))return;
-      renderNetworkError(state.lang==="bn"?"সার্ভারে পৌঁছানো যায়নি।":"Could not reach /solve endpoint.",{retry:()=>runSolve(requestObj)});
+      renderNetworkError(err&&err.name==="TimeoutError"?t("timeout"):(state.lang==="bn"?"সার্ভারে পৌঁছানো যায়নি।":"Could not reach /solve endpoint."),{retry:()=>runSolve(requestObj)});
     } finally {
       if(seq===solveSeq){els.btnResolveTop.disabled = false;els.btnSolveBottom.disabled = false;}
     }
@@ -469,7 +484,7 @@
   function syncVerdictMini(status, headline) {
     if (!els.verdictMini) return;
     els.verdictMini.setAttribute("data-status", status || "UNKNOWN");
-    if (els.verdictMiniStatus) els.verdictMiniStatus.textContent = status || "UNKNOWN";
+    if (els.verdictMiniStatus) els.verdictMiniStatus.textContent = statusText(status);
     if (els.verdictMiniHeadline) els.verdictMiniHeadline.textContent = headline || "";
   }
   function syncHeaderHeight() {
@@ -492,7 +507,7 @@
     els.verdictBanner.setAttribute("data-status", "UNKNOWN");
     clearNode(els.verdictIcon);
     els.verdictIcon.appendChild(makeSvgIcon("UNKNOWN"));
-    els.verdictStatusLabel.textContent = "ERROR";
+    els.verdictStatusLabel.textContent = statusText("ERROR");
     els.verdictHeadline.textContent = t("backendFailed");
     syncVerdictMini("ERROR", els.verdictHeadline.textContent);
     els.verdictDetail.textContent = message;
@@ -550,7 +565,7 @@
     els.verdictBanner.setAttribute("data-status", sol.status);
     clearNode(els.verdictIcon);
     els.verdictIcon.appendChild(makeSvgIcon(sol.status));
-    els.verdictStatusLabel.textContent = sol.status;
+    els.verdictStatusLabel.textContent = statusText(sol.status);
     els.verdictHeadline.textContent = localizedHeadline(sol);
     syncVerdictMini(sol.status, els.verdictHeadline.textContent);
     els.verdictDetail.textContent = localizedDetail(sol);
@@ -1303,35 +1318,31 @@
   async function init() {
     applyI18n();
     initDisclosure();
-    try {
-      const healthResp = await fetch("/health");
+    (async () => { try {
+      const healthResp = await fetchWithTimeout("/health",{},5000);
       if (healthResp.ok) {
         const h = await healthResp.json();
         state.aiConfigured = Boolean(h.ai_configured);
         if(els.appVersion&&h.version)els.appVersion.textContent="FeasibleWeek v"+h.version+(h.commit?" ("+h.commit+")":"");
-        els.aiModeStatus.textContent = state.aiConfigured
-          ? "AI: Optional (Gemini configured)"
-          : "AI: Off (Deterministic)";
+        els.aiModeStatus.textContent = t(state.aiConfigured?"aiOptional":"aiOff");
       }
-    } catch (_e) {
-      // Non-fatal
-    }
+    } catch (_e) { /* health is non-fatal; demo must not wait on it */ } })();
 
     try {
       let demo;
       try{
-        const demoResp = await fetch("/demo");
+        const demoResp = await fetchWithTimeout("/demo",{},8000);
         if(!demoResp.ok)throw new Error("demo "+demoResp.status);
         demo = await demoResp.json();
       }catch(_e){
         // Prebaked static demo (service-worker cached): first paint
         // never waits on CP-SAT, even on a cold/offline load.
-        const fb = await fetch("/static/demo-fallback.json");
+        const fb = await fetchWithTimeout("/static/demo-fallback.json",{},5000);
         demo = shiftDemoBundleDates(await fb.json());
       }
       state.demoBundle = demo;
       els.syntheticBadge.hidden = false;
-      els.syntheticBadge.textContent = "SYNTHETIC DEMO DATA";
+      els.syntheticBadge.textContent = t("syntheticDemo");
 
       // Sample notices
       clearNode(els.sampleNoticeBar);
@@ -1356,7 +1367,7 @@
         els.btnRestoreSaved.hidden = false;
       }
     } catch (_err) {
-      renderNetworkError("Failed to load initial demo from /demo.");
+      renderNetworkError(t("timeout"),{retry:()=>init()});
     }
   }
 
@@ -1412,9 +1423,9 @@
     if (!text) return;
     try {
       await navigator.clipboard.writeText(text);
-      els.copyStatus.textContent = "Renegotiation draft copied to clipboard.";
+      els.copyStatus.textContent = t("copied");
     } catch (_e) {
-      els.copyStatus.textContent = "Select and copy the draft text manually.";
+      els.copyStatus.textContent = t("copyManual");
     }
   });
 
@@ -1445,12 +1456,12 @@
     const text = els.noticeTextarea.value;
     if (!text.trim()) {
       els.parseErrorBox.hidden = false;
-      els.parseErrorBox.textContent = "Paste an assignment notice before parsing.";
+      els.parseErrorBox.textContent = t("pasteFirst");
       return;
     }
 const refDt = noticeReferenceIso();
     try {
-      const resp = await fetch("/parse-notice", {
+      const resp = await fetchWithTimeout("/parse-notice", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -1458,7 +1469,7 @@ const refDt = noticeReferenceIso();
           use_ai: els.chkUseAi.checked,
           reference_datetime: refDt,
         }),
-      });
+      },15000);
       let data=null;
       try{data=await resp.json();}catch(_e){data=null;}
       if(!resp.ok&&(!data||!Array.isArray(data.tasks))){
@@ -1480,7 +1491,7 @@ const refDt = noticeReferenceIso();
     } catch (_e) {
       els.parseErrorBox.hidden = false;clearNode(els.parseErrorBox);
       const p=document.createElement("p");p.style.margin="0";
-      p.textContent=state.lang==="bn"?"সার্ভারে পৌঁছানো যায়নি।":"Failed to reach /parse-notice endpoint.";
+      p.textContent=(_e&&_e.name==="TimeoutError")?t("timeout"):(state.lang==="bn"?"সার্ভারে পৌঁছানো যায়নি।":"Failed to reach /parse-notice endpoint.");
       els.parseErrorBox.appendChild(p);
       attachRetry(els.parseErrorBox,{retry:()=>els.btnParseNotice.click()});
     }
@@ -1809,6 +1820,7 @@ const refDt = noticeReferenceIso();
     }catch(_e){els.icsStatus.textContent=t("icsBad");}
     els.icsFile.value="";
   });
+  if(els.btnImportIcs&&els.icsFile)els.btnImportIcs.addEventListener("click",()=>els.icsFile.click());
 
   if("serviceWorker" in navigator&&location.protocol.startsWith("http")){
     addEventListener("load",()=>navigator.serviceWorker.register("/sw.js").catch(()=>{}));

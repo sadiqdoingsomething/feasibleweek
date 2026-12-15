@@ -20,7 +20,7 @@
     <div class="header-brand">
       <div class="brand-title-row">
         <h1>FeasibleWeek</h1>
-        <span id="synthetic-badge" class="badge-meta" hidden>SYNTHETIC DEMO</span>
+        <span id="synthetic-badge" class="badge-meta" data-i18n="syntheticDemo" hidden>Synthetic demo data</span>
       </div>
       <p class="brand-subtitle" data-i18n="subtitle">
         Your week, honestly. We check if it fits — without cutting your sleep.
@@ -65,13 +65,13 @@
       <div class="verdict-top">
         <div class="verdict-state-cluster">
           <span id="verdict-icon" class="verdict-icon" aria-hidden="true"></span>
-          <span id="verdict-status-label" class="verdict-status-label">LOADING</span>
+          <span id="verdict-status-label" class="verdict-status-label" data-i18n="loading">Loading</span>
         </div>
         <details class="telemetry-details"><summary data-i18n="techDetails">Technical details</summary><div id="verdict-telemetry" class="verdict-telemetry"></div></details>
       </div>
 
       <h2 id="verdict-headline" class="verdict-headline" data-i18n="checking">Checking your week…</h2>
-      <p id="verdict-detail" class="verdict-detail"></p><div class="export-row"><label class="btn btn-secondary btn-sm" for="ics-file" data-i18n="importIcs">Import calendar (.ics)</label><input type="file" id="ics-file" accept=".ics,text/calendar" hidden><span id="ics-status" class="panel-sub" role="status"></span><button type="button" id="btn-export-md" class="btn btn-secondary btn-sm" data-i18n="exportMd">Export summary (.md)</button><button type="button" id="btn-export-ics" class="btn btn-secondary btn-sm" data-i18n="exportIcs">Export calendar (.ics)</button></div>
+      <p id="verdict-detail" class="verdict-detail"></p><div class="export-row"><button type="button" id="btn-import-ics" class="btn btn-secondary btn-sm" data-i18n="importIcs">Import calendar (.ics)</button><input type="file" id="ics-file" accept=".ics,text/calendar" class="sr-only" tabindex="-1" aria-hidden="true"><span id="ics-status" class="panel-sub" role="status"></span><button type="button" id="btn-export-md" class="btn btn-secondary btn-sm" data-i18n="exportMd">Export summary (.md)</button><button type="button" id="btn-export-ics" class="btn btn-secondary btn-sm" data-i18n="exportIcs">Export calendar (.ics)</button></div>
 
       <div id="validation-errors-box" class="alert-box" role="alert" hidden></div>
 
@@ -88,7 +88,7 @@
       </div>
     </section>
     <div id="verdict-mini" class="verdict-mini" data-status="UNKNOWN" role="status" aria-label="Current verdict" data-i18n-aria="currentVerdict">
-      <span id="verdict-mini-status" class="verdict-mini-status">LOADING</span>
+      <span id="verdict-mini-status" class="verdict-mini-status" data-i18n="loading">Loading</span>
       <span id="verdict-mini-headline" class="verdict-mini-headline">Checking your week…</span>
       <button type="button" id="btn-verdict-mini-top" class="verdict-mini-btn" aria-label="Back to full verdict" data-i18n-aria="backVerdict">↑</button>
     </div>
@@ -141,7 +141,7 @@
           <span class="legend-item legend-sleep" data-i18n="sleepProtected">Sleep protected</span>
           <span class="legend-item legend-fixed" data-i18n="classFixed">Class / fixed</span>
           <span class="legend-item legend-focus" data-i18n="focusWork">Focus work</span>
-          <span class="legend-item legend-greedy">Greedy</span>
+          <span class="legend-item legend-greedy" data-i18n="greedyTag">Greedy</span>
           <span class="legend-item legend-deadline" data-i18n="deadline">| Deadline</span><span class="legend-item legend-partial" data-i18n="partialPlaced">Partially placed (does not fit)</span><span class="legend-item legend-break" data-i18n="breakLabel">Break</span>
         </div>
 
@@ -237,14 +237,14 @@
 <label class="field"><span data-i18n="title">Title</span><input type="text" id="fixed-title" required maxlength="160"></label>
 <label class="field"><span data-i18n="starts">Starts</span><input type="datetime-local" id="fixed-start" required></label>
 <label class="field"><span data-i18n="ends">Ends</span><input type="datetime-local" id="fixed-end" required></label>
-<label class="field"><span data-i18n="kind">Kind</span><select id="fixed-kind"><option value="class">Class</option><option value="lab">Lab</option><option value="work">Work</option><option value="personal">Personal</option><option value="other">Other</option></select></label>
+<label class="field"><span data-i18n="kind">Kind</span><select id="fixed-kind"><option value="class" data-i18n="kind_class">Class</option><option value="lab" data-i18n="kind_lab">Lab</option><option value="work" data-i18n="kind_work">Work</option><option value="personal" data-i18n="kind_personal">Personal</option><option value="other" data-i18n="kind_other">Other</option></select></label>
 </div><button type="submit" class="btn btn-secondary" data-i18n="addFixed">Add fixed block</button></form></section>
 <form id="add-task-form" class="add-task-form">
           <h3 data-i18n="addTask">Add a task</h3>
           <div class="add-task-fields">
             <label class="field">
               <span data-i18n="title">Title</span>
-              <input type="text" id="new-title" required maxlength="160" placeholder="e.g. CSE 335 Quiz">
+              <input type="text" id="new-title" required maxlength="160" placeholder="e.g. CSE 335 Quiz" data-i18n-placeholder="titlePlaceholder">
             </label>
             <label class="field">
               <span data-i18n="effortH">Effort (h)</span>
@@ -279,10 +279,10 @@
           <div>
             <h2 id="evidence-heading" data-i18n="pasteNotice">Paste a class notice</h2>
             <p class="panel-sub">
-              English, Banglish &amp; Bangla &middot; Missing fields stay <code>null</code> &middot; Confirmation required
+              <span data-i18n="noticeSub">English, Banglish &amp; Bangla · Missing fields stay empty · Confirmation required</span>
             </p>
           </div>
-          <span id="ai-mode-status" class="mono-tag">AI: Off (Deterministic)</span>
+          <span id="ai-mode-status" class="mono-tag" data-i18n="aiOff">AI: Off (deterministic)</span>
         </div>
 
         <div id="sample-notice-bar" class="sample-bar" role="group" aria-label="Sample notices" data-i18n-aria="sampleNotices"></div>
@@ -293,7 +293,7 @@
             id="notice-textarea"
             rows="4"
             maxlength="8000"
-            placeholder="Paste English, Banglish, or Bangla notice lines here..."
+            placeholder="Paste English, Banglish, or Bangla notice lines here..." data-i18n-placeholder="noticePlaceholder"
           ></textarea>
         </label>
 
@@ -302,6 +302,7 @@
             <input type="checkbox" id="chk-use-ai">
             <span data-i18n="useAi">Use Gemini AI extraction (only if configured on server)</span>
           </label>
+          <p id="ai-disclosure" class="panel-sub" data-i18n="aiDisclosure">Privacy: if you tick this and Gemini is configured, the notice text you paste is sent to Google Gemini for extraction. Leave it unticked to parse deterministically on this server only. Never paste passwords or private personal data.</p>
           <button type="button" id="btn-parse-notice" class="btn btn-primary" data-i18n="readNotice">
             Read notice
           </button>

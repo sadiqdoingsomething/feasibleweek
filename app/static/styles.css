@@ -217,7 +217,10 @@ body {
 }
 
 .btn:disabled {
-  opacity: 0.5;
+  opacity: 1;
+  background: var(--disabled-bg);
+  color: var(--disabled-ink);
+  border-color: var(--input-border);
   cursor: not-allowed;
 }
 
@@ -1219,7 +1222,7 @@ html[lang="bn"] body{font-family:"Noto Sans Bengali","SolaimanLipi","Kalpurush",
   --shadow-card:0 12px 30px rgba(0,0,0,.07);--shadow-inset:inset 0 1px 0 rgba(255,255,255,.25);
   --shadow-btn:0 6px 16px rgba(0,0,0,.18);--shadow-primary:0 10px 24px rgba(15,76,58,.28);
   --progress-gradient:linear-gradient(90deg,#0F4C3A,#F59E0B,#DC2626);
-  --plan-placed:#0F4C3A;--plan-gap:repeating-linear-gradient(45deg,#B91C1C 0 4px,#FDECEC 4px 8px);
+  --input-border:#6B6257;--disabled-bg:#E7E2D6;--disabled-ink:#3F3A33;--link:#0B4F6C;--plan-placed:#0F4C3A;--plan-gap:repeating-linear-gradient(45deg,#B91C1C 0 4px,#FDECEC 4px 8px);
 }
 html[data-theme="dark"]{
   color-scheme:dark;
@@ -1254,7 +1257,7 @@ html[data-theme="dark"]{
   --shadow-card:0 12px 30px rgba(0,0,0,.40);--shadow-inset:inset 0 1px 0 rgba(255,255,255,.10);
   --shadow-btn:0 6px 16px rgba(0,0,0,.45);--shadow-primary:0 10px 24px rgba(47,163,111,.35);
   --progress-gradient:linear-gradient(90deg,#2FA36F,#D9A441,#E06565);
-  --plan-placed:#2FA36F;--plan-gap:repeating-linear-gradient(45deg,#E06565 0 4px,#3A1717 4px 8px);
+  --input-border:#9FC4AC;--disabled-bg:#23402F;--disabled-ink:#E4F0E7;--link:#8FD3FF;--plan-placed:#2FA36F;--plan-gap:repeating-linear-gradient(45deg,#E06565 0 4px,#3A1717 4px 8px);
 }
 body{background:var(--body-bg);background-attachment:fixed;transition:background-color .25s ease,color .25s ease}
 .ledger-header{background:var(--header-bg);backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4)}
@@ -1264,7 +1267,7 @@ body{background:var(--body-bg);background-attachment:fixed;transition:background
 .eyebrow{color:var(--accent-soft-ink)}
 .hero-chips span{background:var(--chip-bg);color:var(--chip-ink)}
 .btn-primary:hover:not(:disabled){background:var(--accent-primary);filter:brightness(1.12)}
-input,select,textarea{background:var(--input-bg);color:var(--ink-primary);border-color:var(--border-hairline)}
+input,select,textarea{background:var(--input-bg);color:var(--ink-primary);border:1px solid var(--input-border);border-color:var(--input-border)}
 input::placeholder,textarea::placeholder{color:var(--ink-muted)}
 .inline-edit{background:var(--input-bg);color:var(--ink-primary)}
 .grid-block-partial{background:var(--partial-bg);border-color:var(--status-infeasible-border);color:var(--partial-ink)}
@@ -1359,3 +1362,13 @@ h1,h2,h3,.verdict-headline,.hero h2{font-family:var(--font-sans);font-weight:800
 .repair-diff{font-family:var(--font-code);border-radius:10px}
 .ledger-table th{font-family:var(--font-sans);font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
 .verdict-status-label,.scenario-pill,.proof-metric-val,.repair-rank,.repair-badge-ok,.repair-badge-fail{font-family:var(--font-sans)}
+
+/* Round13 contrast: input borders >=3:1, disabled text >=4.5:1, links, forced colors */
+a{color:var(--link)}
+.retry-btn:disabled{opacity:1;background:var(--disabled-bg);color:var(--disabled-ink)}
+@media (forced-colors:active){
+  .glass,.hero,.panel,.btn,input,select,textarea,.verdict-mini{border:1px solid ButtonText;background:Canvas;color:CanvasText;backdrop-filter:none}
+  .btn-primary{background:ButtonFace;color:ButtonText}
+  a{color:LinkText}
+  :focus-visible{outline:2px solid Highlight}
+}

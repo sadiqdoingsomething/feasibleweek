@@ -1,4 +1,4 @@
-const CACHE="feasibleweek-v9";
+const CACHE="feasibleweek-v10";
 const SHELL=["/","/static/styles.css","/static/app.js","/static/theme.js","/static/i18n.js","/static/manifest.webmanifest","/static/icon.svg","/static/icon-192.png","/static/icon-512.png","/static/icon-maskable-512.png","/static/demo-fallback.json"];
 self.addEventListener("install",e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting()));});
 self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));});
