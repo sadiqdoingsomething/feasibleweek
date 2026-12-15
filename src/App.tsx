@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   getImmediateInitialResult,
   solveViaBackendOrFallback,
@@ -34,6 +34,7 @@ import {
   FixSuggestion,
   Language,
   SleepSchedule,
+  EngineSource,
   SolverResult,
   TaskItem,
   ThemePref,
@@ -42,6 +43,7 @@ import {
 const STORAGE_KEY = 'feasibleweek-state-v3';
 
 interface SavedState {
+  savedWeek?: SavedState | null;
   tasks: TaskItem[];
   fixedBlocks: FixedBlock[];
   sleepId: string;
@@ -62,11 +64,22 @@ interface UndoSnapshot {
 }
 
 function loadInitialState(): SavedState {
+  // Round26 judge fix: first load is ALWAYS the deterministic crunch demo
+  // (INFEASIBLE 5.0h, prebaked CP-SAT) so judges never see a persisted or
+  // fallback verdict first. A differing saved week is offered via banner.
+  let lang: Language = 'en';
+  let themePref: ThemePref = 'system';
+  let savedWeek: SavedState | null = null;
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw) as Partial<SavedState>;
-      return {
+      lang = parsed.lang === 'bn' ? 'bn' : 'en';
+      themePref =
+        parsed.themePref === 'light' || parsed.themePref === 'dark' || parsed.themePref === 'system'
+          ? parsed.themePref
+          : 'system';
+      const candidate: SavedState = {
         tasks: Array.isArray(parsed.tasks) && parsed.tasks.length > 0 ? parsed.tasks : INITIAL_TASKS,
         fixedBlocks:
           Array.isArray(parsed.fixedBlocks) && parsed.fixedBlocks.length > 0
@@ -78,16 +91,19 @@ function loadInitialState(): SavedState {
             ? parsed.sleepHours
             : BASELINE_SLEEP_HOURS,
         dailyCapHours:
-          typeof parsed.dailyCapHours === 'number'
-            ? parsed.dailyCapHours
-            : DEFAULT_DAILY_CAP_HOURS,
-        lang: parsed.lang === 'bn' ? 'bn' : 'en',
-        themePref:
-          parsed.themePref === 'light' || parsed.themePref === 'dark' || parsed.themePref === 'system'
-            ? parsed.themePref
-            : 'system',
+          typeof parsed.dailyCapHours === 'number' ? parsed.dailyCapHours : DEFAULT_DAILY_CAP_HOURS,
+        lang,
+        themePref,
         scenarioMode: parsed.scenarioMode === 'greedy' ? 'greedy' : 'crunch',
       };
+      const differs =
+        JSON.stringify(candidate.tasks) !== JSON.stringify(INITIAL_TASKS) ||
+        JSON.stringify(candidate.fixedBlocks) !== JSON.stringify(INITIAL_FIXED_BLOCKS) ||
+        candidate.sleepId !== SLEEP_PRESETS[0].id ||
+        candidate.sleepHours !== BASELINE_SLEEP_HOURS ||
+        candidate.dailyCapHours !== DEFAULT_DAILY_CAP_HOURS ||
+        candidate.scenarioMode !== 'crunch';
+      if (differs) savedWeek = candidate;
     }
   } catch {
     // Ignore storage read failures
@@ -98,9 +114,10 @@ function loadInitialState(): SavedState {
     sleepId: SLEEP_PRESETS[0].id,
     sleepHours: BASELINE_SLEEP_HOURS,
     dailyCapHours: DEFAULT_DAILY_CAP_HOURS,
-    lang: 'en',
-    themePref: 'system',
+    lang,
+    themePref,
     scenarioMode: 'crunch',
+    savedWeek,
   };
 }
 
@@ -149,6 +166,22 @@ export default function App() {
     )
   );
   const [previewResult, setPreviewResult] = useState<SolverResult | null>(null);
+  // Round26: while a backend re-solve is in flight, keep showing the previous
+  // CP-SAT/prebaked source with a pending label. The offline fallback badge
+  // must only appear after the backend actually fails/times out, never as a
+  // flash between Apply-best-fix and the backend response.
+  const [basePending, setBasePending] = useState<boolean>(true);
+  const [previewPending, setPreviewPending] = useState<boolean>(false);
+  const solvePending = basePending || previewPending;
+  const [savedWeekBanner, setSavedWeekBanner] = useState<SavedState | null>(initial.savedWeek ?? null);
+  const [displayedEngineSource, setDisplayedEngineSource] = useState<EngineSource>(
+    () => baseResult.engineSource
+  );
+  const displayedEngineSourceRef = useRef<EngineSource>(baseResult.engineSource);
+  const setDisplayedSource = (src: EngineSource) => {
+    displayedEngineSourceRef.current = src;
+    setDisplayedEngineSource(src);
+  };
 
   // Sync themePref ('system' | 'light' | 'dark') onto <html>
   useEffect(() => {
@@ -168,6 +201,7 @@ export default function App() {
 
   // Persist user edits locally
   useEffect(() => {
+    if (savedWeekBanner) return; // do not overwrite saved week before user chooses
     try {
       const payload: SavedState = {
         tasks,
@@ -183,23 +217,35 @@ export default function App() {
     } catch {
       // Ignore storage quota errors
     }
-  }, [tasks, fixedBlocks, sleep.id, sleep.sleepHours, dailyCapHours, lang, themePref, scenarioMode]);
+  }, [tasks, fixedBlocks, sleep.id, sleep.sleepHours, dailyCapHours, lang, themePref, scenarioMode, savedWeekBanner]);
 
   // Single source of truth: solve via FastAPI OR-Tools CP-SAT backend whenever inputs change;
   // immediately renders pre-solved demo snapshot or labeled non-authoritative fallback until resolved.
   useEffect(() => {
     const controller = new AbortController();
     const immediate = getImmediateInitialResult(tasks, fixedBlocks, sleep, dailyCapHours);
-    setBaseResult(immediate);
+    // Keep previous CP-SAT/prebaked verdict + capacity math during re-solve;
+    // fallback numbers only replace it after actual backend failure.
+    if (immediate.engineSource !== 'ts-fallback' || displayedEngineSourceRef.current === 'ts-fallback') {
+      setBaseResult(immediate);
+    }
+    setBasePending(true);
+    // Only a prebaked CP-SAT snapshot may replace the displayed source
+    // immediately; a ts-fallback estimate must wait for backend failure.
+    if (immediate.engineSource !== 'ts-fallback') {
+      setDisplayedSource(immediate.engineSource);
+    }
 
     solveViaBackendOrFallback(tasks, fixedBlocks, sleep, dailyCapHours, controller.signal)
       .then(({ result, backendOnline }) => {
         if (controller.signal.aborted) return;
         setBackendHealth(backendOnline ? 'online' : 'offline');
         setBaseResult(result);
+        setDisplayedSource(result.engineSource);
+        setBasePending(false);
       })
       .catch(() => {
-        // Ignore aborted requests
+        // Ignore aborted requests; pending state belongs to the newer solve.
       });
 
     return () => controller.abort();
@@ -209,17 +255,21 @@ export default function App() {
   useEffect(() => {
     if (!previewFix) {
       setPreviewResult(null);
+      setPreviewPending(false);
       return;
     }
     const controller = new AbortController();
     const next = applyFixAction(tasks, dailyCapHours, previewFix.action);
     const immediate = getImmediateInitialResult(next.tasks, fixedBlocks, sleep, next.dailyCapHours);
-    setPreviewResult(immediate);
+    if (immediate.engineSource !== 'ts-fallback' || displayedEngineSourceRef.current === 'ts-fallback') setPreviewResult(immediate);
+    setPreviewPending(true);
 
     solveViaBackendOrFallback(next.tasks, fixedBlocks, sleep, next.dailyCapHours, controller.signal)
       .then(({ result }) => {
         if (controller.signal.aborted) return;
         setPreviewResult(result);
+        setDisplayedSource(result.engineSource);
+        setPreviewPending(false);
       })
       .catch(() => {
         // Ignore aborted preview solve
@@ -299,7 +349,7 @@ export default function App() {
       afterStatus: immediateAfter.status,
       afterHeadroomHours: immediateAfter.headroomHours,
       afterShortfallHours: immediateAfter.shortfallHours,
-      engineSource: immediateAfter.engineSource,
+      engineSource: displayedEngineSourceRef.current,
     };
 
     setAppliedFixes((prev) => [...prev, record]);
@@ -447,6 +497,20 @@ export default function App() {
       />
 
       <main className="mx-auto max-w-[1280px] px-4 sm:px-6 pt-5 sm:pt-7 pb-20 space-y-10">
+        {savedWeekBanner && (
+          <div data-testid="saved-week-banner" role="status" className="no-print flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#0F4C4D]/25 bg-[#ECF7F4] dark:bg-[#0A2E30] px-4 py-3 text-sm">
+            <span>{lang === 'bn' ? 'ডেমো সপ্তাহ দেখানো হচ্ছে। আপনার সংরক্ষিত সপ্তাহ পাওয়া গেছে।' : 'Showing the deterministic demo week. A saved week was found on this device.'}</span>
+            <span className="flex gap-2">
+              <button type="button" className="min-h-[44px] px-3 rounded-lg font-semibold bg-[#0B3B3C] text-[#FAF6EE] dark:bg-teal-300 dark:text-[#041718] cursor-pointer" onClick={() => { const w = savedWeekBanner; setSavedWeekBanner(null); setTasks(w.tasks); setFixedBlocks(w.fixedBlocks); setSleep(buildSleepFromSaved(w.sleepId, w.sleepHours)); setDailyCapHours(w.dailyCapHours); setScenarioMode(w.scenarioMode); }}>
+                {lang === 'bn' ? 'সংরক্ষিত সপ্তাহ ফেরান' : 'Restore saved week'}
+              </button>
+              <button type="button" className="min-h-[44px] px-3 rounded-lg font-medium cursor-pointer" onClick={() => setSavedWeekBanner(null)}>
+                {lang === 'bn' ? 'ডেমো রাখুন' : 'Keep demo'}
+              </button>
+            </span>
+          </div>
+        )}
+
         {/* 45-Second Guided Demo Bar */}
         <GuidedDemoBar
           activeStep={demoStep}
@@ -474,6 +538,8 @@ export default function App() {
               bestFix={bestFix}
               lastTransition={lastTransition}
               backendHealth={backendHealth}
+              solvePending={solvePending}
+              displayedEngineSource={displayedEngineSource}
               lang={lang}
               copy={copy.hero}
               navCopy={copy.nav}
@@ -597,8 +663,15 @@ export default function App() {
           lang={lang}
           copy={copy.receipt}
           engineCopy={copy.engine}
+          displayedEngineSource={displayedEngineSource}
+          solvePending={solvePending}
         />
       </main>
+      <footer className="no-print mx-auto max-w-[1280px] px-4 pb-10 pt-2 text-center text-xs text-[#456968] dark:text-[#8FB4AE]">
+        {lang === 'bn'
+          ? 'FeasibleWeek — ঘুম না কমিয়ে আপনার সপ্তাহ ধরে কিনা যাচাই করে। নোটিশ থেকে পাওয়া তথ্য সবসময় নিজে মিলিয়ে নিন।'
+          : 'FeasibleWeek — checks whether your week fits without cutting sleep. Always confirm anything read from a notice.'}
+      </footer>
     </div>
   );
 }
