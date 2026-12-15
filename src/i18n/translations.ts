@@ -39,6 +39,8 @@ export interface CopyBundle {
     fallbackDesc: string;
     previewOfflineNote: string;
     checking: string;
+    pendingBadge: string;
+    pendingDesc: string;
   };
   guidedDemo: {
     title: string;
@@ -76,6 +78,8 @@ export interface CopyBundle {
     deadlineChipFits: string;
     deadlineChipShort: string;
     deadlineChipOptional: string;
+    deadlineChipPlaced: string;
+    deadlineChipUnplaced: string;
     sleepWarningTitle: string;
     sleepRestoreBtn: string;
     requiredLabel: string;
@@ -95,6 +99,11 @@ export interface CopyBundle {
     exactViewBtn: string;
     minimalityProven: string;
     clashTasksLabel: string;
+    certificateScope: string;
+    proofBest: string;
+    proofWorking: string;
+    proofNoFit: string;
+    proofUnknown: string;
   };
   sleep: {
     title: string;
@@ -249,18 +258,17 @@ export const COPY: Record<Language, CopyBundle> = {
       themeDark: 'Dark',
     },
     engine: {
-      sourceLabel: 'Solver source:',
-      liveBadge: 'CP-SAT backend (authoritative)',
-      prebakedBadge: 'Pre-solved CP-SAT Demo Snapshot',
-      fallbackBadge: 'Offline fallback estimate (not CP-SAT)',
-      liveDesc: 'Verified live by FastAPI + OR-Tools CP-SAT (/api/solve).',
-      prebakedDesc:
-        'FastAPI backend is offline in this preview; showing the verified CP-SAT snapshot from app/static/demo-fallback.json.',
-      fallbackDesc:
-        'FastAPI backend is unreachable after your custom edit. Showing a labeled browser fallback estimate (not a CP-SAT proof).',
-      previewOfflineNote:
-        'Live Python OR-Tools backend is not running in this browser preview. Run uvicorn locally to verify custom edits with CP-SAT.',
-      checking: 'Checking FastAPI CP-SAT...',
+      sourceLabel: 'Checked by:',
+      liveBadge: 'Exact solver (CP-SAT)',
+      prebakedBadge: 'Saved result for this demo',
+      fallbackBadge: 'Browser estimate only',
+      liveDesc: 'Checked on the server just now.',
+      prebakedDesc: 'The server is re-checking this demo now.',
+      fallbackDesc: 'The server could not be reached, so this is an estimate, not a proof.',
+      previewOfflineNote: 'Your changes are checked on the server; a browser estimate is shown only if that check fails.',
+      checking: 'Checking…',
+      pendingBadge: 'Re-checking…',
+      pendingDesc: 'Keeping the last checked result until the server replies.',
     },
     guidedDemo: {
       title: '45-Second Guided Demo',
@@ -298,6 +306,8 @@ export const COPY: Record<Language, CopyBundle> = {
       deadlineChipFits: 'Fits',
       deadlineChipShort: 'Short',
       deadlineChipOptional: 'Optional',
+      deadlineChipPlaced: 'Placed',
+      deadlineChipUnplaced: 'Unplaced',
       sleepWarningTitle: 'Sleep compression warning',
       sleepRestoreBtn: 'Restore 8.0h sleep',
       requiredLabel: 'Required in window',
@@ -305,9 +315,9 @@ export const COPY: Record<Language, CopyBundle> = {
       shortfallLabel: 'Shortfall',
       headroomLabel: 'Headroom',
       busyWindowLabel: 'Busy window',
-      certificateTitle: 'Clash Certificate',
-      plainEnglishTitle: 'Plain English',
-      technicalProofTitle: 'Solver Proof (30-min discrete model)',
+      certificateTitle: 'Why it does not fit',
+      plainEnglishTitle: 'In plain words',
+      technicalProofTitle: 'The numbers (30-minute slots)',
       resetDemo: 'Reset crunch week',
       partialBannerTitle: 'Best-effort partial plan (required work first, then optional)',
       partialBasisNote: 'Best effort, not a proof: hatched items show unplaced shortfall.',
@@ -315,8 +325,13 @@ export const COPY: Record<Language, CopyBundle> = {
       greedyCompareTitle: 'Greedy EDF vs Exact Solver',
       greedyViewBtn: 'Show Greedy EDF on grid',
       exactViewBtn: 'Show Exact Schedule',
-      minimalityProven: 'Deletion-minimal clash set proven',
-      clashTasksLabel: 'Clashing tasks',
+      minimalityProven: 'Smallest clash, checked by removing tasks one by one',
+      clashTasksLabel: 'Tasks in the clash',
+      certificateScope: 'Scope: only the busy window above and the tasks that must finish inside it — not the whole week.',
+      proofBest: 'Best schedule found, and proven best under these rules',
+      proofWorking: 'A working schedule was found; it is not proven to be the best one',
+      proofNoFit: 'No schedule can fit under these rules',
+      proofUnknown: 'The check ran out of time, so there is no verdict yet',
     },
     sleep: {
       title: 'Sleep Shield',
@@ -394,8 +409,8 @@ export const COPY: Record<Language, CopyBundle> = {
     noticePanel: {
       title: 'Paste a Class Notice',
       subtitle: 'Deterministic line-cited parser for English, Banglish, and বাংলা. Missing fields stay blank for you to verify.',
-      parserSourceFastApi: 'Parsed by FastAPI /api/parse-notice',
-      parserSourceFallback: 'Parsed by client offline fallback parser',
+      parserSourceFastApi: 'Read on the server',
+      parserSourceFallback: 'Read in your browser — nothing was sent',
       sampleLabel: 'Load sample:',
       sampleEn: 'English',
       sampleBanglish: 'Banglish',
@@ -441,23 +456,23 @@ export const COPY: Record<Language, CopyBundle> = {
           detail: 'Timeout returns UNKNOWN (never INFEASIBLE); invalid bounds return INVALID; repairs never cut sleep.',
         },
       ],
-      parserProofTitle: 'Live Notice Parser Proof (0-based line citations)',
+      parserProofTitle: 'See how a notice is read, line by line',
       parserProofSubtitle: 'Select any sample or trap input to see exact source-line citations and rejected false positives.',
       trapToggleLabel: 'Trap check (event date + negative effort)',
       trapExampleTitle: 'Trap guard: ignores event-only dates ("class on") and negative effort (-3h), leaving unstated fields null.',
-      trapExplanation: 'Notice line [1] says "Class on Tuesday" (an event, not a deadline) and "-3 hours", so both remain null instead of silently fabricating a deadline or effort.',
+      trapExplanation: 'Line 2 only says when the class is, and the effort is negative, so both are left blank instead of guessing a deadline or effort.',
       fieldTitle: 'Title',
       fieldDeadline: 'Deadline',
       fieldEffort: 'Effort',
       fieldOptional: 'Optionality',
-      nullValueLabel: 'null (unstated / rejected)',
+      nullValueLabel: 'not in the notice',
     },
     receipt: {
-      sectionTitle: 'Printable Feasibility Receipt',
-      sectionSubtitle: 'Audit-ready summary of verdict, modeled inputs, applied fixes, and solver constraints.',
+      sectionTitle: 'Week check receipt',
+      sectionSubtitle: 'A one-page summary you can print or keep.',
       printBtn: 'Print receipt',
       verdictLabel: 'Verdict',
-      engineLabel: 'Engine provenance',
+      engineLabel: 'How this was checked',
       inputsLabel: 'Modeled tasks & fixed commitments',
       fixesAppliedLabel: 'Fixes applied this session',
       noFixesApplied: 'None applied yet (showing unmodified scenario or manual edits).',
@@ -487,18 +502,17 @@ export const COPY: Record<Language, CopyBundle> = {
       themeDark: 'গাঢ়',
     },
     engine: {
-      sourceLabel: 'সলভারের উৎস:',
-      liveBadge: 'CP-SAT ব্যাকএন্ড (প্রামাণিক)',
-      prebakedBadge: 'পূর্ব-যাচাইকৃত CP-SAT ডেমো',
-      fallbackBadge: 'অফলাইন ফলব্যাক হিসাব (CP-SAT নয়)',
-      liveDesc: 'FastAPI + OR-Tools CP-SAT (/api/solve) দ্বারা সরাসরি যাচাইকৃত।',
-      prebakedDesc:
-        'এই প্রিভিউতে FastAPI সার্ভার চালু নেই; app/static/demo-fallback.json থেকে পূর্ব-সমাধানকৃত CP-SAT ফলাফল দেখানো হচ্ছে।',
-      fallbackDesc:
-        'ব্যাকএন্ড সংযোগ না থাকায় আপনার পরিবর্তনের পর অপ্রামাণিক ব্রাউজার ফলব্যাক হিসাব দেখানো হচ্ছে (CP-SAT প্রমাণ নয়)।',
-      previewOfflineNote:
-        'এই ব্রাউজার প্রিভিউতে Python OR-Tools ব্যাকএন্ড চলছে না। কাস্টম পরিবর্তনে CP-SAT প্রমাণ পেতে লোকালি uvicorn চালান।',
-      checking: 'FastAPI CP-SAT যাচাই হচ্ছে...',
+      sourceLabel: 'যাচাই করেছে:',
+      liveBadge: 'নির্ভুল সলভার (CP-SAT)',
+      prebakedBadge: 'এই ডেমোর সংরক্ষিত ফলাফল',
+      fallbackBadge: 'শুধু ব্রাউজারের হিসাব',
+      liveDesc: 'এইমাত্র সার্ভারে যাচাই হয়েছে।',
+      prebakedDesc: 'সার্ভার এখন এই ডেমো আবার যাচাই করছে।',
+      fallbackDesc: 'সার্ভারে পৌঁছানো যায়নি, তাই এটি হিসাব মাত্র, প্রমাণ নয়।',
+      previewOfflineNote: 'আপনার পরিবর্তন সার্ভারে যাচাই হয়; সেই যাচাই ব্যর্থ হলেই ব্রাউজারের হিসাব দেখানো হয়।',
+      checking: 'যাচাই হচ্ছে…',
+      pendingBadge: 'আবার যাচাই হচ্ছে…',
+      pendingDesc: 'সার্ভারের উত্তর না আসা পর্যন্ত আগের যাচাই করা ফলাফল রাখা হচ্ছে।',
     },
     guidedDemo: {
       title: '৪৫-সেকেন্ডের গাইডেড ডেমো',
@@ -536,6 +550,8 @@ export const COPY: Record<Language, CopyBundle> = {
       deadlineChipFits: 'ধরে',
       deadlineChipShort: 'ঘাটতি',
       deadlineChipOptional: 'ঐচ্ছিক',
+      deadlineChipPlaced: 'বসানো',
+      deadlineChipUnplaced: 'বসেনি',
       sleepWarningTitle: 'ঘুম সংকোচন সতর্কতা',
       sleepRestoreBtn: '৮.০ ঘণ্টা ঘুম ফিরিয়ে আনুন',
       requiredLabel: 'প্রয়োজনীয় সময়',
@@ -543,9 +559,9 @@ export const COPY: Record<Language, CopyBundle> = {
       shortfallLabel: 'ঘাটতি',
       headroomLabel: 'বাড়তি সময়',
       busyWindowLabel: 'ব্যস্ত সময়কাল',
-      certificateTitle: 'সংঘর্ষ সনদ (Clash Certificate)',
-      plainEnglishTitle: 'সহজ ব্যাখ্যা',
-      technicalProofTitle: 'সলভার প্রমাণ (৩০-মিনিট স্লট মডেল)',
+      certificateTitle: 'কেন ধরছে না',
+      plainEnglishTitle: 'সহজ কথায়',
+      technicalProofTitle: 'হিসাবটা (৩০-মিনিটের স্লট)',
       resetDemo: 'চাপের সপ্তাহে ফিরুন',
       partialBannerTitle: 'যতটা সম্ভব আংশিক সূচি (আগে বাধ্যতামূলক, পরে ঐচ্ছিক)',
       partialBasisNote: 'এটি সেরা-চেষ্টা, প্রমাণ নয়: লাল ডোরা অংশগুলো জায়গা পায়নি।',
@@ -553,8 +569,13 @@ export const COPY: Record<Language, CopyBundle> = {
       greedyCompareTitle: 'সাধারণ গ্রিডি বনাম সঠিক সলভার',
       greedyViewBtn: 'গ্রিডে গ্রিডি দেখুন',
       exactViewBtn: 'সঠিক সূচি দেখুন',
-      minimalityProven: 'ধাক্কার তালিকা ন্যূনতম বলে প্রমাণিত',
-      clashTasksLabel: 'যে কাজগুলো ধাক্কা খাচ্ছে',
+      minimalityProven: 'একটি করে কাজ সরিয়ে যাচাই করা সবচেয়ে ছোট ধাক্কা',
+      clashTasksLabel: 'ধাক্কায় থাকা কাজ',
+      certificateScope: 'পরিধি: শুধু উপরের ব্যস্ত সময়টুকু আর তার মধ্যে শেষ করতে হবে এমন কাজ — পুরো সপ্তাহ নয়।',
+      proofBest: 'সেরা সূচি পাওয়া গেছে, এবং এই নিয়মে সেটাই সেরা বলে প্রমাণিত',
+      proofWorking: 'একটি চলনসই সূচি পাওয়া গেছে; সেটাই সেরা কিনা প্রমাণিত নয়',
+      proofNoFit: 'এই নিয়মে কোনো সূচিই ধরবে না',
+      proofUnknown: 'যাচাইয়ের সময় শেষ, তাই এখনো কোনো সিদ্ধান্ত নেই',
     },
     sleep: {
       title: 'স্লিপ শিল্ড (ঘুম সুরক্ষা)',
@@ -632,8 +653,8 @@ export const COPY: Record<Language, CopyBundle> = {
     noticePanel: {
       title: 'ক্লাসের নোটিশ পেস্ট করুন',
       subtitle: 'ইংরেজি, বাংলিশ ও বাংলা নোটিশ লাইন-উদ্ধৃতিসহ পড়ে। না-থাকা তথ্য খালি থাকে।',
-      parserSourceFastApi: 'FastAPI /api/parse-notice দ্বারা বিশ্লেষিত',
-      parserSourceFallback: 'ক্লায়েন্ট অফলাইন ফলব্যাক পার্সার দ্বারা বিশ্লেষিত',
+      parserSourceFastApi: 'সার্ভারে পড়া হয়েছে',
+      parserSourceFallback: 'আপনার ব্রাউজারেই পড়া হয়েছে — কিছু পাঠানো হয়নি',
       sampleLabel: 'নমুনা দেখুন:',
       sampleEn: 'English',
       sampleBanglish: 'Banglish',
@@ -679,23 +700,23 @@ export const COPY: Record<Language, CopyBundle> = {
           detail: 'সময় শেষ হলে UNKNOWN (কখনো INFEASIBLE নয়); সীমা ভাঙলে INVALID; কোনো সমাধান ঘুম কাটে না।',
         },
       ],
-      parserProofTitle: 'সরাসরি নোটিশ পার্সার প্রমাণ (০-ভিত্তিক লাইন উদ্ধৃতি)',
+      parserProofTitle: 'নোটিশ কীভাবে লাইন ধরে পড়া হয়',
       parserProofSubtitle: 'যেকোনো নমুনা বা ট্র্যাপ উদাহরণ দেখে লাইন-উদ্ধৃতি ও প্রত্যাখ্যাত ভুল তথ্য যাচাই করুন।',
       trapToggleLabel: 'ট্র্যাপ যাচাই (ইভেন্টের তারিখ ও ঋণাত্মক সময়)',
-      trapExampleTitle: 'ট্র্যাপ সুরক্ষা: "class on" তারিখ ও ঋণাত্মক সময় (-3h) উপেক্ষা করে null রাখে।',
-      trapExplanation: 'লাইন [1]-এ শুধু ক্লাসের তারিখ ও "-3 hours" আছে, কোনো ডেডলাইন বা বৈধ সময় নয় — তাই অনুমান না করে null রাখা হয়েছে।',
+      trapExampleTitle: 'ট্র্যাপ সুরক্ষা: "class on" তারিখ ও ঋণাত্মক সময় (-3h) উপেক্ষা করে খালি রাখে।',
+      trapExplanation: '২ নম্বর লাইনে শুধু ক্লাসের তারিখ ও "-3 hours" আছে, কোনো ডেডলাইন বা বৈধ সময় নয় — তাই অনুমান না করে খালি রাখা হয়েছে।',
       fieldTitle: 'শিরোনাম',
       fieldDeadline: 'ডেডলাইন',
       fieldEffort: 'প্রয়োজনীয় সময়',
       fieldOptional: 'ঐচ্ছিক অবস্থা',
-      nullValueLabel: 'null (উল্লেখ নেই / বাতিল)',
+      nullValueLabel: 'নোটিশে নেই',
     },
     receipt: {
-      sectionTitle: 'প্রিন্টযোগ্য সম্ভাব্যতা রসিদ',
+      sectionTitle: 'সপ্তাহ যাচাইয়ের রসিদ',
       sectionSubtitle: 'সিদ্ধান্ত, ইনপুটসমূহ, প্রয়োগকৃত সমাধান এবং পদ্ধতির নোট এক পৃষ্ঠায়।',
       printBtn: 'রসিদ প্রিন্ট করুন',
       verdictLabel: 'চূড়ান্ত সিদ্ধান্ত',
-      engineLabel: 'ইঞ্জিন উৎস',
+      engineLabel: 'যেভাবে যাচাই হয়েছে',
       inputsLabel: 'মডেলকৃত কাজ ও স্থির ব্লক',
       fixesAppliedLabel: 'এই সেশনে প্রয়োগকৃত সমাধান',
       noFixesApplied: 'এখনো কোনো সমাধান প্রয়োগ করা হয়নি।',
