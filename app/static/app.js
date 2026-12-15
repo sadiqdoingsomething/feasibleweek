@@ -127,8 +127,8 @@
   Object.assign(I18N.bn,{retry:"আবার চেষ্টা করুন",retryIn:"{s} সেকেন্ডে আবার চেষ্টা",serverBusy:"সলভার ব্যস্ত (503) — আপনার সপ্তাহ এখনো যাচাই হয়নি।",rateLimited:"অনেক বেশি অনুরোধ (429) — একটু অপেক্ষা করে আবার চেষ্টা করুন।",editChecking:"যাচাই হচ্ছে…",editTitle:"শিরোনাম খালি রাখা যাবে না।",editEffort:"সময় ০-এর বেশি ও সর্বোচ্চ ১৬৮ ঘণ্টা হতে হবে।",editDeadline:"শেষ সময় দিতে হবে।",editWindow:"সবচেয়ে আগে শুরু শেষ সময়ের আগে হতে হবে।",editFixedWindow:"স্থির ব্লক শুরুর পরে শেষ হতে হবে।",editFixedTitle:"স্থির ব্লকের শিরোনাম খালি রাখা যাবে না।"});
   // Mirrors BOUNDS in app/models.py exactly (round9 test asserts parity).
   const BOUNDS={sleep:[6,12],sleepStart:[0,23],focus:[0.5,16],contiguous:[0.5,8],horizon:[1,14],solverLimit:[0,5],effort:[0,168],titleMax:160,maxTasks:50,maxFixed:100,minBlock:[1,48]};
-  Object.assign(I18N.en,{back:"Back",next:"Next",finish:"Finish",endTour:"End tour",restoreSaved:"Restore my saved week",showPanel:"Show",hidePanel:"Hide",skipVerdict:"Skip to solver verdict",scenarioControls:"Scenario controls",scheduleView:"Schedule algorithm view",gridLegend:"Grid legend",weekGrid:"Weekly schedule grid",dailyTimeline:"Daily schedule timeline",certRepairs:"Certificate and repair actions",sampleNotices:"Sample notices",currentVerdict:"Current verdict",backVerdict:"Back to full verdict",footerNote:"Checks the supplied workload under an explicit 30-minute model; sleep is never cut. Bangla/Banglish notice patterns are recognized for review — always confirm extracted fields.",certBasis:"How “available” is counted",certAssumptions:"Model assumptions",tourLeft:"Guided demo · about {s}s left (take as long as you need)",icsNone:"No events found in that .ics file.",icsBad:"Could not read that .ics file.",icsImported:"Imported {n} fixed block(s) — re-checking your week.",icsOutside:"{n} imported block(s) fall outside this week and will not show in the grid."});
-  Object.assign(I18N.bn,{back:"পেছনে",next:"পরের",finish:"শেষ করুন",endTour:"ট্যুর শেষ করুন",restoreSaved:"আমার সংরক্ষিত সপ্তাহ ফিরিয়ে আনুন",showPanel:"দেখান",hidePanel:"লুকান",skipVerdict:"সলভারের সিদ্ধান্তে যান",scenarioControls:"দৃশ্য নিয়ন্ত্রণ",scheduleView:"সূচির অ্যালগরিদম দেখা",gridLegend:"গ্রিডের চিহ্ন",weekGrid:"সাপ্তাহিক সূচির গ্রিড",dailyTimeline:"দৈনিক সূচির তালিকা",certRepairs:"প্রমাণপত্র ও ফিক্স",sampleNotices:"নমুনা নোটিশ",currentVerdict:"বর্তমান সিদ্ধান্ত",backVerdict:"পুরো সিদ্ধান্তে ফিরুন",footerNote:"৩০-মিনিটের স্পষ্ট মডেলে দেওয়া কাজ যাচাই করে; ঘুম কখনো কাটা হয় না। বাংলা/বাংলিশ নোটিশের ধরন পর্যালোচনার জন্য চেনা হয় — তথ্য সবসময় নিশ্চিত করুন।",certBasis:"“পাওয়া যাবে” কীভাবে গোনা হয়",certAssumptions:"মডেলের অনুমান",tourLeft:"গাইডেড ডেমো · প্রায় {s} সেকেন্ড বাকি (যত সময় লাগে নিন)",icsNone:"এই .ics ফাইলে কোনো ইভেন্ট পাওয়া যায়নি।",icsBad:"এই .ics ফাইল পড়া যায়নি।",icsImported:"{n}টি স্থির ব্লক আমদানি হয়েছে — সপ্তাহ আবার যাচাই হচ্ছে।",icsOutside:"{n}টি আমদানি করা ব্লক এই সপ্তাহের বাইরে, গ্রিডে দেখা যাবে না।"});
+  Object.assign(I18N.en,{moreActions:"More",back:"Back",next:"Next",finish:"Finish",endTour:"End tour",restoreSaved:"Restore my saved week",showPanel:"Show",hidePanel:"Hide",skipVerdict:"Skip to solver verdict",scenarioControls:"Scenario controls",scheduleView:"Schedule algorithm view",gridLegend:"Grid legend",weekGrid:"Weekly schedule grid",dailyTimeline:"Daily schedule timeline",certRepairs:"Certificate and repair actions",sampleNotices:"Sample notices",currentVerdict:"Current verdict",backVerdict:"Back to full verdict",footerNote:"Checks the supplied workload under an explicit 30-minute model; sleep is never cut. Bangla/Banglish notice patterns are recognized for review — always confirm extracted fields.",certBasis:"How “available” is counted",certAssumptions:"Model assumptions",tourLeft:"Guided demo · about {s}s left (take as long as you need)",icsNone:"No events found in that .ics file.",icsBad:"Could not read that .ics file.",icsImported:"Imported {n} fixed block(s) — re-checking your week.",icsOutside:"{n} imported block(s) fall outside this week and will not show in the grid."});
+  Object.assign(I18N.bn,{moreActions:"আরও",back:"পেছনে",next:"পরের",finish:"শেষ করুন",endTour:"ট্যুর শেষ করুন",restoreSaved:"আমার সংরক্ষিত সপ্তাহ ফিরিয়ে আনুন",showPanel:"দেখান",hidePanel:"লুকান",skipVerdict:"সলভারের সিদ্ধান্তে যান",scenarioControls:"দৃশ্য নিয়ন্ত্রণ",scheduleView:"সূচির অ্যালগরিদম দেখা",gridLegend:"গ্রিডের চিহ্ন",weekGrid:"সাপ্তাহিক সূচির গ্রিড",dailyTimeline:"দৈনিক সূচির তালিকা",certRepairs:"প্রমাণপত্র ও ফিক্স",sampleNotices:"নমুনা নোটিশ",currentVerdict:"বর্তমান সিদ্ধান্ত",backVerdict:"পুরো সিদ্ধান্তে ফিরুন",footerNote:"৩০-মিনিটের স্পষ্ট মডেলে দেওয়া কাজ যাচাই করে; ঘুম কখনো কাটা হয় না। বাংলা/বাংলিশ নোটিশের ধরন পর্যালোচনার জন্য চেনা হয় — তথ্য সবসময় নিশ্চিত করুন।",certBasis:"“পাওয়া যাবে” কীভাবে গোনা হয়",certAssumptions:"মডেলের অনুমান",tourLeft:"গাইডেড ডেমো · প্রায় {s} সেকেন্ড বাকি (যত সময় লাগে নিন)",icsNone:"এই .ics ফাইলে কোনো ইভেন্ট পাওয়া যায়নি।",icsBad:"এই .ics ফাইল পড়া যায়নি।",icsImported:"{n}টি স্থির ব্লক আমদানি হয়েছে — সপ্তাহ আবার যাচাই হচ্ছে।",icsOutside:"{n}টি আমদানি করা ব্লক এই সপ্তাহের বাইরে, গ্রিডে দেখা যাবে না।"});
   Object.assign(I18N.en,{themeLabel:"Theme",themeSystem:"System",themeLight:"Light",themeDark:"Dark",icsUnsupported:"{n} recurring rule(s) were not fully supported; only the first occurrence was imported.",icsDuplicates:"{n} duplicate block(s) skipped.",focusBlocks:"Focus blocks",contextSwitches:"Context switches"});
   Object.assign(I18N.bn,{themeLabel:"থিম",themeSystem:"সিস্টেম",themeLight:"হালকা",themeDark:"গাঢ়",icsUnsupported:"{n}টি পুনরাবৃত্তির নিয়ম পুরোপুরি সমর্থিত নয়; শুধু প্রথমটি আমদানি হয়েছে।",icsDuplicates:"{n}টি একই ব্লক বাদ দেওয়া হয়েছে।",focusBlocks:"মনোযোগের ব্লক",contextSwitches:"কাজ বদল"});
   function fmtNum(n,digits=1){return new Intl.NumberFormat(locale(),{minimumFractionDigits:digits,maximumFractionDigits:digits}).format(Number(n));}
@@ -741,18 +741,32 @@
           a.clipEnd=b.clipEnd;a.durMin=(a.clipEnd-a.clipStart)/60000;daySegments.splice(i+1,1);}}
       // break markers between focus blocks separated by 30min-3h on same day
       const breakSegs=[];let prevFocus=null;
-      for(const seg of daySegments){if(seg.blk.kind==="task"){if(prevFocus&&seg.startMin-(prevFocus.startMin+prevFocus.durMin)>=30&&seg.startMin-(prevFocus.startMin+prevFocus.durMin)<=180)
-        breakSegs.push({startMin:prevFocus.startMin+prevFocus.durMin,durMin:seg.startMin-(prevFocus.startMin+prevFocus.durMin)});
+      for(const seg of daySegments){if(seg.blk.kind==="task"){if(prevFocus){const gapStart=prevFocus.startMin+prevFocus.durMin,gap=seg.startMin-gapStart;
+        const blocked=daySegments.some(o=>o!==prevFocus&&o!==seg&&o.startMin<seg.startMin&&o.startMin+o.durMin>gapStart);
+        if(gap>=30&&gap<=180&&!blocked)breakSegs.push({startMin:gapStart,durMin:gap});}
         prevFocus=seg;}}
+      // Lane layout: truly overlapping blocks sit side by side, never stacked.
+      {let cluster=[],clusterEnd=-1;
+       const flush=()=>{const ends=[];for(const seg of cluster){let lane=ends.findIndex(e=>e<=seg.startMin);
+         if(lane<0){lane=ends.length;ends.push(0);}ends[lane]=seg.startMin+seg.durMin;seg.lane=lane;}
+        for(const seg of cluster)seg.lanes=Math.max(1,ends.length);cluster=[];clusterEnd=-1;};
+       for(const seg of daySegments){if(cluster.length&&seg.startMin>=clusterEnd)flush();
+        cluster.push(seg);clusterEnd=Math.max(clusterEnd,seg.startMin+seg.durMin);}
+       if(cluster.length)flush();}
 
       for (const seg of daySegments) {
         const { blk, clipStart, clipEnd, startMin, durMin } = seg;
         const box = document.createElement("div");
         const isGreedyBlk = isGreedy && blk.kind === "task";
         const kindClass = blk.partial ? "grid-block-partial" : isGreedyBlk ? "grid-block-greedy" : `grid-block-${blk.kind}`;
-        box.className = `grid-block ${kindClass}`;
+        box.className = `grid-block ${kindClass}${durMin < 60 ? " is-short" : ""}`;
         box.style.top = `${(startMin / 1440) * 100}%`;
-        box.style.height = `max(16px, ${(durMin / 1440) * 100}%)`;
+        box.style.height = `${(durMin / 1440) * 100}%`;
+        if (seg.lanes > 1) {
+          box.style.left = `calc(${(seg.lane / seg.lanes) * 100}% + 3px)`;
+          box.style.right = "auto";
+          box.style.width = `calc(${100 / seg.lanes}% - 6px)`;
+        }
 
         const tLabel = `${new Date(clipStart).toLocaleTimeString(locale(), {
           hour: "2-digit",
@@ -764,23 +778,27 @@
           hour12: false,
         })}`;
 
-        const tagPrefix = "["+(blk.partial?t("partialTag"):blk.kind==="sleep"?t("sleepTag"):blk.kind==="fixed"?t("fixedTag"):isGreedyBlk?t("greedyTag"):t("focusTag"))+"]";
-
-        const timeSpan = document.createElement("span");
-        timeSpan.className = "grid-block-time";
-        timeSpan.textContent = `${tagPrefix} ${tLabel}`;
+        const tagPrefix = blk.partial?t("partialTag"):blk.kind==="sleep"?t("sleepTag"):blk.kind==="fixed"?t("fixedTag"):isGreedyBlk?t("greedyTag"):t("focusTag");
+        const displayLabel = blk.kind==="sleep" ? `🌙 ${t("sleepProtected")}` : blk.label;
         const titleSpan = document.createElement("span");
-        titleSpan.textContent = blk.label;
-        box.appendChild(timeSpan);
+        titleSpan.className = "grid-block-title";
+        titleSpan.textContent = displayLabel;
         box.appendChild(titleSpan);
-        box.title = `${tagPrefix} ${blk.label} (${tLabel})`;
+        if (durMin >= 60) {
+          const timeSpan = document.createElement("span");
+          timeSpan.className = "grid-block-time";
+          timeSpan.textContent = tLabel;
+          box.appendChild(timeSpan);
+        }
+        box.title = `${tagPrefix}: ${blk.label} (${tLabel})`;
+        box.setAttribute("aria-label", box.title);
         colBody.appendChild(box);
 
         // Mobile item
         const li = document.createElement("li");
         li.className = `mobile-slot-item ${kindClass}`;
         const left = document.createElement("span");
-        left.textContent = `${tagPrefix} ${blk.label}`;
+        left.textContent = displayLabel;
         const right = document.createElement("span");
         right.className = "mono-tag";
         right.textContent = tLabel;
@@ -790,8 +808,8 @@
       }
 
       for(const br of breakSegs){const el=document.createElement("div");el.className="grid-break";
-        el.style.top=`${(br.startMin/1440)*100}%`;el.style.height=`max(10px, ${(br.durMin/1440)*100}%)`;
-        el.textContent=t("breakLabel");colBody.appendChild(el);}
+        el.style.top=`${(br.startMin/1440)*100}%`;el.style.height=`${(br.durMin/1440)*100}%`;
+        el.textContent=br.durMin>=60?t("breakLabel"):"";el.setAttribute("aria-hidden","true");colBody.appendChild(el);}
       // Deadline lines on proportional geometry
       for (const task of req.tasks) {
         const dl = new Date(task.deadline);
@@ -802,7 +820,8 @@
           marker.style.top = `${(min / 1440) * 100}%`;
           const tag = document.createElement("span");
           tag.className = "deadline-marker-tag";
-          tag.textContent = `${t("dueTag")} ${task.title}`;
+          tag.textContent = `${t("dueTag")} ${dl.toLocaleTimeString(locale(),{hour:"2-digit",minute:"2-digit",hour12:false})}`;
+          tag.title = `${t("dueTag")}: ${task.title}`;
           marker.appendChild(tag);
           colBody.appendChild(marker);
         }
