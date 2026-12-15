@@ -20,8 +20,10 @@ from ortools.sat.python import cp_model
 
 from app.models import (
     Certificate,
+    DaySlack,
     GreedyComparison,
     InterventionKind,
+    PartialPlan,
     RepairIntervention,
     ScheduledBlock,
     SolveRequest,
@@ -31,7 +33,9 @@ from app.models import (
     TaskInput,
     UncertaintyBand,
     UncertaintyLabel,
+    UnplacedWork,
 )
+from app.partial import best_effort_plan, daily_slack
 
 SLOT_MINUTES = 30
 MAX_TASKS = 50
@@ -40,6 +44,11 @@ MAX_HORIZON_DAYS = 14
 MAX_TIME_LIMIT_S = 5.0
 GLOBAL_BUDGET_S = 8.0
 MAX_REPAIR_CANDIDATES = 12
+# Optimization objective units are slot indices. Each extra focus-block
+# start costs this much, so the polish slice prefers consolidated work
+# (fewer context switches / fragments) over alternating 30-min slices,
+# while still pulling work earlier overall.
+CONTEXT_SWITCH_PENALTY = 48
 
 class _Budget:
     """Request-wide CP-SAT budget. The caller's per-solve limit is honoured
@@ -117,6 +126,21 @@ def solve_warnings(req: SolveRequest) -> list[str]:
                 f'"{blk.title}" overlaps protected sleep by {overlap:.1f}h; '
                 "sleep stays protected and that part of the block cannot host focus work. "
                 "Move the block or change sleep start if this was not intended.")
+    # Overlapping fixed blocks: neither may silently hide the other.
+    aligned = [
+        (blk, _align_dt(blk.start, req.start_datetime), _align_dt(blk.end, req.start_datetime))
+        for blk in req.fixed_blocks
+    ]
+    for i, (a, a_start, a_end) in enumerate(aligned):
+        for b, b_start, b_end in aligned[i + 1:]:
+            overlap_h = (min(a_end, b_end) - max(a_start, b_start)).total_seconds() / 3600
+            if overlap_h > 0:
+                warnings.append(
+                    f'Fixed blocks "{a.title}" and "{b.title}" overlap by '
+                    f"{overlap_h:.1f}h ({max(a_start, b_start).strftime('%a %H:%M')}–"
+                    f"{min(a_end, b_end).strftime('%a %H:%M')}); both are shown in "
+                    "the grid and that time cannot host focus work. "
+                    "Fix one of them if this was not intended.")
     return warnings
 
 
@@ -146,11 +170,9 @@ def validate_solve_request(req: SolveRequest) -> list[str]:
     if not (0 <= req.sleep_start_hour <= 23):
         errors.append("Sleep start hour must be between 0 and 23.")
     if not math.isfinite(req.max_focus_hours_per_day) or not (
-        0.0 < req.max_focus_hours_per_day <= 24.0
+        0.5 <= req.max_focus_hours_per_day <= 16.0
     ):
-        errors.append("Max focus per day must be above 0 and at most 24h.")
-    elif _daily_cap_slots(req.max_focus_hours_per_day) < 1:
-        errors.append("Max focus per day must allow at least 0.5h per day.")
+        errors.append("Max focus per day must be between 0.5h and 16h.")
     if not math.isfinite(req.max_contiguous_focus_hours) or not (
         0.5 <= req.max_contiguous_focus_hours <= 8.0
     ):
@@ -190,7 +212,7 @@ def validate_solve_request(req: SolveRequest) -> list[str]:
 
         if not math.isfinite(task.effort_hours) or not (0.0 < task.effort_hours <= 168.0):
             errors.append(
-                f"\"{task.title}\" needs effort between 0.5h and 168h."
+                f"\"{task.title}\" needs effort above 0h and at most 168h (modeled in 30-minute slots)."
             )
         if task.low_effort_hours is not None:
             if not math.isfinite(task.low_effort_hours) or task.low_effort_hours <= 0:
@@ -288,6 +310,9 @@ class _GridContext:
                     self.is_fixed[idx] = True
                     if self.fixed_ref[idx] is None:
                         self.fixed_ref[idx] = (blk.id, blk.title)
+                    elif blk.title not in self.fixed_ref[idx][1].split(" + "):
+                        ref_id, label = self.fixed_ref[idx]
+                        self.fixed_ref[idx] = (ref_id, f"{label} + {blk.title}")
 
         self.is_open = [
             not (self.is_sleep[i] or self.is_fixed[i]) for i in range(self.total_slots)
@@ -316,11 +341,21 @@ class _GridContext:
         ]
 
     def available_slots_in_window(
-        self, w_start: datetime, w_end: datetime, apply_break_rule: bool = True
+        self, w_start: datetime, w_end: datetime, apply_break_rule: bool = True,
+        exempt_run_lengths: tuple[int, ...] = (),
     ) -> int:
-        """Exact usable slots in [w_start, w_end): sleep, fixed, daily cap,
-        and (unless disabled) a >=30-min break after every
-        max_contiguous_focus_hours of focus. DP over (run, taken-today)."""
+        """Usable slots in [w_start, w_end): sleep, fixed, daily cap, and
+        (unless disabled) a >=30-min break after every
+        max_contiguous_focus_hours of focus.
+
+        Mixed workloads: a non-splittable task longer than the focus
+        stretch is exempt only as that one commitment. Rather than
+        dropping the break rule for the whole window (which overstates
+        available hours), the DP allows at most len(exempt_run_lengths)
+        runs to exceed the stretch, each capped at the longest exempt
+        task length. That is a valid capacity upper bound with the same
+        exemption semantics as the CP-SAT model, never a looser one.
+        DP state: (current_run, taken_today, exempt_runs_used)."""
         idxs = [
             idx for idx in range(self.total_slots)
             if self.slot_starts[idx] >= w_start and self.slot_ends[idx] <= w_end
@@ -331,28 +366,38 @@ class _GridContext:
                 if self.is_open[idx]:
                     per_day[self.slot_dates[idx]] += 1
             return sum(min(c, self.daily_cap_slots) for c in per_day.values())
-        # state: (current_run, taken_today) -> max taken in window
-        states: dict[tuple[int, int], int] = {(0, 0): 0}
+        exempt = sorted(
+            (n for n in exempt_run_lengths if n > self.max_contiguous_slots),
+            reverse=True,
+        )
+        max_exempt_run = exempt[0] if exempt else self.max_contiguous_slots
+        states: dict[tuple[int, int, int], int] = {(0, 0, 0): 0}
         prev_date = None
         for idx in idxs:
             if prev_date is not None and self.slot_dates[idx] != prev_date:
-                collapsed: dict[tuple[int, int], int] = {}
-                for (run, _today), taken in states.items():
-                    key = (run, 0)
+                collapsed: dict[tuple[int, int, int], int] = {}
+                for (run, _today, used), taken in states.items():
+                    key = (run, 0, used)
                     collapsed[key] = max(collapsed.get(key, -1), taken)
                 states = collapsed
             prev_date = self.slot_dates[idx]
-            nxt: dict[tuple[int, int], int] = {}
-            for (run, today), taken in states.items():
+            nxt: dict[tuple[int, int, int], int] = {}
+            for (run, today, used), taken in states.items():
                 # skip slot = break
-                key = (0, today)
+                key = (0, today, used)
                 nxt[key] = max(nxt.get(key, -1), taken)
-                if (
-                    self.is_open[idx]
-                    and today < self.daily_cap_slots
-                    and run < self.max_contiguous_slots
-                ):
-                    key = (run + 1, today + 1)
+                if not self.is_open[idx] or today >= self.daily_cap_slots:
+                    continue
+                if run < self.max_contiguous_slots:
+                    key = (run + 1, today + 1, used)
+                    nxt[key] = max(nxt.get(key, -1), taken + 1)
+                elif run == self.max_contiguous_slots and used < len(exempt):
+                    # Start the one exempt long commitment run.
+                    if run + 1 <= max_exempt_run:
+                        key = (run + 1, today + 1, used + 1)
+                        nxt[key] = max(nxt.get(key, -1), taken + 1)
+                elif run > self.max_contiguous_slots and run < max_exempt_run:
+                    key = (run + 1, today + 1, used)
                     nxt[key] = max(nxt.get(key, -1), taken + 1)
             states = nxt
         return max(states.values(), default=0)
@@ -387,7 +432,7 @@ def _merge_slot_runs(
     cur_end = cur_start + 1
 
     for idx, kind, ref_id, label in slot_entries[1:]:
-        if idx == cur_end and kind == cur_kind and ref_id == cur_ref:
+        if idx == cur_end and kind == cur_kind and ref_id == cur_ref and label == cur_label:
             cur_end = idx + 1
         else:
             blocks.append(
@@ -457,6 +502,7 @@ def _solve_cpsat_core(
     x: dict[tuple[str, int], cp_model.IntVar] = {}
     slot_vars: dict[int, list[cp_model.IntVar]] = defaultdict(list)
     objective_terms: list[cp_model.LinearExpr] = []
+    block_start_vars: list[cp_model.IntVar] = []
     contig_starts: list[tuple[int, int, cp_model.IntVar]] = []  # (start, length, var)
 
     for task in tasks:
@@ -504,11 +550,27 @@ def _solve_cpsat_core(
                     model.add(x[(task.id, idx)] == sum(cover_map[idx]))
                 else:
                     model.add(x[(task.id, idx)] == 0)
-        elif task.min_block_slots > 1:
+        elif optimize and task.min_block_slots <= 1:
+            # Block-start vars let the polish objective penalize context
+            # switches / fragmentation, not just earliest placement.
+            allowed_set = set(allowed)
+            for idx in allowed:
+                start_var = model.new_bool_var(f"start_{task.id}_{idx}")
+                block_start_vars.append(start_var)
+                cur_var = x[(task.id, idx)]
+                if (idx - 1) in allowed_set:
+                    prev_var = x[(task.id, idx - 1)]
+                    model.add(start_var >= cur_var - prev_var)
+                    model.add(start_var <= cur_var)
+                    model.add(start_var <= 1 - prev_var)
+                else:
+                    model.add(start_var == cur_var)
+        if task.splittable and task.min_block_slots > 1:
             min_len = min(task.min_block_slots, req_slots)
             allowed_set = set(allowed)
             for idx in allowed:
                 run_start = model.new_bool_var(f"run_{task.id}_{idx}")
+                block_start_vars.append(run_start)
                 cur_var = x[(task.id, idx)]
                 prev_in = (idx - 1) in allowed_set
                 if prev_in:
@@ -556,7 +618,10 @@ def _solve_cpsat_core(
     # earliest-slot objective: satisfaction returns as soon as a witness or
     # proof exists instead of burning the whole budget proving optimality.
     if optimize and objective_terms:
-        model.minimize(sum(objective_terms))
+        model.minimize(
+            sum(objective_terms)
+            + CONTEXT_SWITCH_PENALTY * sum(block_start_vars)
+        )
 
     solver = cp_model.CpSolver()
     solver.parameters.max_time_in_seconds = float(max(0.01,time_limit_s))
@@ -624,10 +689,15 @@ def _build_certificate(
     mus: list[TaskInput], minimality_proven: bool, grid: _GridContext
 ) -> Certificate:
     """Compute exact bottleneck window math over the minimal conflict task set."""
-    break_bound = all(
-        t.splittable or _task_required_slots(t.effort_hours) <= grid.max_contiguous_slots
-        for t in mus
-    )
+    def _exempt_lengths(tasks: list[TaskInput]) -> tuple[int, ...]:
+        return tuple(
+            _task_required_slots(t.effort_hours)
+            for t in tasks
+            if not t.splittable
+            and _task_required_slots(t.effort_hours) > grid.max_contiguous_slots
+        )
+
+    has_exempt = bool(_exempt_lengths(mus))
     starts = sorted(
         {
             max(
@@ -666,7 +736,8 @@ def _build_certificate(
             if not contained:
                 continue
             req_slots = sum(_task_required_slots(t.effort_hours) for t in contained)
-            avail_slots = grid.available_slots_in_window(w_start, w_end, apply_break_rule=break_bound)
+            avail_slots = grid.available_slots_in_window(
+                w_start, w_end, exempt_run_lengths=_exempt_lengths(contained))
             shortfall = req_slots - avail_slots
             key = (shortfall, -len(contained), w_start, w_end, req_slots, avail_slots, [t.id for t in contained])
             if best_tuple is None or key[0] > best_tuple[0] or (
@@ -691,7 +762,8 @@ def _build_certificate(
         w_start = starts[0]
         w_end = ends[-1]
         req_slots = sum(_task_required_slots(t.effort_hours) for t in mus)
-        avail_slots = grid.available_slots_in_window(w_start, w_end, apply_break_rule=break_bound)
+        avail_slots = grid.available_slots_in_window(
+            w_start, w_end, exempt_run_lengths=_exempt_lengths(mus))
         shortfall_slots = max(0, req_slots - avail_slots)
         task_ids = [t.id for t in mus]
         shortfall_def = (
@@ -722,6 +794,27 @@ def _build_certificate(
         ),
         minimality_proven=minimality_proven,
         reason=reason,
+        capacity_basis=(
+            "available_hours counts only 30-minute slots inside the busy "
+            "window that are outside protected sleep and fixed blocks, "
+            f"under the {grid.req.max_focus_hours_per_day:.1f}h/day focus cap"
+            + (f" and a break after every {grid.req.max_contiguous_focus_hours:.1f}h of focus; "
+               "a longer non-splittable task in the clash is exempt only as that "
+               "one commitment, so capacity is not overstated."
+               if has_exempt else
+               f" and a break after every {grid.req.max_contiguous_focus_hours:.1f}h of focus.")
+        ),
+        model_assumptions=[
+            "Work is modeled in 30-minute slots; effort is rounded up to the next slot.",
+            "Sleep is a hard constraint and is never cut to make the week fit.",
+            "Only the supplied tasks, fixed blocks, earliest starts, deadlines, and caps are modeled.",
+            ("The clash set is deletion-minimal: removing any one listed task was re-solved."
+             if minimality_proven else
+             "Minimality is NOT proven for this clash set (a re-solve timed out); treat it as a clash set, not the smallest one."),
+            "A 0.0h shortfall means the clash is structural (block contiguity or staggered windows), not a capacity deficit."
+            if shortfall_slots == 0 else
+            "Shortfall is required minus available hours inside the busy window only.",
+        ],
     )
 
 
@@ -1066,6 +1159,61 @@ def _run_greedy_edf(
     )
 
 
+SLACK_BASIS = (
+    "Upper bound: open slots clipped by the daily focus cap, minus scheduled "
+    "focus; the break rule can lower it."
+)
+
+
+def _slack_for(grid: _GridContext, assignment: dict[str, list[int]]) -> list[DaySlack]:
+    used = [s for slots in assignment.values() for s in slots]
+    return [
+        DaySlack(date=d, slack_hours=sl, capacity_hours=cp)
+        for d, sl, cp in daily_slack(
+            grid.day_open_slots, used, grid.slot_dates, grid.daily_cap_slots
+        )
+    ]
+
+
+def _build_partial_plan(req: SolveRequest, grid: _GridContext) -> PartialPlan:
+    """Greedy best-effort placement; reports unplaced hours per task."""
+    infos = [
+        {
+            "id": t.id, "req": _task_required_slots(t.effort_hours),
+            "optional": t.optional, "splittable": t.splittable,
+            "deadline_key": _align_dt(t.deadline, grid.start),
+            "allowed": grid.allowed_slots_for_task(t),
+        }
+        for t in req.tasks
+    ]
+    placed, unplaced = best_effort_plan(
+        infos, grid.slot_dates, grid.daily_cap_slots, grid.max_contiguous_slots
+    )
+    by_id = {t.id: t for t in req.tasks}
+    entries = [
+        (s, "task", tid, by_id[tid].title)
+        for tid, slots in placed.items() for s in slots
+    ]
+    gaps = [
+        UnplacedWork(
+            task_id=tid, title=by_id[tid].title, hours=n * 0.5,
+            optional=by_id[tid].optional,
+        )
+        for tid, n in unplaced.items() if n > 0
+    ]
+    gaps.sort(key=lambda g: (not g.optional, g.task_id))
+    return PartialPlan(
+        placed_hours=round(sum(len(v) for v in placed.values()) * 0.5, 2),
+        unplaced_hours=round(sum(unplaced.values()) * 0.5, 2),
+        unplaced=gaps,
+        blocks=_merge_slot_runs(entries, grid),
+        basis=(
+            "Best effort, not a proof: required work first, then optional, "
+            "earliest deadline first; sleep and fixed blocks untouched."
+        ),
+    )
+
+
 def _build_renegotiation_draft(
     cert: Certificate, repairs: list[RepairIntervention]
 ) -> str:
@@ -1131,6 +1279,27 @@ def solve_workload(
         if opt_status == SolverStatus.FEASIBLE and opt_assignment:
             status_name, assignment = opt_name, opt_assignment
 
+    def _assignment_quality(assign: dict[str, list[int]]) -> tuple[int, int]:
+        slot_task: dict[int, str] = {}
+        blocks = 0
+        for tid, slots in assign.items():
+            ordered = sorted(slots)
+            blocks += sum(
+                1 for i, s in enumerate(ordered)
+                if i == 0 or ordered[i - 1] != s - 1
+            )
+            for s in ordered:
+                slot_task[s] = tid
+        switches = sum(
+            1 for s, tid in slot_task.items()
+            if slot_task.get(s + 1) not in (None, tid)
+        )
+        return switches, blocks
+
+    _switches, _blocks = (
+        _assignment_quality(assignment)
+        if status == SolverStatus.FEASIBLE else (0, 0)
+    )
     stats = SolverStats(
         status_name=status_name,
         wall_time_s=round(wall_time, 4),
@@ -1146,6 +1315,9 @@ def solve_workload(
         budget_remaining_s=round(budget.remaining(), 4),
         subsolve_count=budget.calls,
         budget_exhausted=budget.exhausted(),
+        context_switches=_switches,
+        focus_blocks=_blocks,
+        context_switch_penalty=CONTEXT_SWITCH_PENALTY,
     )
 
     def _finalize_stats() -> SolverStats:
@@ -1211,7 +1383,9 @@ def solve_workload(
             verdict_detail=(
                 f"Scheduled {len(req.tasks)} task(s) ({total_req_h:.1f}h) across "
                 f"{req.horizon_days} days while protecting {req.sleep_hours_per_night:.1f}h/night "
-                f"sleep, <= {req.max_focus_hours_per_day:.1f}h/day focus, and a break every {req.max_contiguous_focus_hours:.1f}h."
+                f"sleep, <= {req.max_focus_hours_per_day:.1f}h/day focus, and a break every {req.max_contiguous_focus_hours:.1f}h. "
+                f"Focus is consolidated into {_blocks} block(s) with {_switches} context switch(es); "
+                "the optimizer penalizes extra block starts."
             ),
             scheduled_blocks=all_blocks,
             sleep_windows=sleep_windows,
@@ -1220,6 +1394,8 @@ def solve_workload(
             greedy_comparison=greedy,
             warnings=warnings,
             stats=_finalize_stats(),
+            slack_per_day=_slack_for(grid, assignment),
+            slack_basis=SLACK_BASIS,
         )
 
     # INFEASIBLE: extract minimal conflict + certificate + ranked repairs
@@ -1250,4 +1426,5 @@ def solve_workload(
         warnings=warnings,
         renegotiation_draft=draft,
         stats=_finalize_stats(),
+        partial_plan=_build_partial_plan(req, grid),
     )

@@ -7,7 +7,7 @@ from collections import defaultdict, deque
 from pathlib import Path
 
 from dotenv import load_dotenv
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
@@ -28,14 +28,18 @@ load_dotenv()
 
 STATIC_DIR = Path(__file__).resolve().parent / "static"
 
-APP_VERSION = "0.3.0"
+APP_VERSION = "0.4.0"
 
 
-def _build_commit() -> str | None:
-    """Short deployed commit if the host provides one (Render sets
-    RENDER_GIT_COMMIT); sanitized, never a secret."""
-    raw = (os.getenv("RENDER_GIT_COMMIT") or os.getenv("GIT_COMMIT") or "").strip()
-    return raw[:12] if re.fullmatch(r"[0-9a-fA-F]{7,64}", raw) else None
+def _build_commit() -> str:
+    """Short deployed commit: GIT_COMMIT (or Render's RENDER_GIT_COMMIT),
+    sanitized hex only, else the literal 'dev'. Never a secret."""
+    raw = (os.getenv("GIT_COMMIT") or os.getenv("RENDER_GIT_COMMIT") or "").strip()
+    return raw[:12] if re.fullmatch(r"[0-9a-fA-F]{7,64}", raw) else "dev"
+
+
+def _is_prod() -> bool:
+    return os.getenv("APP_ENV", "").strip().lower() in {"prod", "production"}
 
 
 def _concurrency_limit() -> int:
@@ -194,7 +198,7 @@ async def limits(request: Request, call_next):
         declared = 0
     if declared > MAX_BODY_BYTES:
         return JSONResponse(status_code=413, content={"detail": "Request too large"})
-    if request.url.path in ("/solve", "/parse-notice"):
+    if request.url.path in ("/solve", "/parse-notice", "/demo"):
         now = time.monotonic()
         _prune_hits(now)
         q = _hits[(_client_key(request), request.url.path)]
@@ -343,7 +347,10 @@ def demo_endpoint() -> dict[str, object]:
 
 @app.get("/docs", include_in_schema=False)
 def api_docs() -> HTMLResponse:
-    """Self-contained API help (no CDN, CSP-safe; replaces blank Swagger)."""
+    """Self-contained API help (no CDN, CSP-safe; replaces blank Swagger).
+    Hidden (404) when APP_ENV=production."""
+    if _is_prod():
+        raise HTTPException(status_code=404, detail="Not Found")
     return HTMLResponse(
         "<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"utf-8\">"
         "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">"

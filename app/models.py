@@ -2,11 +2,29 @@
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import date, datetime
 from enum import Enum
 from typing import Any, Literal
 
 from pydantic import BaseModel, Field
+
+
+# Single source of truth for numeric bounds. Solver validation, the SPA
+# (BOUNDS in app.js), and the HTML input min/max attributes mirror these
+# exact values; tests/test_round9.py asserts they cannot drift apart.
+BOUNDS = {
+    "sleep_hours_per_night": (6.0, 12.0),
+    "sleep_start_hour": (0, 23),
+    "max_focus_hours_per_day": (0.5, 16.0),
+    "max_contiguous_focus_hours": (0.5, 8.0),
+    "horizon_days": (1, 14),
+    "solver_time_limit_s": (0.0, 5.0),  # exclusive lower bound
+    "effort_hours": (0.0, 168.0),  # exclusive lower bound; modeled in 0.5h slots
+    "title_max_chars": 160,
+    "max_tasks": 50,
+    "max_fixed_blocks": 100,
+    "min_block_slots": (1, 48),
+}
 
 
 class SolverStatus(str, Enum):
@@ -60,11 +78,11 @@ class SolveRequest(BaseModel):
     fixed_blocks: list[FixedBlockInput] = Field(default_factory=list, max_length=100)
     sleep_hours_per_night: float = 8.0  # >=6 enforced as INVALID in solver
     sleep_start_hour: int = Field(default=23, ge=0, le=23)
-    max_focus_hours_per_day: float = Field(default=8.0, gt=0, le=16.0)
+    max_focus_hours_per_day: float = Field(default=8.0, ge=0.5, le=16.0)
     # Break rule: no focus run longer than this without a >=30-min break
     # (sleep/fixed/free slot). Non-splittable tasks are exempt as single
     # commitments (e.g. a lab), but still count toward runs around them.
-    max_contiguous_focus_hours: float = Field(default=3.0, gt=0, le=8.0)
+    max_contiguous_focus_hours: float = Field(default=3.0, ge=0.5, le=8.0)
     start_datetime: datetime
     horizon_days: int = Field(default=7, ge=1, le=14)
     solver_time_limit_s: float = Field(default=2.0, gt=0, le=5.0)
@@ -114,6 +132,10 @@ class Certificate(BaseModel):
     ]
     minimality_proven: bool
     reason: str
+    # Plain-language disclosure of exactly what the numbers mean, so a
+    # judge/student never has to guess the model behind the certificate.
+    capacity_basis: str = ""
+    model_assumptions: list[str] = Field(default_factory=list)
 
 
 class InterventionKind(str, Enum):
@@ -194,6 +216,40 @@ class SolverStats(BaseModel):
     budget_remaining_s: float = 0.0
     subsolve_count: int = 0
     budget_exhausted: bool = False
+    # Schedule-quality telemetry for the returned assignment (0 when no
+    # feasible assignment is returned). A context switch is two adjacent
+    # focus slots belonging to different tasks; focus_blocks counts runs.
+    context_switches: int = 0
+    focus_blocks: int = 0
+    context_switch_penalty: int = 0
+
+
+class UnplacedWork(BaseModel):
+    """Work that has no slot in the best-effort partial plan."""
+
+    task_id: str
+    title: str
+    hours: float
+    optional: bool = False
+
+
+class PartialPlan(BaseModel):
+    """Best-effort placement for an INFEASIBLE week. Not a proof: required
+    work is placed before optional work, then earliest deadline first."""
+
+    placed_hours: float
+    unplaced_hours: float
+    unplaced: list[UnplacedWork] = Field(default_factory=list)
+    blocks: list[ScheduledBlock] = Field(default_factory=list)
+    basis: str = ""
+
+
+class DaySlack(BaseModel):
+    """Free focus capacity left on one day after the schedule."""
+
+    date: date
+    slack_hours: float
+    capacity_hours: float
 
 
 class SolveResponse(BaseModel):
@@ -214,6 +270,9 @@ class SolveResponse(BaseModel):
     greedy_comparison: GreedyComparison | None = None
     renegotiation_draft: str | None = None
     stats: SolverStats | None = None
+    partial_plan: PartialPlan | None = None
+    slack_per_day: list[DaySlack] = Field(default_factory=list)
+    slack_basis: str = ""
 
 
 # --- Notice Parser Models (used in Slice 2, defined cleanly here) ---
