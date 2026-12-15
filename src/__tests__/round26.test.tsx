@@ -128,7 +128,7 @@ describe('round26 judge live bugs', () => {
     );
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline')));
     render(<App />);
-    expect(await screen.findByText(/This week doesn't fit/i)).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /This week doesn't fit/i })).toBeInTheDocument();
     expect(screen.getByTestId('saved-week-banner')).toBeInTheDocument();
     await waitFor(() => {
       expect(screen.getByTestId('solver-source-indicator').getAttribute('data-engine-source')).toBe('prebaked-cpsat-demo');

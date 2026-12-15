@@ -22,7 +22,7 @@ describe('FeasibleWeek Verdict-first UI, Apply best fix, Deadline chips, Sleep c
     render(<App />);
 
     // Verdict headline + 5.0h shortfall
-    expect(await screen.findByText(/This week doesn't fit/i)).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /This week doesn't fit/i })).toBeInTheDocument();
     const provenance = screen.getByTestId('solver-source-indicator');
     expect(provenance.getAttribute('data-engine-source')).toBe('prebaked-cpsat-demo');
 
