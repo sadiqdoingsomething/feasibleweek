@@ -202,6 +202,18 @@ def _segment_datetime(norm_line: str, ref_dt: datetime, keywords: tuple[str, ...
 
 _START_KWS = ("earliest start","available from","starts from","start date","starts","start","release","shuru","শুরু","opens","opening")
 _DEADLINE_KWS = ("deadline","submission date","submission","submit by","submit","due date","due","joma","শেষ","জমা","ends","end date","closes","closing","মধ্যে")
+_EVENT_KWS = ("event date","event time","event on","event:","class on","lecture on","lab on","session on","held on","takes place","অনুষ্ঠান","ক্লাস হবে","ল্যাব হবে")
+
+def _optional_value(lower: str) -> bool | None:
+    """Negation first: 'not optional'/'not a bonus'/'no extra credit'
+    is mandatory work, never optional. 'not required' is optional."""
+    if any(k in lower for k in ("not optional","non-optional","non optional","not a bonus","not bonus","no bonus","not extra credit","no extra credit","not ঐচ্ছিক","ঐচ্ছিক নয়","ঐচ্ছিক না")):
+        return False
+    if any(k in lower for k in ("mandatory","required","compulsory","বাধ্যতামূলক")) and not any(k in lower for k in ("not mandatory","not required","not compulsory","বাধ্যতামূলক নয়")):
+        return False
+    if any(k in lower for k in ("not mandatory","not required","not compulsory","বাধ্যতামূলক নয়","optional","bonus","extra credit","অপশনাল","ঐচ্ছিক")):
+        return True
+    return None
 
 def _kw_pos(lower: str, kws) -> int:
     hits=[lower.find(k) for k in kws if lower.find(k)>=0]
@@ -244,6 +256,8 @@ def _clause_datetimes(norm_line: str, ref_dt: datetime):
         dt = _extract_datetime_from_line(clause, ref_dt)
         if dt is None:
             continue
+        if sp < 0 and dp < 0 and _kw_pos(lower, _EVENT_KWS) >= 0:
+            continue  # event/class date is not a deadline or start
         if sp >= 0 and dp < 0:
             if earliest is None: earliest = dt
         elif dp >= 0 and sp < 0:
@@ -436,19 +450,10 @@ def _parse_offline_deterministic(
 
             # Optionality
             if optional_field.value is None:
-                if any(
-                    k in lower
-                    for k in ("optional", "bonus", "extra credit", "অপশনাল", "ঐচ্ছিক")
-                ):
+                ov = _optional_value(lower)
+                if ov is not None:
                     optional_field = CitedField(
-                        value=True, source_line_index=idx, source_line_text=raw
-                    )
-                elif any(
-                    k in lower
-                    for k in ("mandatory", "required", "compulsory", "বাধ্যতামূলক")
-                ):
-                    optional_field = CitedField(
-                        value=False, source_line_index=idx, source_line_text=raw
+                        value=ov, source_line_index=idx, source_line_text=raw
                     )
 
         # Fallback title: first line that is not purely a deadline /
@@ -584,8 +589,8 @@ def validate_parsed_tasks(
             if not ev_ok:
                 errors.append(f"Task {t_idx} effort_hours not supported by cited line.")
         for dt_name, role_kws in (
-            ("deadline", ("deadline","due","submit","joma","শেষ","জমা")),
-            ("earliest_start", ("earliest start","available from","starts from","starts","start:","start","release","shuru","শুরু")),
+            ("deadline", _DEADLINE_KWS),
+            ("earliest_start", _START_KWS),
         ):
             cf = fields[dt_name]
             if cf.value is None or not cf.source_line_text:
@@ -602,9 +607,8 @@ def validate_parsed_tasks(
             seg = _segment_datetime(norm_line, ref, role_kws)
             if seg is not None:
                 candidates.append(seg)
-            whole = _extract_datetime_from_line(norm_line, ref)
-            if whole is not None:
-                candidates.append(whole)
+            # No whole-line candidate: an event/class date on the cited
+            # line must not support a deadline/earliest claim.
             c_earliest, c_deadline = _clause_datetimes(norm_line, ref)
             paired = c_deadline if dt_name == "deadline" else c_earliest
             if paired is not None:
@@ -617,14 +621,7 @@ def validate_parsed_tasks(
                 errors.append(f"Task {t_idx} {dt_name} not supported by cited line.")
         if task.optional.value is not None and task.optional.source_line_text:
             line_low = task.optional.source_line_text.lower()
-            neg_optional = any(k in line_low for k in ("not optional","non-optional","non optional"))
-            has_optional = any(k in line_low for k in ("optional","bonus","extra credit","অপশনাল","ঐচ্ছিক"))
-            has_mandatory = any(k in line_low for k in ("mandatory","required","compulsory","বাধ্যতামূলক"))
-            supported = None
-            if neg_optional or has_mandatory:
-                supported = False
-            elif has_optional:
-                supported = True
+            supported = _optional_value(line_low)
             if not isinstance(task.optional.value, bool) or supported is None or task.optional.value is not supported:
                 errors.append(f"Task {t_idx} optional not supported by cited line.")
         # Validate effort numeric bounds when present
@@ -658,6 +655,15 @@ NOTICE_OPEN = "<<<NOTICE_DATA"
 NOTICE_CLOSE = "NOTICE_DATA>>>"
 
 
+MAX_AI_TASKS = 20
+MAX_AI_RESPONSE_CHARS = 65536
+
+def gemini_max_output_tokens() -> int:
+    try:
+        return max(256, min(4096, int(os.getenv("GEMINI_MAX_OUTPUT_TOKENS", "2048"))))
+    except ValueError:
+        return 2048
+
 def gemini_timeout_s() -> float:
     """Hard per-request ceiling (seconds) so a slow model never pins a worker."""
     try:
@@ -682,8 +688,9 @@ def build_gemini_prompt(source_lines: list[str], ref_dt: datetime) -> str:
         "STRICT RULES:\n"
         "1. NEVER invent or guess missing deadlines or effort hours. If not explicitly stated in the notice, set value=null, source_line_index=null, source_line_text=null.\n"
         "2. A date with no stated time means 23:59 that day. Effort hours must be rounded UP to the next 0.5h (1.1h -> 1.5), never down. Title must be copied verbatim from its cited line.\n"
-        "3. Every non-null field MUST cite the exact 0-based line index and exact verbatim line text from the numbered notice below.\n"
-        "4. Return ONLY JSON matching: {\"tasks\": [{\"title\": {\"value\": str|null, \"source_line_index\": int|null, \"source_line_text\": str|null}, "
+        "3. An event/class/lecture date is NOT a deadline; negated words (not optional, not a bonus, no extra credit) mean mandatory. Ambiguous role or optionality stays null.\n"
+        "4. Every non-null field MUST cite the exact 0-based line index and exact verbatim line text from the numbered notice below.\n"
+        "5. Return ONLY JSON matching: {\"tasks\": [{\"title\": {\"value\": str|null, \"source_line_index\": int|null, \"source_line_text\": str|null}, "
         "\"deadline\": {\"value\": ISO8601_str|null, \"source_line_index\": int|null, \"source_line_text\": str|null}, "
         "\"effort_hours\": {\"value\": float|null, \"source_line_index\": int|null, \"source_line_text\": str|null}, "
         "\"earliest_start\": {\"value\": ISO8601_str|null, \"source_line_index\": int|null, \"source_line_text\": str|null}, "
@@ -715,13 +722,19 @@ def _call_gemini_parser(
         contents=prompt,
         config=types.GenerateContentConfig(
             temperature=0.0,
+            max_output_tokens=gemini_max_output_tokens(),
             response_mime_type="application/json",
         ),
     )
-    payload: dict[str, Any] = json.loads(response.text or "{}")
+    text = response.text or "{}"
+    if len(text) > MAX_AI_RESPONSE_CHARS:
+        raise ValueError("AI output too large.")
+    payload: dict[str, Any] = json.loads(text)
+    if not isinstance(payload, dict) or set(payload) - {"tasks"}:
+        raise ValueError("AI output must contain only 'tasks'.")
     raw_tasks = payload.get("tasks", [])
-    if not isinstance(raw_tasks, list):
-        raise ValueError("AI output 'tasks' must be a list.")
+    if not isinstance(raw_tasks, list) or len(raw_tasks) > MAX_AI_TASKS:
+        raise ValueError("AI output 'tasks' must be a list of at most 20 tasks.")
 
     parsed: list[ParsedNoticeTask] = []
     for item in raw_tasks:

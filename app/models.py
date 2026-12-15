@@ -6,7 +6,7 @@ from datetime import date, datetime
 from enum import Enum
 from typing import Any, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 
 # Single source of truth for numeric bounds. Solver validation, the SPA
@@ -46,7 +46,11 @@ class UncertaintyLabel(str, Enum):
     INVALID = "invalid"
 
 
-class TaskInput(BaseModel):
+class StrictModel(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+class TaskInput(StrictModel):
     """A single academic or project workload task."""
 
     id: str = Field(..., min_length=1, max_length=64)
@@ -61,7 +65,7 @@ class TaskInput(BaseModel):
     min_block_slots: int = Field(default=1, ge=1, le=48)
 
 
-class FixedBlockInput(BaseModel):
+class FixedBlockInput(StrictModel):
     """An immovable calendar commitment (lecture, lab, job shift, etc.)."""
 
     id: str = Field(..., min_length=1, max_length=64)
@@ -71,7 +75,7 @@ class FixedBlockInput(BaseModel):
     kind: Literal["class", "lab", "work", "personal", "other"] = "other"
 
 
-class SolveRequest(BaseModel):
+class SolveRequest(StrictModel):
     """Input payload for deterministic workload feasibility solving."""
 
     tasks: list[TaskInput] = Field(default_factory=list, max_length=50)
@@ -277,7 +281,7 @@ class SolveResponse(BaseModel):
 
 # --- Notice Parser Models (used in Slice 2, defined cleanly here) ---
 
-class CitedField(BaseModel):
+class CitedField(StrictModel):
     """A single extracted field paired with its exact source line citation."""
 
     value: Any = None
@@ -285,7 +289,7 @@ class CitedField(BaseModel):
     source_line_text: str | None = None
 
 
-class ParsedNoticeTask(BaseModel):
+class ParsedNoticeTask(StrictModel):
     """Task extracted from an assignment notice requiring user confirmation."""
 
     title: CitedField
@@ -297,7 +301,7 @@ class ParsedNoticeTask(BaseModel):
     requires_user_confirmation: bool = True
 
 
-class ParseNoticeRequest(BaseModel):
+class ParseNoticeRequest(StrictModel):
     """Request to parse a pasted Bangla/Banglish/English assignment notice."""
 
     notice_text: str = Field(..., min_length=1, max_length=8000)

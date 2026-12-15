@@ -99,12 +99,21 @@ def _client_key(request: Request) -> str:
     otherwise a client could spoof it to dodge the limit."""
     if _env_flag("TRUST_PROXY"):
         forwarded = request.headers.get("x-forwarded-for", "")
-        for part in forwarded.split(","):
-            candidate = part.strip()
+        parts = [p.strip() for p in forwarded.split(",") if p.strip()]
+        # The trusted proxy appends the real client; entries before it
+        # are client-supplied/spoofable. TRUST_PROXY_HOPS (default 1)
+        # counts trusted proxies appended after the client, so the
+        # client is that many entries from the right end.
+        try:
+            hops = max(0, min(5, int(os.getenv("TRUST_PROXY_HOPS", "1"))))
+        except ValueError:
+            hops = 1
+        if parts:
+            candidate = parts[max(0, len(parts) - 1 - hops)]
             try:
                 return str(ipaddress.ip_address(candidate))
             except ValueError:
-                continue
+                pass
     return request.client.host if request.client else "?"
 
 
