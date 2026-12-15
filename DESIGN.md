@@ -1,6 +1,6 @@
 # FeasibleWeek — DESIGN.md (Tokens First)
 
-Visual direction: **Academic Ledger & Feasibility Instrument** — archival paper and warm charcoal ink, deep botanical ledger accent, proportional time geometry, tabular monospace proof receipts, zero gradients, zero glassmorphism, zero AI-slop.
+Visual direction: **Glossy glass feasibility instrument** (round-3 reconciliation; supersedes the earlier zero-glass ledger): verdict first above a compact hero, frosted-glass panels (`backdrop-filter: blur(18px) saturate(1.35)`, translucent white gradient, 24px radius) over a soft mint/cream mesh, deep botanical accent, proportional time geometry, tabular proof numbers, reversible scroll reveal. Glass is decorative only: text sits on high-opacity surfaces, `prefers-reduced-transparency` and `prefers-reduced-motion` fall back to solid/static, and partial (unplaced) work uses red dashed hatching so it never reads as scheduled.
 
 ## 1. Color Tokens (WCAG AA >= 4.5:1 Verified Pairs)
 
@@ -61,9 +61,11 @@ Visual direction: **Academic Ledger & Feasibility Instrument** — archival pape
 
 ```css
 :root {
-  --font-serif: "Newsreader", "Source Serif 4", "Noto Serif", Georgia, serif;
-  --font-sans: "Inter", "Noto Sans Bengali", "SolaimanLipi", system-ui, -apple-system, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  /* System fonts only — no webfont download (CSP style-src 'self', fast on low-end phones).
+     Bangla falls through to Noto Sans Bengali / SolaimanLipi / Kalpurush when installed. */
+  --font-serif: "Noto Serif Bengali", Georgia, "Times New Roman", serif;
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans Bengali", "SolaimanLipi", "Kalpurush", sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
   --text-xs: 0.75rem;    /* 12px - table & slot meta */
   --text-sm: 0.875rem;   /* 14px - secondary labels */
@@ -99,7 +101,11 @@ Visual direction: **Academic Ledger & Feasibility Instrument** — archival pape
 
 ## 4. Instrument Invariants
 
-1. **Verdict first**: Top banner (`aria-live="polite"`) is sticky on mobile, displays an unmistakable SVG icon + state badge (`FEASIBLE` / `INFEASIBLE` / `UNKNOWN` / `INVALID`), and leads straight into the proportional week grid and mathematical proof receipt.
+1. **Verdict first**: The verdict banner is the first section in `<main>` (compact hero below it), sticky under the header on desktop and at the top on mobile, `aria-live="polite"`, icon + state badge, telemetry collapsed in a `<details>`, then week grid and proof. Proof heading is conditional (why it fits / why it cannot fit / what we know so far).
 2. **Backend-only truth**: Frontend NEVER computes feasibility, shortfalls, or repair rankings; every number renders directly from `/demo`, `/solve`, and `/parse-notice`.
 3. **Grayscale resilience**: Sleep (`dashed border + [SLEEP]`), Fixed (`dotted/double border + [FIXED]`), Focus (`solid 2px left rule + [FOCUS]`), and Greedy (`amber/dashed + [GREEDY]`) stay visually distinct without color.
 4. **Reduced motion**: `@media (prefers-reduced-motion: reduce)` disables transitions.
+
+5. **Full Bangla dynamic text**: verdict, certificate, repairs, grid tags, greedy/overflow captions and notice review render in Bangla (bn-BD numerals/dates) when বাংলা is selected; task titles stay as entered.
+6. **Editing is first-class**: tasks and fixed blocks edit inline and re-solve; original + current request persist together so Undo survives reload; Reset/demo clears parsed-evidence state.
+7. **Export**: Markdown summary and ICS calendar are generated client-side from backend-truth blocks only.
