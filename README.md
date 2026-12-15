@@ -72,7 +72,7 @@ pytest -q
 node --check app/static/app.js
 node --check app/static/sw.js
 
-# Frontend (separate count): 34 Vitest tests
+# Frontend (separate count): 36 Vitest tests
 npm install
 npm test
 npm run lint
