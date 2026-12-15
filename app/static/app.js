@@ -22,6 +22,7 @@
     btnResolveTop: document.getElementById("btn-resolve-top"),
     btnLang: document.getElementById("btn-lang"),
     btnReset: document.getElementById("btn-reset"),
+    btnRestoreSaved: document.getElementById("btn-restore-saved"),
     btnSolveBottom: document.getElementById("btn-solve-bottom"),
 
     verdictBanner: document.getElementById("verdict-banner"),
@@ -29,6 +30,10 @@
     verdictStatusLabel: document.getElementById("verdict-status-label"),
     verdictTelemetry: document.getElementById("verdict-telemetry"),
     verdictHeadline: document.getElementById("verdict-headline"),
+    verdictMini: document.getElementById("verdict-mini"),
+    verdictMiniStatus: document.getElementById("verdict-mini-status"),
+    verdictMiniHeadline: document.getElementById("verdict-mini-headline"),
+    btnVerdictMiniTop: document.getElementById("btn-verdict-mini-top"),
     verdictDetail: document.getElementById("verdict-detail"),
     validationErrorsBox: document.getElementById("validation-errors-box"),
 
@@ -43,6 +48,8 @@
     btnViewGreedy: document.getElementById("btn-view-greedy"),
     greedyCaption: document.getElementById("greedy-caption"),
     overflowAnnotation: document.getElementById("overflow-annotation"),
+    partialPlan: document.getElementById("partial-plan"),
+    slackStrip: document.getElementById("slack-strip"),
     weekGridDesktop: document.getElementById("week-grid-desktop"),
     weekGridMobile: document.getElementById("week-grid-mobile"),
 
@@ -116,12 +123,52 @@
   state.lang = storedLang();
   function locale(){return state.lang==="bn"?"bn-BD":"en-GB";}
   function t(key){return (I18N[state.lang]&&I18N[state.lang][key])||I18N.en[key]||key;}
+  Object.assign(I18N.en,{retry:"Retry",retryIn:"Retry in {s}s",serverBusy:"Solver is busy (503) — your week was not checked yet.",rateLimited:"Too many requests (429) — wait a moment, then retry.",editChecking:"Checking…",editTitle:"Title cannot be empty.",editEffort:"Effort must be above 0 and at most 168h.",editDeadline:"Deadline is required.",editWindow:"Earliest start must be before the deadline.",editFixedWindow:"Fixed block must end after it starts.",editFixedTitle:"Fixed block title cannot be empty."});
+  Object.assign(I18N.bn,{retry:"আবার চেষ্টা করুন",retryIn:"{s} সেকেন্ডে আবার চেষ্টা",serverBusy:"সলভার ব্যস্ত (503) — আপনার সপ্তাহ এখনো যাচাই হয়নি।",rateLimited:"অনেক বেশি অনুরোধ (429) — একটু অপেক্ষা করে আবার চেষ্টা করুন।",editChecking:"যাচাই হচ্ছে…",editTitle:"শিরোনাম খালি রাখা যাবে না।",editEffort:"সময় ০-এর বেশি ও সর্বোচ্চ ১৬৮ ঘণ্টা হতে হবে।",editDeadline:"শেষ সময় দিতে হবে।",editWindow:"সবচেয়ে আগে শুরু শেষ সময়ের আগে হতে হবে।",editFixedWindow:"স্থির ব্লক শুরুর পরে শেষ হতে হবে।",editFixedTitle:"স্থির ব্লকের শিরোনাম খালি রাখা যাবে না।"});
+  // Mirrors BOUNDS in app/models.py exactly (round9 test asserts parity).
+  const BOUNDS={sleep:[6,12],sleepStart:[0,23],focus:[0.5,16],contiguous:[0.5,8],horizon:[1,14],solverLimit:[0,5],effort:[0,168],titleMax:160,maxTasks:50,maxFixed:100,minBlock:[1,48]};
+  Object.assign(I18N.en,{back:"Back",next:"Next",finish:"Finish",endTour:"End tour",restoreSaved:"Restore my saved week",showPanel:"Show",hidePanel:"Hide",skipVerdict:"Skip to solver verdict",scenarioControls:"Scenario controls",scheduleView:"Schedule algorithm view",gridLegend:"Grid legend",weekGrid:"Weekly schedule grid",dailyTimeline:"Daily schedule timeline",certRepairs:"Certificate and repair actions",sampleNotices:"Sample notices",currentVerdict:"Current verdict",backVerdict:"Back to full verdict",footerNote:"Checks the supplied workload under an explicit 30-minute model; sleep is never cut. Bangla/Banglish notice patterns are recognized for review — always confirm extracted fields.",certBasis:"How “available” is counted",certAssumptions:"Model assumptions",tourLeft:"Guided demo · about {s}s left (take as long as you need)",icsNone:"No events found in that .ics file.",icsBad:"Could not read that .ics file.",icsImported:"Imported {n} fixed block(s) — re-checking your week.",icsOutside:"{n} imported block(s) fall outside this week and will not show in the grid."});
+  Object.assign(I18N.bn,{back:"পেছনে",next:"পরের",finish:"শেষ করুন",endTour:"ট্যুর শেষ করুন",restoreSaved:"আমার সংরক্ষিত সপ্তাহ ফিরিয়ে আনুন",showPanel:"দেখান",hidePanel:"লুকান",skipVerdict:"সলভারের সিদ্ধান্তে যান",scenarioControls:"দৃশ্য নিয়ন্ত্রণ",scheduleView:"সূচির অ্যালগরিদম দেখা",gridLegend:"গ্রিডের চিহ্ন",weekGrid:"সাপ্তাহিক সূচির গ্রিড",dailyTimeline:"দৈনিক সূচির তালিকা",certRepairs:"প্রমাণপত্র ও ফিক্স",sampleNotices:"নমুনা নোটিশ",currentVerdict:"বর্তমান সিদ্ধান্ত",backVerdict:"পুরো সিদ্ধান্তে ফিরুন",footerNote:"৩০-মিনিটের স্পষ্ট মডেলে দেওয়া কাজ যাচাই করে; ঘুম কখনো কাটা হয় না। বাংলা/বাংলিশ নোটিশের ধরন পর্যালোচনার জন্য চেনা হয় — তথ্য সবসময় নিশ্চিত করুন।",certBasis:"“পাওয়া যাবে” কীভাবে গোনা হয়",certAssumptions:"মডেলের অনুমান",tourLeft:"গাইডেড ডেমো · প্রায় {s} সেকেন্ড বাকি (যত সময় লাগে নিন)",icsNone:"এই .ics ফাইলে কোনো ইভেন্ট পাওয়া যায়নি।",icsBad:"এই .ics ফাইল পড়া যায়নি।",icsImported:"{n}টি স্থির ব্লক আমদানি হয়েছে — সপ্তাহ আবার যাচাই হচ্ছে।",icsOutside:"{n}টি আমদানি করা ব্লক এই সপ্তাহের বাইরে, গ্রিডে দেখা যাবে না।"});
+  Object.assign(I18N.en,{themeLabel:"Theme",themeSystem:"System",themeLight:"Light",themeDark:"Dark",icsUnsupported:"{n} recurring rule(s) were not fully supported; only the first occurrence was imported.",icsDuplicates:"{n} duplicate block(s) skipped.",focusBlocks:"Focus blocks",contextSwitches:"Context switches"});
+  Object.assign(I18N.bn,{themeLabel:"থিম",themeSystem:"সিস্টেম",themeLight:"হালকা",themeDark:"গাঢ়",icsUnsupported:"{n}টি পুনরাবৃত্তির নিয়ম পুরোপুরি সমর্থিত নয়; শুধু প্রথমটি আমদানি হয়েছে।",icsDuplicates:"{n}টি একই ব্লক বাদ দেওয়া হয়েছে।",focusBlocks:"মনোযোগের ব্লক",contextSwitches:"কাজ বদল"});
   function fmtNum(n,digits=1){return new Intl.NumberFormat(locale(),{minimumFractionDigits:digits,maximumFractionDigits:digits}).format(Number(n));}
   function fmtHours(n){return fmtNum(n,1)+(state.lang==="bn"?" ঘণ্টা":"h");}
   function applyI18n(){
     document.documentElement.lang = state.lang==="bn"?"bn":"en";
     document.querySelectorAll("[data-i18n]").forEach(el=>{const v=t(el.dataset.i18n);if(v)el.textContent=v;});
+    document.querySelectorAll("[data-i18n-aria]").forEach(el=>{const v=t(el.dataset.i18nAria);if(v)el.setAttribute("aria-label",v);});
+    document.querySelectorAll(".disclosure-btn").forEach(b=>{const open=b.getAttribute("aria-expanded")==="true";b.textContent=open?t("hidePanel"):t("showPanel");});
     if(els.btnLang){els.btnLang.textContent=state.lang==="bn"?"English":"বাংলা";els.btnLang.setAttribute("aria-pressed",String(state.lang==="bn"));}
+    applyTheme(storedThemePref(),false);
+  }
+  /* --- Theme: system / light / dark, saved, floating glass both --- */
+  const THEME_KEY="feasibleweek-theme";
+  const themeMedia=window.matchMedia?window.matchMedia("(prefers-color-scheme: dark)"):null;
+  function storedThemePref(){
+    try{const v=localStorage.getItem(THEME_KEY);if(["system","light","dark"].includes(v))return v;}catch(_e){}
+    return document.documentElement.dataset.themePref||"system";
+  }
+  function applyTheme(pref,save){
+    if(!["system","light","dark"].includes(pref))pref="system";
+    const resolved=pref==="system"?(themeMedia&&themeMedia.matches?"dark":"light"):pref;
+    document.documentElement.dataset.themePref=pref;
+    document.documentElement.dataset.theme=resolved;
+    document.documentElement.style.colorScheme=resolved;
+    const meta=document.querySelector('meta[name="theme-color"]');
+    if(meta)meta.setAttribute("content",resolved==="dark"?"#0b1712":"#0f4c3a");
+    document.querySelectorAll(".theme-btn").forEach(b=>{
+      b.setAttribute("aria-pressed",String(b.dataset.themePref===pref));
+    });
+    if(save){try{localStorage.setItem(THEME_KEY,pref);}catch(_e){}}
+    syncHeaderHeight();
+  }
+  document.querySelectorAll(".theme-btn").forEach(b=>{
+    b.addEventListener("click",()=>applyTheme(b.dataset.themePref,true));
+  });
+  if(themeMedia&&themeMedia.addEventListener){
+    themeMedia.addEventListener("change",()=>{
+      if(storedThemePref()==="system")applyTheme("system",false);
+    });
   }
   function validDateStr(v){
     if(typeof v!=="string"||!v)return false;
@@ -130,27 +177,57 @@
   }
   function validRequestShape(r){
     // Persisted state is untrusted (old versions, manual edits, partial
-    // writes): validate deeply and discard anything malformed instead
-    // of restoring a broken week that fails every solve.
+    // writes): validate EVERY field the backend model/solver validates
+    // and discard anything malformed instead of restoring a broken week
+    // that fails every solve. Unknown extra keys are tolerated for
+    // forward compatibility; every known field must be well-typed.
     if(!r||typeof r!=="object"||Array.isArray(r))return false;
     if(!validDateStr(r.start_datetime))return false;
+    // Week start must align to a 30-min slot (minute 00/30, no seconds).
+    const startWall=String(r.start_datetime).match(/T(\d{2}):(\d{2})(?::(\d{2}))?/);
+    if(!startWall||!["00","30"].includes(startWall[2])||(startWall[3]&&startWall[3]!=="00"))return false;
     if(!Number.isInteger(r.horizon_days)||r.horizon_days<1||r.horizon_days>14)return false;
     if(!Number.isFinite(r.sleep_hours_per_night)||r.sleep_hours_per_night<6||r.sleep_hours_per_night>12)return false;
     if(!Number.isInteger(r.sleep_start_hour)||r.sleep_start_hour<0||r.sleep_start_hour>23)return false;
-    if(!Number.isFinite(r.max_focus_hours_per_day)||r.max_focus_hours_per_day<=0||r.max_focus_hours_per_day>16)return false;
-    if(r.max_contiguous_focus_hours!==undefined&&(!Number.isFinite(r.max_contiguous_focus_hours)||r.max_contiguous_focus_hours<=0||r.max_contiguous_focus_hours>8))return false;
+    if(!Number.isFinite(r.max_focus_hours_per_day)||r.max_focus_hours_per_day<0.5||r.max_focus_hours_per_day>16)return false;
+    if(r.max_contiguous_focus_hours!==undefined&&(!Number.isFinite(r.max_contiguous_focus_hours)||r.max_contiguous_focus_hours<0.5||r.max_contiguous_focus_hours>8))return false;
+    if(r.solver_time_limit_s!==undefined&&(!Number.isFinite(r.solver_time_limit_s)||r.solver_time_limit_s<=0||r.solver_time_limit_s>5))return false;
+    for(const flag of ["include_greedy_comparison","include_repairs","include_uncertainty"]){
+      if(r[flag]!==undefined&&typeof r[flag]!=="boolean")return false;
+    }
     if(!Array.isArray(r.tasks)||r.tasks.length>50)return false;
     if(!Array.isArray(r.fixed_blocks)||r.fixed_blocks.length>100)return false;
+    const startMs=Date.parse(r.start_datetime);
+    const horizonEndDate=new Date(startMs);
+    horizonEndDate.setDate(horizonEndDate.getDate()+r.horizon_days); // calendar days, DST-safe
+    const horizonEndMs=horizonEndDate.getTime();
+    const taskIds=new Set();
     for(const t of r.tasks){
-      if(!t||typeof t.id!=="string"||!t.id||t.id.length>64)return false;
-      if(typeof t.title!=="string"||!t.title||t.title.length>160)return false;
+      if(!t||typeof t!=="object"||Array.isArray(t))return false;
+      if(typeof t.id!=="string"||!t.id||t.id.length>64||taskIds.has(t.id))return false;
+      taskIds.add(t.id);
+      if(typeof t.title!=="string"||!t.title.trim()||t.title.length>160)return false;
       if(!Number.isFinite(t.effort_hours)||t.effort_hours<=0||t.effort_hours>168)return false;
+      if(t.low_effort_hours!==null&&t.low_effort_hours!==undefined&&(!Number.isFinite(t.low_effort_hours)||t.low_effort_hours<=0||t.low_effort_hours>168||t.low_effort_hours>t.effort_hours))return false;
+      if(t.high_effort_hours!==null&&t.high_effort_hours!==undefined&&(!Number.isFinite(t.high_effort_hours)||t.high_effort_hours<t.effort_hours||t.high_effort_hours>168))return false;
       if(!validDateStr(t.deadline))return false;
       if(t.earliest_start!==null&&t.earliest_start!==undefined&&!validDateStr(t.earliest_start))return false;
+      if(t.optional!==undefined&&typeof t.optional!=="boolean")return false;
+      if(t.splittable!==undefined&&typeof t.splittable!=="boolean")return false;
+      if(t.min_block_slots!==undefined&&(!Number.isInteger(t.min_block_slots)||t.min_block_slots<1||t.min_block_slots>48))return false;
+      const dlMs=Date.parse(t.deadline);
+      const esMs=(t.earliest_start===null||t.earliest_start===undefined)?startMs:Date.parse(t.earliest_start);
+      if(!(dlMs>startMs)||dlMs>horizonEndMs||!(esMs<horizonEndMs)||!(dlMs>esMs))return false;
     }
+    const blockIds=new Set();
     for(const b of r.fixed_blocks){
-      if(!b||typeof b.id!=="string"||!b.id||typeof b.title!=="string"||!b.title)return false;
+      if(!b||typeof b!=="object"||Array.isArray(b))return false;
+      if(typeof b.id!=="string"||!b.id||b.id.length>64||blockIds.has(b.id))return false;
+      blockIds.add(b.id);
+      if(typeof b.title!=="string"||!b.title.trim()||b.title.length>160)return false;
       if(!validDateStr(b.start)||!validDateStr(b.end))return false;
+      if(!(Date.parse(b.end)>Date.parse(b.start)))return false;
+      if(b.kind!==undefined&&!["class","lab","work","personal","other"].includes(b.kind))return false;
     }
     return true;
   }
@@ -212,19 +289,9 @@
     }
   }
 
-  function formatShortTime(iso) {
-    const d = new Date(iso);
-    if (Number.isNaN(d.getTime())) return iso;
-    return d.toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit", hour12: false });
-  }
+  function formatShortTime(iso) { return FWI18N.time(iso, state.lang); }
 
-  function formatShortDayTime(iso) {
-    const d = new Date(iso);
-    if (Number.isNaN(d.getTime())) return iso;
-    const day = d.toLocaleDateString(locale(), { weekday: "short", month: "short", day: "numeric" });
-    const tm = d.toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit", hour12: false });
-    return `${day} ${tm}`;
-  }
+  function formatShortDayTime(iso) { return FWI18N.dayTime(iso, state.lang); }
 
   function toDatetimeLocalValue(iso) {
     if (!iso) return "";
@@ -270,27 +337,27 @@
   }
   function anchorParsedTaskDates(task){
     const win=scenarioWindow(); if(!win||!task.deadline||!task.deadline.value)return false;
-    const dl=wallDate(task.deadline.value); if(!dl)return false;
-    let shifted=false, guard=0;
-    while(dl<=win.start&&guard++<370){dl.setDate(dl.getDate()+1);shifted=true;}
+    const origDl=wallDate(task.deadline.value); if(!origDl)return false;
+    const origEs=task.earliest_start&&task.earliest_start.value?wallDate(task.earliest_start.value):null;
+    // Gap is measured BEFORE shifting (the old code measured it after,
+    // which inflated the gap by the whole shift and clamped earliest
+    // start to the week start). Shift both dates by the same whole
+    // days so the earliest->deadline gap is preserved exactly.
+    const gapMs=origEs?Math.max(0,origDl-origEs):null;
+    const dl=new Date(origDl); let deltaDays=0, guard=0;
+    while(dl<=win.start&&guard++<370){dl.setDate(dl.getDate()+1);deltaDays++;}
     guard=0;
-    while(dl>win.end&&guard++<370){dl.setDate(dl.getDate()-1);shifted=true;}
-    if(dl<=win.start)return shifted;
-    if(shifted){
-      task.deadline.value=wallString(dl);
-      if(task.earliest_start&&task.earliest_start.value){
-        const es=wallDate(task.earliest_start.value);
-        if(es){
-          // Keep the earliest->deadline gap, clamped into the week.
-          const gapMs=wallDate(task.deadline.value)-es;
-          let nes=new Date(dl.getTime()-Math.max(0,gapMs));
-          if(nes<win.start)nes=new Date(win.start);
-          if(nes>=dl)nes=new Date(win.start);
-          task.earliest_start.value=wallString(nes);
-        }
-      }
+    while(dl>win.end&&guard++<370){dl.setDate(dl.getDate()-1);deltaDays--;}
+    if(dl<=win.start||deltaDays===0)return false;
+    task.deadline.value=wallString(dl);
+    if(origEs){
+      let nes=new Date(dl.getTime()-gapMs);
+      if(nes<win.start)nes=new Date(win.start);
+      if(nes>=dl)nes=new Date(win.start);
+      task.earliest_start.value=wallString(nes);
     }
-    return shifted;
+    state.noticeAnchorDetail=`${wallString(origDl).replace("T"," ")} → ${wallString(dl).replace("T"," ")}`;
+    return true;
   }
   function withScenarioFrame(wall){
     // Emit the datetime in the same timezone frame as the scenario start
@@ -331,7 +398,14 @@
     state.currentRequest.horizon_days = Number(els.inpHorizon.value);
   }
 
+  let solveSeq=0, solveAbort=null;
+  function cancelPendingSolve(){solveSeq++;if(solveAbort){try{solveAbort.abort();}catch(_e){}solveAbort=null;}}
   async function runSolve(requestObj) {
+    // Stale-solve guard: rapid edits abort the previous request and any
+    // late response from an older solve is ignored, never rendered.
+    const seq=++solveSeq;
+    if(solveAbort){try{solveAbort.abort();}catch(_e){}}
+    solveAbort=("AbortController" in window)?new AbortController():null;
     els.btnResolveTop.disabled = true;
     els.btnSolveBottom.disabled = true;
     try {
@@ -339,26 +413,79 @@
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(requestObj),
+        signal: solveAbort?solveAbort.signal:undefined,
       });
+      if(seq!==solveSeq)return; // superseded while in flight
       let data = null;
       try { data = await resp.json(); } catch (_e) { data = null; }
       if (!data || (!data.status && !resp.ok)) {
-        renderNetworkError((data && data.detail) || `Request failed (${resp.status}).`);
+        // 503 (solver busy) / 429 (rate limited): show the server detail
+        // verbatim plus a Retry-After countdown retry, never a bare code.
+        const detail = detailText(data) || (resp.status===503?t("serverBusy"):resp.status===429?t("rateLimited"):`Request failed (${resp.status}).`);
+        renderNetworkError(detail,{status:resp.status,retryAfter:retryAfterSeconds(resp),retry:()=>runSolve(requestObj)});
         return;
       }
+      if(seq!==solveSeq)return;
       state.currentRequest = JSON.parse(JSON.stringify(requestObj));
       state.currentSolution = data;
       persistRequest();
       renderAll();
     } catch (err) {
-      renderNetworkError("Could not reach /solve endpoint.");
+      if(seq!==solveSeq||(err&&err.name==="AbortError"))return;
+      renderNetworkError(state.lang==="bn"?"সার্ভারে পৌঁছানো যায়নি।":"Could not reach /solve endpoint.",{retry:()=>runSolve(requestObj)});
     } finally {
-      els.btnResolveTop.disabled = false;
-      els.btnSolveBottom.disabled = false;
+      if(seq===solveSeq){els.btnResolveTop.disabled = false;els.btnSolveBottom.disabled = false;}
     }
   }
 
-  function renderNetworkError(message) {
+  function detailText(data){
+    if(!data)return "";
+    if(typeof data.detail==="string")return data.detail;
+    if(Array.isArray(data.detail))return data.detail.map(d=>(d&&d.msg)||String(d)).join("; ");
+    if(Array.isArray(data.errors)&&data.errors.length)return data.errors.join("; ");
+    return "";
+  }
+  function retryAfterSeconds(resp){
+    const raw=resp&&resp.headers?resp.headers.get("Retry-After"):null;
+    const n=Number(raw);
+    if(Number.isFinite(n)&&n>0)return Math.min(120,Math.ceil(n));
+    const when=raw?Date.parse(raw):NaN;
+    return Number.isNaN(when)?0:Math.max(0,Math.min(120,Math.ceil((when-Date.now())/1000)));
+  }
+  let retryTimer=null;
+  function attachRetry(box,opts){
+    if(!box||!opts||typeof opts.retry!=="function")return;
+    if(retryTimer){clearInterval(retryTimer);retryTimer=null;}
+    const btn=document.createElement("button");
+    btn.type="button";btn.className="btn btn-secondary btn-sm retry-btn";
+    let wait=opts.retryAfter||0;
+    const paint=()=>{btn.disabled=wait>0;btn.textContent=wait>0?t("retryIn").replace("{s}",fmtNum(wait,0)):t("retry");};
+    paint();
+    btn.addEventListener("click",()=>{if(retryTimer)clearInterval(retryTimer);opts.retry();});
+    box.appendChild(document.createTextNode(" "));
+    box.appendChild(btn);
+    if(wait>0){retryTimer=setInterval(()=>{wait-=1;paint();if(wait<=0){clearInterval(retryTimer);retryTimer=null;}},1000);}
+  }
+  function syncVerdictMini(status, headline) {
+    if (!els.verdictMini) return;
+    els.verdictMini.setAttribute("data-status", status || "UNKNOWN");
+    if (els.verdictMiniStatus) els.verdictMiniStatus.textContent = status || "UNKNOWN";
+    if (els.verdictMiniHeadline) els.verdictMiniHeadline.textContent = headline || "";
+  }
+  function syncHeaderHeight() {
+    const header = document.querySelector(".ledger-header");
+    if (!header) return;
+    const sticky = window.innerWidth > 800;
+    document.documentElement.style.setProperty("--header-h", (sticky ? header.offsetHeight : 0) + "px");
+  }
+  function updateVerdictMiniVisibility() {
+    if (!els.verdictMini || !els.verdictBanner) return;
+    const header = document.querySelector(".ledger-header");
+    const offset = window.innerWidth > 800 && header ? header.offsetHeight : 0;
+    const past = els.verdictBanner.getBoundingClientRect().bottom < offset + 8;
+    els.verdictMini.classList.toggle("show", past);
+  }
+  function renderNetworkError(message, opts) {
     // Clear every stale result panel: an old proof/repair must never sit
     // beside a fresh error as if it were current.
     state.currentSolution = null;
@@ -367,9 +494,17 @@
     els.verdictIcon.appendChild(makeSvgIcon("UNKNOWN"));
     els.verdictStatusLabel.textContent = "ERROR";
     els.verdictHeadline.textContent = t("backendFailed");
+    syncVerdictMini("ERROR", els.verdictHeadline.textContent);
     els.verdictDetail.textContent = message;
     clearNode(els.verdictTelemetry);
-    clearNode(els.validationErrorsBox); els.validationErrorsBox.hidden = true;
+    clearNode(els.validationErrorsBox);
+    if(opts&&(opts.status===503||opts.status===429||opts.retry)){
+      els.validationErrorsBox.hidden=false;
+      const p=document.createElement("p");p.style.margin="0";
+      p.textContent=(opts.status?`[${opts.status}] `:"")+message;
+      els.validationErrorsBox.appendChild(p);
+      attachRetry(els.validationErrorsBox,opts);
+    }else{els.validationErrorsBox.hidden=true;}
     els.uncertaintyStrip.hidden = true;
     els.greedyCaption.hidden = true; els.greedyCaption.textContent = "";
     els.overflowAnnotation.hidden = true; els.overflowAnnotation.textContent = "";
@@ -380,21 +515,33 @@
     els.costDisclosureDetails.hidden = true; els.costDisclosure.textContent = "";
   }
 
-  function localizedHeadline(sol){
-    if(state.lang!=="bn")return sol.verdict_headline;
-    if(sol.status==="FEASIBLE")return "আপনার সপ্তাহ ধরে — ঘুম সুরক্ষিত";
-    if(sol.status==="INFEASIBLE"&&sol.certificate&&sol.certificate.shortfall_hours>0)return `এই সপ্তাহ ধরছে না — ${fmtHours(sol.certificate.shortfall_hours)} ঘাটতি`;
-    if(sol.status==="INFEASIBLE")return "কোনো বৈধ সাজানো নেই — কাজগুলো সময়ে ধাক্কা খাচ্ছে";
-    if(sol.status==="UNKNOWN")return "এখনো সিদ্ধান্ত নয় — সময় শেষ";
-    return "তথ্য ঠিক নয়";
-  }
-  function localizedDetail(sol){
-    if(state.lang!=="bn")return sol.verdict_detail;
-    const req=state.currentRequest||{};
-    if(sol.status==="FEASIBLE")return `${fmtNum((req.tasks||[]).length,0)}টি কাজ সাজানো হয়েছে, প্রতি রাতে ${fmtHours(req.sleep_hours_per_night||0)} ঘুম সুরক্ষিত রেখে।`;
-    if(sol.status==="INFEASIBLE"&&sol.certificate){const c=sol.certificate;return `${c.minimal_conflict_titles.join(", ")} কাজে ${fmtHours(c.required_hours)} লাগবে, কিন্তু ঘুম না কেটে মাত্র ${fmtHours(c.available_hours)} পাওয়া যাবে।`;}
-    if(sol.status==="UNKNOWN")return "সময়সীমার মধ্যে প্রমাণ পাওয়া যায়নি। এটাকে অসম্ভব ধরা হয়নি।";
-    return "কিছু তথ্য যাচাইয়ে ব্যর্থ হয়েছে। নিচের ভুলগুলো ঠিক করুন।";
+  function localizedHeadline(sol){return state.lang==="bn"||!sol.verdict_headline?FWI18N.headline(sol,state.lang):sol.verdict_headline;}
+  function localizedDetail(sol){return state.lang==="bn"||!sol.verdict_detail?FWI18N.detail(sol,state.currentRequest||{},state.lang):sol.verdict_detail;}
+  function renderPartialAndSlack(sol) {
+    const pp = sol.partial_plan, L = state.lang;
+    clearNode(els.partialPlan); clearNode(els.slackStrip);
+    els.partialPlan.hidden = !pp;
+    if (pp) {
+      const total = (pp.placed_hours + pp.unplaced_hours) || 1;
+      const bar = document.createElement("div"); bar.className = "plan-bar";
+      bar.setAttribute("role", "img"); bar.setAttribute("aria-label", FWI18N.partialSummary(pp, L));
+      const ok = document.createElement("span"); ok.className = "plan-bar-placed"; ok.style.width = (100 * pp.placed_hours / total).toFixed(1) + "%";
+      const gap = document.createElement("span"); gap.className = "plan-bar-unplaced"; gap.style.width = (100 * pp.unplaced_hours / total).toFixed(1) + "%";
+      bar.append(ok, gap);
+      const sum = document.createElement("p"); sum.textContent = FWI18N.partialSummary(pp, L);
+      const ul = document.createElement("ul"); ul.className = "unplaced-list";
+      FWI18N.unplacedItems(pp, L).forEach(x => { const li = document.createElement("li"); li.textContent = x; ul.appendChild(li); });
+      const note = document.createElement("p"); note.className = "proof-definition"; note.textContent = L === "bn" ? FWI18N.tpl("bn", "partialBasis") : (pp.basis || FWI18N.tpl("en", "partialBasis"));
+      els.partialPlan.append(sum, bar, ul, note);
+    }
+    const sl = sol.slack_per_day || [];
+    els.slackStrip.hidden = !sl.length;
+    if (sl.length) {
+      const h = document.createElement("strong"); h.textContent = FWI18N.tpl(L, "slackTitle");
+      const ul = document.createElement("ul"); ul.className = "slack-list";
+      FWI18N.slackItems(sl, L).forEach(x => { const li = document.createElement("li"); li.textContent = x; ul.appendChild(li); });
+      els.slackStrip.append(h, ul);
+    }
   }
   function renderVerdict() {
     const sol = state.currentSolution;
@@ -405,6 +552,7 @@
     els.verdictIcon.appendChild(makeSvgIcon(sol.status));
     els.verdictStatusLabel.textContent = sol.status;
     els.verdictHeadline.textContent = localizedHeadline(sol);
+    syncVerdictMini(sol.status, els.verdictHeadline.textContent);
     els.verdictDetail.textContent = localizedDetail(sol);
 
     clearNode(els.verdictTelemetry);
@@ -414,6 +562,7 @@
         `Wall: ${fmtNum(sol.stats.wall_time_s, 3)}s`,
         `Protected Sleep: ${fmtHours(sol.stats.sleep_slots_protected * 0.5)}`,
         `Task Effort: ${fmtHours(sol.stats.task_slots_required * 0.5)}`,
+        `${t("focusBlocks")}: ${fmtNum(sol.stats.focus_blocks||0,0)} · ${t("contextSwitches")}: ${fmtNum(sol.stats.context_switches||0,0)}`,
       ];
       if (sol.stats.global_budget_s) {
         items.push(
@@ -450,14 +599,12 @@
     if (sol.uncertainty) {
       els.uncertaintyStrip.hidden = false;
       const u = sol.uncertainty;
-      const st=(x)=>state.lang==="bn"?({FEASIBLE:"ধরে",INFEASIBLE:"ধরে না",UNKNOWN:"অজানা",INVALID:"ভুল"}[x]||x):x;
+      const st=(x)=>FWI18N.statusName(x,state.lang);
       els.bandLow.textContent = `${t("low")} (${fmtHours(u.low_total_hours)}): ${st(u.low_status)}`;
       els.bandExpected.textContent = `${t("expected")} (${fmtHours(u.expected_total_hours)}): ${st(u.expected_status)}`;
       els.bandHigh.textContent = `${t("high")} (${fmtHours(u.high_total_hours)}): ${st(u.high_status)}`;
-      els.bandVerdict.textContent = state.lang==="bn"?({robustly_feasible:"শক্তভাবে ধরে",fragile:"নড়বড়ে",infeasible:"ধরে না",unknown:"অজানা",invalid:"ভুল"}[u.label]||u.label):u.label.toUpperCase();
-      els.uncertaintyCaption.textContent = state.lang==="bn"
-        ? "সততা নোট: শুধু দেওয়া কাজ, স্থির ব্লক, ঘুম ও দৈনিক সীমার উপর প্রমাণ। সময় শেষ হলে অসম্ভব ধরা হয় না।"
-        : `${u.explanation} Honesty note: CP-SAT checks feasibility only over modeled tasks, fixed blocks, sleep, and daily caps; UNKNOWN timeouts are never treated as infeasible.`;
+      els.bandVerdict.textContent = FWI18N.sensitivityLabel(u.label, state.lang);
+      els.uncertaintyCaption.textContent = FWI18N.sensitivityCaption(u, state.lang);
     } else {
       els.uncertaintyStrip.hidden = true;
     }
@@ -504,20 +651,19 @@
     if (sol.status === "INFEASIBLE" && sol.certificate) {
       const c = sol.certificate;
       els.overflowAnnotation.hidden = false;
-      els.overflowAnnotation.textContent = state.lang==="bn"
-        ? `${formatShortDayTime(c.window_end)} এর আগে ${fmtHours(c.shortfall_hours)} কাজের জায়গা নেই — ${c.minimal_conflict_titles.join(", ")} কাজে ${fmtHours(c.required_hours)} লাগবে, ঘুম না কেটে মাত্র ${fmtHours(c.available_hours)} খালি। ক্রম অনুযায়ী ফিক্স দেখুন।`
-        : `No slot for ${c.shortfall_hours.toFixed(1)}h of work before ${formatShortDayTime(c.window_end)} — ${c.minimal_conflict_titles.join(", ")} need ${c.required_hours.toFixed(1)}h but only ${c.available_hours.toFixed(1)}h are free without cutting sleep. See ranked fixes.`;
+      els.overflowAnnotation.textContent = FWI18N.overflow(c, state.lang);
     } else {
       els.overflowAnnotation.hidden = true;
       els.overflowAnnotation.textContent = "";
     }
+    renderPartialAndSlack(sol);
 
     const days = buildDayList();
     const sleepBlocks = sol.sleep_windows || [];
     const greedyBlocks=(sol.greedy_comparison&&sol.greedy_comparison.greedy_blocks)||[];
     const mainBlocks = isGreedy
       ? (sol.scheduled_blocks || []).filter((b) => b.kind === "fixed").concat(greedyBlocks)
-      : (sol.status==="INFEASIBLE" ? (sol.scheduled_blocks||[]).concat(greedyBlocks.map(b=>({...b,partial:true}))) : sol.scheduled_blocks || []);
+      : (sol.status==="INFEASIBLE" ? (sol.scheduled_blocks||[]).concat(((sol.partial_plan&&sol.partial_plan.blocks)||greedyBlocks).map(b=>({...b,partial:true}))) : sol.scheduled_blocks || []);
 
     const allBlocks = sleepBlocks.concat(mainBlocks);
 
@@ -728,6 +874,18 @@
       }
       els.proofBody.appendChild(ul);
 
+      const basis = document.createElement("p");
+      basis.className = "proof-definition cert-disclosure";
+      basis.textContent = state.lang==="bn"
+        ? `${t("certBasis")}: ${FWI18N.capacityBasis(c, state.currentRequest||{}, "bn")}`
+        : `${t("certBasis")}: ${c.capacity_basis||c.shortfall_definition}`;
+      els.proofBody.appendChild(basis);
+      if(state.lang==="bn"||(c.model_assumptions&&c.model_assumptions.length)){
+        const ah=document.createElement("strong");ah.style.fontSize="0.875rem";ah.textContent=t("certAssumptions");
+        const aul=document.createElement("ul");aul.className="conflict-list cert-assumptions";
+        (state.lang==="bn"?FWI18N.assumptions(c,"bn"):c.model_assumptions).forEach(a=>{const li=document.createElement("li");li.textContent=a;aul.appendChild(li);});
+        els.proofBody.append(ah,aul);
+      }
       const tech = document.createElement("details");
       tech.className = "technical-details";
       const techSummary = document.createElement("summary");
@@ -854,6 +1012,11 @@
       btn.className = rep.fixes_infeasibility ? "btn btn-primary" : "btn btn-secondary";
       btn.textContent = rep.fixes_infeasibility ? t("applyFix") : t("preview");
       btn.addEventListener("click", () => {
+        // Snapshot the exact pre-repair week (including the student's
+        // own edits) so Undo fix restores it, never the scenario
+        // original with those edits discarded.
+        state.undoRequest=JSON.parse(JSON.stringify(state.currentRequest));
+        state.originalRequest=JSON.parse(JSON.stringify(state.currentRequest));
         runSolve(rep.patched_request);
       });
       card.appendChild(btn);
@@ -881,13 +1044,21 @@
       const tr = document.createElement("tr");
       const mk=(type,val,label)=>{const i=document.createElement("input");i.type=type;i.value=val;i.setAttribute("aria-label",label);i.className="inline-edit";return i;};
       const titleIn=mk("text",task.title,t("title")); titleIn.maxLength=160;
-      const effIn=mk("number",task.effort_hours,t("effortH")); effIn.min="0.5";effIn.step="0.5";effIn.style.width="5.5em";
+      const effIn=mk("number",task.effort_hours,t("effortH")); effIn.min="0.5";effIn.max=String(BOUNDS.effort[1]);effIn.step="0.5";effIn.style.width="5.5em";
       const esIn=mk("datetime-local",toDatetimeLocalValue(task.earliest_start),t("earliest"));
       const dlIn=mk("datetime-local",toDatetimeLocalValue(task.deadline),t("deadlinePlain"));
       const optIn=document.createElement("input");optIn.type="checkbox";optIn.checked=!!task.optional;optIn.setAttribute("aria-label",t("optional"));
       const splitIn=document.createElement("input");splitIn.type="checkbox";splitIn.checked=task.splittable!==false;splitIn.setAttribute("aria-label",t("splittable"));
+      const editStatus=document.createElement("span");editStatus.className="edit-status";editStatus.setAttribute("role","status");editStatus.setAttribute("aria-live","polite");
+      const flag=(input,msg)=>{[titleIn,effIn,esIn,dlIn].forEach(i=>i.removeAttribute("aria-invalid"));
+        if(input)input.setAttribute("aria-invalid","true");
+        editStatus.textContent=msg;editStatus.dataset.state=msg===t("editChecking")?"checking":"error";};
       const save=()=>{const nt=titleIn.value.trim(),ne=Number(effIn.value);
-        if(!nt||!dlIn.value||!(ne>0))return;
+        if(!nt)return flag(titleIn,t("editTitle"));
+        if(!Number.isFinite(ne)||ne<=0||ne>168)return flag(effIn,t("editEffort"));
+        if(!dlIn.value)return flag(dlIn,t("editDeadline"));
+        if(esIn.value&&esIn.value>=dlIn.value)return flag(esIn,t("editWindow"));
+        flag(null,t("editChecking"));
         Object.assign(state.currentRequest.tasks[idx],{title:nt,effort_hours:ne,earliest_start:esIn.value||null,deadline:dlIn.value,optional:optIn.checked,splittable:splitIn.checked});
         readPolicyInputsIntoRequest(); runSolve(state.currentRequest);};
       [titleIn,effIn,esIn,dlIn,optIn,splitIn].forEach(i=>i.addEventListener("change",save));
@@ -901,7 +1072,7 @@
       const td5=document.createElement("td");
       const del=document.createElement("button");del.type="button";del.className="btn btn-secondary btn-sm";del.textContent=t("remove");
       del.addEventListener("click",()=>{state.currentRequest.tasks.splice(idx,1);runSolve(state.currentRequest);});
-      td5.appendChild(del);tr.appendChild(td5);
+      td5.append(del,editStatus);tr.appendChild(td5);
       els.tasksTbody.appendChild(tr);
     });
   }
@@ -918,13 +1089,19 @@
       const kind=document.createElement("select");kind.setAttribute("aria-label",t("kind"));
       ["class","lab","work","personal","other"].forEach(k=>{const o=document.createElement("option");o.value=k;o.textContent=k;kind.appendChild(o);});
       kind.value=fb.kind||"other";
-      const save=()=>{if(!ti.value.trim()||!st.value||!en.value||en.value<=st.value)return;
+      const editStatus=document.createElement("span");editStatus.className="edit-status";editStatus.setAttribute("role","status");editStatus.setAttribute("aria-live","polite");
+      const flag=(input,msg)=>{[ti,st,en].forEach(i=>i.removeAttribute("aria-invalid"));
+        if(input)input.setAttribute("aria-invalid","true");
+        editStatus.textContent=msg;editStatus.dataset.state=msg===t("editChecking")?"checking":"error";};
+      const save=()=>{if(!ti.value.trim())return flag(ti,t("editFixedTitle"));
+        if(!st.value||!en.value||en.value<=st.value)return flag(en,t("editFixedWindow"));
+        flag(null,t("editChecking"));
         Object.assign(state.currentRequest.fixed_blocks[idx],{title:ti.value.trim(),start:st.value,end:en.value,kind:kind.value});
         runSolve(state.currentRequest);};
       [ti,st,en,kind].forEach(i=>i.addEventListener("change",save));
       const del=document.createElement("button");del.type="button";del.className="btn btn-secondary btn-sm";del.textContent=t("remove");
       del.addEventListener("click",()=>{state.currentRequest.fixed_blocks.splice(idx,1);runSolve(state.currentRequest);});
-      row.append(ti,st,en,kind,del);els.fixedList.appendChild(row);
+      row.append(ti,st,en,kind,del,editStatus);els.fixedList.appendChild(row);
     });
   }
 
@@ -940,9 +1117,11 @@
 
   function loadScenario(scenarioKey) {
     if (!state.demoBundle) return;
+    cancelPendingSolve();
     const scenario = state.demoBundle.scenarios[scenarioKey];
     if (!scenario) return;
     state.originalRequest = JSON.parse(JSON.stringify(scenario.request));
+    state.undoRequest = null;
     state.currentRequest = JSON.parse(JSON.stringify(scenario.request));
     state.currentSolution = JSON.parse(JSON.stringify(scenario.initial_solution));
     state.viewMode = "cpsat";
@@ -983,7 +1162,7 @@
     els.parseErrorBox.hidden = true;
     if(els.noticeAnchorNote){
       els.noticeAnchorNote.hidden=!state.noticeAnchored;
-      els.noticeAnchorNote.textContent=state.noticeAnchored?t("anchored"):"";
+      els.noticeAnchorNote.textContent=state.noticeAnchored?t("anchored")+(state.noticeAnchorDetail?` (${state.noticeAnchorDetail})`:""):"";
     }
     els.evidenceWorkspace.hidden = false;
     els.chkConfirmEvidence.checked = false;
@@ -1064,8 +1243,47 @@
     });
   }
 
+  function shiftDemoBundleDates(bundle){
+    // Prebaked fallback bundle: shift every ISO date by whole days so
+    // the crunch week starts next Monday, preserving all gaps/times.
+    try{
+      const start=bundle.scenarios.sust_crunch_week.request.start_datetime;
+      const base=wallDate(start); if(!base)return bundle;
+      const now=new Date(); const monday=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+      monday.setDate(monday.getDate()+(((8-monday.getDay())%7)||7));
+      const delta=Math.round((monday-new Date(base.getFullYear(),base.getMonth(),base.getDate()))/(1000*60*60*24));
+      if(!delta)return bundle;
+      const shift=(s)=>s.replace(/(\d{4})-(\d{2})-(\d{2})/g,(m,y,mo,d)=>{
+        const dt=new Date(+y,+mo-1,+d+delta),p=n=>String(n).padStart(2,"0");
+        return `${dt.getFullYear()}-${p(dt.getMonth()+1)}-${p(dt.getDate())}`;});
+      return JSON.parse(shift(JSON.stringify(bundle)));
+    }catch(_e){return bundle;}
+  }
+  function setPanelOpen(panel,open){
+    if(!panel)return;
+    panel.classList.toggle("panel-collapsed",!open);
+    const btn=panel.querySelector(".disclosure-btn");
+    if(btn){btn.setAttribute("aria-expanded",String(open));btn.textContent=open?t("hidePanel"):t("showPanel");}
+  }
+  function initDisclosure(){
+    // Progressive disclosure: verdict + proof + repairs stay open;
+    // schedule/tasks/evidence get a Show/Hide toggle, collapsed by
+    // default on small screens so the verdict is not buried.
+    const small=window.matchMedia&&window.matchMedia("(max-width: 800px)").matches;
+    document.querySelectorAll(".panel-schedule,.panel-tasks,.panel-evidence").forEach((panel,i)=>{
+      const header=panel.querySelector(".panel-header"); if(!header||header.querySelector(".disclosure-btn"))return;
+      if(!panel.id)panel.id="disclosure-panel-"+i;
+      const btn=document.createElement("button");
+      btn.type="button";btn.className="btn btn-secondary btn-sm disclosure-btn";
+      btn.setAttribute("aria-controls",panel.id);
+      btn.addEventListener("click",()=>setPanelOpen(panel,panel.classList.contains("panel-collapsed")));
+      header.appendChild(btn);
+      setPanelOpen(panel,!small);
+    });
+  }
   async function init() {
     applyI18n();
+    initDisclosure();
     try {
       const healthResp = await fetch("/health");
       if (healthResp.ok) {
@@ -1081,8 +1299,17 @@
     }
 
     try {
-      const demoResp = await fetch("/demo");
-      const demo = await demoResp.json();
+      let demo;
+      try{
+        const demoResp = await fetch("/demo");
+        if(!demoResp.ok)throw new Error("demo "+demoResp.status);
+        demo = await demoResp.json();
+      }catch(_e){
+        // Prebaked static demo (service-worker cached): first paint
+        // never waits on CP-SAT, even on a cold/offline load.
+        const fb = await fetch("/static/demo-fallback.json");
+        demo = shiftDemoBundleDates(await fb.json());
+      }
       state.demoBundle = demo;
       els.syntheticBadge.hidden = false;
       els.syntheticBadge.textContent = "SYNTHETIC DEMO DATA";
@@ -1100,14 +1327,14 @@
         els.sampleNoticeBar.appendChild(btn);
       }
 
+      // Deterministic first load: every visitor first sees the same
+      // pre-solved crunch week. A saved week is offered, not auto-run,
+      // so first paint never depends on stale local state or /solve.
+      loadScenario("sust_crunch_week");
       const saved = restoreRequest();
-      if (saved) {
-        state.originalRequest = JSON.parse(JSON.stringify(saved.original || saved.current));
-        state.currentRequest = JSON.parse(JSON.stringify(saved.current));
-        els.syntheticBadge.hidden = true;
-        await runSolve(saved.current);
-      } else {
-        loadScenario("sust_crunch_week");
+      if (saved && els.btnRestoreSaved) {
+        state.savedRequest = saved;
+        els.btnRestoreSaved.hidden = false;
       }
     } catch (_err) {
       renderNetworkError("Failed to load initial demo from /demo.");
@@ -1120,17 +1347,28 @@
     try { localStorage.setItem(LANG_KEY, state.lang); } catch (_e) {}
     applyI18n();
     if (state.currentSolution) renderAll(); if(state.lastParsed) renderParsedEvidence(state.lastParsed);
+    if(els.guidedPanel&&!els.guidedPanel.hidden)showTourStep();
+  });
+  if (els.btnRestoreSaved) els.btnRestoreSaved.addEventListener("click", () => {
+    if(!state.savedRequest)return;
+    state.originalRequest = JSON.parse(JSON.stringify(state.savedRequest.original || state.savedRequest.current));
+    els.syntheticBadge.hidden = true;
+    els.btnRestoreSaved.hidden = true;
+    runSolve(JSON.parse(JSON.stringify(state.savedRequest.current)));
   });
   if (els.btnReset) els.btnReset.addEventListener("click", () => {
     clearPersistedRequest();
+    state.savedRequest = null;
+    if(els.btnRestoreSaved)els.btnRestoreSaved.hidden = true;
     loadScenario("sust_crunch_week");
   });
   els.btnDemoCrunch.addEventListener("click", () => loadScenario("sust_crunch_week"));
   els.btnDemoGreedy.addEventListener("click", () => loadScenario("greedy_counterexample"));
 
   els.btnRevert.addEventListener("click", () => {
-    if (state.originalRequest) {
-      runSolve(JSON.parse(JSON.stringify(state.originalRequest)));
+    const target=state.undoRequest||state.originalRequest;
+    if (target) {
+      runSolve(JSON.parse(JSON.stringify(target)));
     }
   });
 
@@ -1202,7 +1440,16 @@ const refDt = noticeReferenceIso();
           reference_datetime: refDt,
         }),
       });
-      const data = await resp.json();
+      let data=null;
+      try{data=await resp.json();}catch(_e){data=null;}
+      if(!resp.ok&&(!data||!Array.isArray(data.tasks))){
+        const detail=detailText(data)||(resp.status===503?t("serverBusy"):resp.status===429?t("rateLimited"):`Request failed (${resp.status}).`);
+        els.parseErrorBox.hidden=false;clearNode(els.parseErrorBox);
+        const p=document.createElement("p");p.style.margin="0";p.textContent=`[${resp.status}] ${detail}`;
+        els.parseErrorBox.appendChild(p);
+        attachRetry(els.parseErrorBox,{status:resp.status,retryAfter:retryAfterSeconds(resp),retry:()=>els.btnParseNotice.click()});
+        return;
+      }
       state.noticeAnchored=false;
       if(data&&Array.isArray(data.tasks)){
         for(const tk of data.tasks){ if(anchorParsedTaskDates(tk))state.noticeAnchored=true; }
@@ -1212,8 +1459,11 @@ const refDt = noticeReferenceIso();
       }
       renderParsedEvidence(data);
     } catch (_e) {
-      els.parseErrorBox.hidden = false;
-      els.parseErrorBox.textContent = "Failed to reach /parse-notice endpoint.";
+      els.parseErrorBox.hidden = false;clearNode(els.parseErrorBox);
+      const p=document.createElement("p");p.style.margin="0";
+      p.textContent=state.lang==="bn"?"সার্ভারে পৌঁছানো যায়নি।":"Failed to reach /parse-notice endpoint.";
+      els.parseErrorBox.appendChild(p);
+      attachRetry(els.parseErrorBox,{retry:()=>els.btnParseNotice.click()});
     }
   });
 
@@ -1274,21 +1524,38 @@ const refDt = noticeReferenceIso();
     (req.tasks||[]).forEach(tk=>lines.push(`- ${tk.title} — ${tk.effort_hours}h, due ${tk.deadline}${tk.optional?" (optional)":""}`));
     if(sol.certificate){const c=sol.certificate;lines.push("","## Why it cannot fit",
       `Required ${c.required_hours}h, available ${c.available_hours}h, shortfall ${c.shortfall_hours}h (${c.window_start} → ${c.window_end}).`,
-      `Clashing: ${c.minimal_conflict_titles.join(", ")}`);}
+      `Clashing: ${c.minimal_conflict_titles.join(", ")}`,
+      `Minimality proven: ${c.minimality_proven}. ${c.capacity_basis||""}`,
+      ...(c.model_assumptions||[]).map(a=>`- ${a}`));}
     if(sol.repairs&&sol.repairs.length){lines.push("","## Ranked fixes");
       sol.repairs.forEach(r=>lines.push(`${r.rank}. ${r.description} [${r.resulting_status}]`));}
     if(sol.renegotiation_draft)lines.push("","## Message you can send","",sol.renegotiation_draft);
     download("feasibleweek-summary.md",lines.join("\n"),"text/markdown");}
-  function icsDate(iso){const d=new Date(iso);return d.toISOString().replace(/[-:]/g,"").replace(/\.\d{3}/,"");}
+  function icsStampUtc(d){return d.toISOString().replace(/[-:]/g,"").replace(/\.\d{3}/,"");}
+  function icsWall(iso){
+    // Floating wall time: export the clock time the student sees
+    // (09:00 class stays 09:00), never a UTC conversion that shifts
+    // the event when the calendar app is in another timezone.
+    const m=String(iso||"").match(/^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})(?::(\d{2}))?/);
+    if(m)return `${m[1]}${m[2]}${m[3]}T${m[4]}${m[5]}${m[6]||"00"}`;
+    const d=new Date(iso);const p=n=>String(n).padStart(2,"0");
+    return `${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}T${p(d.getHours())}${p(d.getMinutes())}00`;
+  }
+  function icsFold(line){
+    // RFC 5545: fold long lines at 75 octets with CRLF + one space.
+    const enc=new TextEncoder();let out="",cur="";
+    for(const ch of line){if(enc.encode(cur+ch).length>74){out+=cur+"\r\n ";cur=ch;}else cur+=ch;}
+    return out+cur;
+  }
   function exportIcs(){const sol=state.currentSolution;if(!sol)return;
-    const esc=x=>String(x).replace(/\\/g,"\\\\").replace(/;/g,"\\;").replace(/,/g,"\\,").replace(/\n/g,"\\n");
+    const esc=x=>String(x).replace(/\\/g,"\\\\").replace(/;/g,"\\;").replace(/,/g,"\\,").replace(/\r?\n/g,"\\n");
     const evs=[...(sol.scheduled_blocks||[]),...(sol.sleep_windows||[])];
-    const out=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//FeasibleWeek//EN"];
-    evs.forEach((b,i)=>{out.push("BEGIN:VEVENT",`UID:fw-${i}-${Date.parse(b.start)}@feasibleweek`,
-      `DTSTAMP:${icsDate(new Date().toISOString())}`,`DTSTART:${icsDate(b.start)}`,`DTEND:${icsDate(b.end)}`,
+    const out=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//FeasibleWeek//EN","CALSCALE:GREGORIAN"];
+    evs.forEach((b,i)=>{out.push("BEGIN:VEVENT",`UID:fw-${i}-${icsWall(b.start)}@feasibleweek`,
+      `DTSTAMP:${icsStampUtc(new Date())}`,`DTSTART:${icsWall(b.start)}`,`DTEND:${icsWall(b.end)}`,
       `SUMMARY:${esc(b.label)} (${b.kind})`,"END:VEVENT");});
     out.push("END:VCALENDAR");
-    download("feasibleweek.ics",out.join("\r\n"),"text/calendar");}
+    download("feasibleweek.ics",out.map(icsFold).join("\r\n"),"text/calendar");}
   if(els.btnExportMd)els.btnExportMd.addEventListener("click",exportMarkdown);
   if(els.btnExportIcs)els.btnExportIcs.addEventListener("click",exportIcs);
   if(els.addFixedForm)els.addFixedForm.addEventListener("submit",(e)=>{e.preventDefault();
@@ -1302,20 +1569,23 @@ const refDt = noticeReferenceIso();
 
   /* --- Round 5: guided demo, disruption recovery, ICS import, PWA --- */
   const tourSteps=[
-    ["#verdict-banner","1/6 · The verdict comes first: does this week fit without cutting sleep? No planner hope — a modeled check with evidence."],
-    [".panel-proof","2/6 · Why: exact required vs available hours in the busy window, and the tasks that clash."],
-    [".panel-repairs","3/6 · Ranked fixes, each re-solved by CP-SAT. Apply one and the week is checked again; sleep never moves."],
-    [".panel-schedule","4/6 · Your week hour by hour. Compare Smart check with Simple greedy to see why a modeled check beats guessing."],
-    [".panel-evidence","5/6 · Paste a Bangla, Banglish or English notice. Every field cites its source line; you confirm before anything is added."],
-    ["#verdict-banner","6/6 · Export the summary/calendar, import your .ics timetable, or tap “Something changed” when life happens — recovery fixes are re-checked."]];
+    ["#verdict-banner","1/6 · The verdict comes first: does this week fit without cutting sleep? No planner hope — a modeled check with evidence.","১/৬ · সিদ্ধান্ত সবার আগে: ঘুম না কেটে এই সপ্তাহ ধরে কিনা? প্ল্যানারের আশা নয় — প্রমাণসহ মডেল যাচাই।"],
+    [".panel-proof","2/6 · Why: exact required vs available hours in the busy window, and the tasks that clash.","২/৬ · কেন: ব্যস্ত সময়কালে প্রয়োজন বনাম পাওয়া যাবে এমন ঘণ্টা, আর যে কাজগুলো ধাক্কা খাচ্ছে।"],
+    [".panel-repairs","3/6 · Ranked fixes, each re-solved by CP-SAT. Apply one and the week is checked again; sleep never moves.","৩/৬ · ক্রম অনুযায়ী ফিক্স, প্রতিটি আবার সমাধান করা। একটি প্রয়োগ করলে সপ্তাহ আবার যাচাই হয়; ঘুম কখনো সরে না।"],
+    [".panel-schedule","4/6 · Your week hour by hour. Compare Smart check with Simple greedy to see why a modeled check beats guessing.","৪/৬ · আপনার সপ্তাহ ঘণ্টায় ঘণ্টায়। স্মার্ট যাচাই বনাম সাধারণ গ্রিডি তুলনা করুন।"],
+    [".panel-evidence","5/6 · Paste a Bangla, Banglish or English notice. Every field cites its source line; you confirm before anything is added.","৫/৬ · বাংলা, বাংলিশ বা ইংরেজি নোটিশ পেস্ট করুন। প্রতিটি তথ্যের উৎস লাইন আছে; নিশ্চিত না করলে কিছু যোগ হয় না।"],
+    ["#verdict-banner","6/6 · Export the summary/calendar, import your .ics timetable, or tap “Something changed” when life happens — recovery fixes are re-checked.","৬/৬ · সারসংক্ষেপ/ক্যালেন্ডার রপ্তানি করুন, .ics সময়সূচি আমদানি করুন, বা “কিছু বদলে গেছে” চাপুন — পুনরুদ্ধারের ফিক্স আবার যাচাই হয়।"]];
   let tourIdx=0,tourStart=0,tourTimer=null;
   function showTourStep(){
     document.querySelectorAll(".tour-focus").forEach(el=>el.classList.remove("tour-focus"));
-    const [sel,text]=tourSteps[tourIdx];
-    els.guidedStep.textContent=text;
+    const [sel,enText,bnText]=tourSteps[tourIdx];
+    els.guidedStep.textContent=state.lang==="bn"?bnText:enText;
     els.btnGuidedBack.disabled=tourIdx===0;
-    els.btnGuidedNext.textContent=tourIdx===tourSteps.length-1?"Finish":"Next";
+    els.btnGuidedBack.textContent=t("back");
+    els.btnGuidedEnd.textContent=t("endTour");
+    els.btnGuidedNext.textContent=tourIdx===tourSteps.length-1?t("finish"):t("next");
     const target=document.querySelector(sel);
+    if(target&&target.classList.contains("panel"))setPanelOpen(target,true);
     if(target){target.classList.add("tour-focus");target.scrollIntoView({behavior:reducedMotion?"auto":"smooth",block:"center"});}
   }
   function endTour(){els.guidedPanel.hidden=true;document.querySelectorAll(".tour-focus").forEach(el=>el.classList.remove("tour-focus"));if(tourTimer)clearInterval(tourTimer);tourTimer=null;}
@@ -1324,7 +1594,7 @@ const refDt = noticeReferenceIso();
     tourIdx=0;tourStart=Date.now();els.guidedPanel.hidden=false;showTourStep();
     if(tourTimer)clearInterval(tourTimer);
     tourTimer=setInterval(()=>{const left=Math.max(0,60-Math.floor((Date.now()-tourStart)/1000));
-      els.guidedTimer.textContent=`Guided demo · about ${left}s left (take as long as you need)`;},500);
+      els.guidedTimer.textContent=t("tourLeft").replace("{s}",fmtNum(left,0));},500);
   });
   if(els.btnGuidedNext)els.btnGuidedNext.addEventListener("click",()=>{if(tourIdx>=tourSteps.length-1)endTour();else{tourIdx++;showTourStep();}});
   if(els.btnGuidedBack)els.btnGuidedBack.addEventListener("click",()=>{tourIdx=Math.max(0,tourIdx-1);showTourStep();});
@@ -1344,44 +1614,180 @@ const refDt = noticeReferenceIso();
     document.querySelector(".panel-repairs")?.scrollIntoView({behavior:reducedMotion?"auto":"smooth",block:"center"});
   });
 
-  function parseIcsDate(value){
+  function zonedWallToDate(y,mo,d,h,mi,s,tzid){
+    // Wall time in an IANA zone -> instant, via Intl offset probing.
+    try{
+      const guess=Date.UTC(y,mo-1,d,h,mi,s);
+      const parts=new Intl.DateTimeFormat("en-US",{timeZone:tzid,hour12:false,
+        year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit"})
+        .formatToParts(new Date(guess));
+      const g={};parts.forEach(p=>g[p.type]=+p.value);
+      const asUtc=Date.UTC(g.year,g.month-1,g.day,g.hour%24,g.minute,g.second);
+      return new Date(guess-(asUtc-guess));
+    }catch(_e){return new Date(y,mo-1,d,h,mi,s);}
+  }
+  function parseIcsDate(value,tzid){
     const v=String(value||"").trim();
     let m=v.match(/^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})?(Z)?/);
-    if(m){const d=m[7]?new Date(Date.UTC(+m[1],+m[2]-1,+m[3],+m[4],+m[5],+(m[6]||0)))
-                      :new Date(+m[1],+m[2]-1,+m[3],+m[4],+m[5],+(m[6]||0));
-      return isNaN(d)?null:d;}
+    if(m){
+      if(m[7])return new Date(Date.UTC(+m[1],+m[2]-1,+m[3],+m[4],+m[5],+(m[6]||0)));
+      if(tzid)return zonedWallToDate(+m[1],+m[2],+m[3],+m[4],+m[5],+(m[6]||0),tzid);
+      // Floating time: keep the wall clock exactly as written.
+      return new Date(+m[1],+m[2]-1,+m[3],+m[4],+m[5],+(m[6]||0));
+    }
     m=v.match(/^(\d{4})(\d{2})(\d{2})$/);
     if(m)return new Date(+m[1],+m[2]-1,+m[3]);
     const d=new Date(v);return isNaN(d)?null:d;
   }
+  function icsUnescape(v){
+    return String(v).replace(/\\n/gi,"\n").replace(/\\,/g,",").replace(/\\;/g,";").replace(/\\\\/g,"\\");
+  }
   function parseIcs(text){
     const unfolded=String(text).replace(/\r\n[ \t]/g,"").replace(/\n[ \t]/g,"");
-    const events=[];let cur=null;
+    const raw=[];let cur=null;
     for(const line of unfolded.split(/\r?\n/)){
-      if(line==="BEGIN:VEVENT")cur={};
-      else if(line==="END:VEVENT"){if(cur&&cur.start&&cur.end&&cur.end>cur.start)events.push(cur);cur=null;}
+      if(line==="BEGIN:VEVENT")cur={exdates:[]};
+      else if(line==="END:VEVENT"){
+        if(cur&&cur.start&&!cur.end&&cur.allDay)cur.end=new Date(cur.start.getFullYear(),cur.start.getMonth(),cur.start.getDate()+1);
+        if(cur&&cur.start&&cur.end&&cur.end>cur.start)raw.push(cur);
+        cur=null;
+      }
       else if(cur){const i=line.indexOf(":");if(i<0)continue;
-        const key=line.slice(0,i).split(";")[0].toUpperCase(),val=line.slice(i+1);
-        if(key==="SUMMARY")cur.title=val.replace(/\\,/g,",").replace(/\\;/g,";").replace(/\\n/gi," ").slice(0,160);
-        if(key==="DTSTART")cur.start=parseIcsDate(val);
-        if(key==="DTEND")cur.end=parseIcsDate(val);
-        if(key==="DURATION"&&cur.start&&!cur.end){const dm=val.match(/PT(?:(\d+)H)?(?:(\d+)M)?/);
-          if(dm)cur.end=new Date(cur.start.getTime()+((+dm[1]||0)*60+(+dm[2]||0))*60000);}}}
+        const head=line.slice(0,i),key=head.split(";")[0].toUpperCase(),val=line.slice(i+1);
+        const tz=(head.match(/TZID=([^;:]+)/i)||[])[1];
+        if(key==="SUMMARY")cur.title=icsUnescape(val).replace(/\n/g," ").slice(0,160);
+        if(key==="UID")cur.uid=val.trim();
+        if(key==="DTSTART"){cur.start=parseIcsDate(val,tz);cur.allDay=/^\d{8}$/.test(val.trim());}
+        if(key==="DTEND")cur.end=parseIcsDate(val,tz);
+        if(key==="RECURRENCE-ID")cur.recurrenceId=parseIcsDate(val,tz);
+        if(key==="EXDATE")val.split(",").forEach(v=>{const d=parseIcsDate(v.trim(),tz);if(d)cur.exdates.push(d);});
+        if(key==="RRULE")cur.rrule=val.trim();
+        if(key==="DURATION"&&cur.start&&!cur.end){
+          const dm=val.match(/^P(?:(\d+)W)?(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?)?$/);
+          if(dm)cur.end=new Date(cur.start.getTime()+(((+dm[1]||0)*7+(+dm[2]||0))*24*60+(+dm[3]||0)*60+(+dm[4]||0))*60000+(+dm[5]||0)*1000);}}
+      }
+    // RECURRENCE-ID overrides replace that one generated occurrence.
+    const overrides=new Map();
+    raw.filter(e=>e.recurrenceId).forEach(e=>{
+      overrides.set(`${e.uid||""}|${e.recurrenceId.getTime()}`,e);
+    });
+    const events=[];let unsupported=0;
+    const MAX_OCCURRENCES=100;
+    function expand(ev){
+      if(!ev.rrule)return [ev];
+      const parts={};
+      ev.rrule.split(";").forEach(kv=>{const i=kv.indexOf("=");if(i>0)parts[kv.slice(0,i).toUpperCase()]=kv.slice(i+1).toUpperCase();});
+      const freq=parts.FREQ;
+      if(!["DAILY","WEEKLY","MONTHLY","YEARLY"].includes(freq)){unsupported++;return [ev];}
+      const interval=Math.max(1,parseInt(parts.INTERVAL||"1",10)||1);
+      const count=parts.COUNT?Math.max(1,parseInt(parts.COUNT,10)||1):null;
+      const until=parts.UNTIL?parseIcsDate(parts.UNTIL,null):null;
+      const durationMs=ev.end-ev.start;
+      const exSet=new Set((ev.exdates||[]).map(d=>d.getTime()));
+      const exDays=new Set((ev.exdates||[]).map(d=>`${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`));
+      const starts=[];
+      const horizonMs=new Date(ev.start.getFullYear(),ev.start.getMonth(),ev.start.getDate()+366,ev.start.getHours(),ev.start.getMinutes()).getTime();
+      function accept(d){
+        if(!d||isNaN(d))return true;
+        if(until&&d>until&&!(ev.allDay&&d.getFullYear()===until.getFullYear()&&d.getMonth()===until.getMonth()&&d.getDate()===until.getDate()))return false;
+        if(d.getTime()>horizonMs)return false;
+        if(count!==null&&starts.length>=count)return false;
+        if(starts.length>=MAX_OCCURRENCES)return false;
+        starts.push(new Date(d));
+        return count===null||starts.length<count;
+      }
+      const at=(base,y,mo,da)=>new Date(y,mo,da,base.getHours(),base.getMinutes(),base.getSeconds());
+      if(freq==="DAILY"){
+        for(let k=0;k<1000;k++){
+          const d=at(ev.start,ev.start.getFullYear(),ev.start.getMonth(),ev.start.getDate()+k*interval);
+          if(!accept(d))break;
+        }
+      }else if(freq==="WEEKLY"){
+        const dayMap={SU:0,MO:1,TU:2,WE:3,TH:4,FR:5,SA:6};
+        let byday=(parts.BYDAY||"").split(",").map(x=>dayMap[x.replace(/^[+-]?\d+/,"")]).filter(x=>x!==undefined);
+        if(!byday.length)byday=[ev.start.getDay()];
+        // Week containing DTSTART, Monday-based (RFC default WKST=MO).
+        const monday=new Date(ev.start.getFullYear(),ev.start.getMonth(),
+          ev.start.getDate()-((ev.start.getDay()+6)%7));
+        let done=false;
+        for(let w=0;w<200&&!done;w+=interval){
+          const weekDays=[...new Set(byday)].sort((a,b)=>((a+6)%7)-((b+6)%7));
+          for(const dow of weekDays){
+            const d=at(ev.start,monday.getFullYear(),monday.getMonth(),
+              monday.getDate()+w*7+((dow+6)%7));
+            if(d<ev.start)continue;
+            if(!accept(d)){done=true;break;}
+          }
+          if(count===null&&!until&&starts.length>=MAX_OCCURRENCES)break;
+        }
+        if(!starts.length||starts[0].getTime()!==ev.start.getTime()){
+          starts.unshift(new Date(ev.start));
+          if(count!==null)starts.length=Math.min(starts.length,count);
+        }
+      }else if(freq==="MONTHLY"){
+        const byMonthDay=(parts.BYMONTHDAY||"").split(",").map(x=>parseInt(x,10)).filter(x=>x>=1&&x<=31);
+        const days=byMonthDay.length?byMonthDay:[ev.start.getDate()];
+        let done=false;
+        for(let k=0;k<240&&!done;k+=interval){
+          const y=ev.start.getFullYear(),mo=ev.start.getMonth()+k;
+          for(const da of [...days].sort((a,b)=>a-b)){
+            const d=at(ev.start,y,mo,da);
+            if(d.getMonth()!==((mo%12)+12)%12)continue; // e.g. Feb 31 skipped
+            if(d<ev.start)continue;
+            if(!accept(d)){done=true;break;}
+          }
+        }
+      }else{ // YEARLY
+        for(let k=0;k<20;k+=interval){
+          const d=at(ev.start,ev.start.getFullYear()+k,ev.start.getMonth(),ev.start.getDate());
+          if(d.getMonth()!==ev.start.getMonth())continue;
+          if(!accept(d))break;
+        }
+      }
+      return starts
+        .filter(d=>!exSet.has(d.getTime())&&
+          !exDays.has(`${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`))
+        .filter(d=>!overrides.has(`${ev.uid||""}|${d.getTime()}`))
+        .map(d=>({...ev,start:d,end:new Date(d.getTime()+durationMs),rrule:null}));
+    }
+    for(const ev of raw){
+      if(ev.recurrenceId){events.push(ev);continue;}
+      events.push(...expand(ev));
+      if(events.length>=500)break;
+    }
+    events.sort((a,b)=>a.start-b.start);
+    events.unsupported=unsupported;
     return events;
   }
   if(els.icsFile)els.icsFile.addEventListener("change",async()=>{
     const file=els.icsFile.files&&els.icsFile.files[0];if(!file||!state.currentRequest)return;
     try{
-      const events=parseIcs(await file.text()).slice(0,100);
-      if(!events.length){els.icsStatus.textContent="No events found in that .ics file.";return;}
+      if(file.size>1048576){els.icsStatus.textContent=t("icsBad");return;}
+      const parsed=parseIcs(await file.text());
+      const events=parsed.slice(0,100);
+      if(!events.length){els.icsStatus.textContent=t("icsNone");return;}
       state.originalRequest=JSON.parse(JSON.stringify(state.currentRequest));
+      state.undoRequest=JSON.parse(JSON.stringify(state.currentRequest));
       state.currentRequest.fixed_blocks=state.currentRequest.fixed_blocks||[];
       const local=x=>`${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,"0")}-${String(x.getDate()).padStart(2,"0")}T${String(x.getHours()).padStart(2,"0")}:${String(x.getMinutes()).padStart(2,"0")}`;
-      events.forEach(ev=>state.currentRequest.fixed_blocks.push(
-        {id:uid("ics"),title:ev.title||"Imported event",start:local(ev.start),end:local(ev.end),kind:"other"}));
-      els.icsStatus.textContent=`Imported ${events.length} fixed block(s) — re-checking your week.`;
+      const seen=new Set(state.currentRequest.fixed_blocks.map(b=>
+        `${b.title}|${String(b.start).slice(0,16)}|${String(b.end).slice(0,16)}`));
+      let added=0,duplicates=0;
+      events.forEach(ev=>{
+        const block={id:uid("ics"),title:ev.title||"Imported event",start:local(ev.start),end:local(ev.end),kind:"other"};
+        const key=`${block.title}|${block.start}|${block.end}`;
+        if(seen.has(key)){duplicates++;return;}
+        seen.add(key);added++;
+        state.currentRequest.fixed_blocks.push(block);
+      });
+      const win=scenarioWindow();
+      const outside=win?events.filter(ev=>ev.end<=win.start||ev.start>=win.end).length:0;
+      els.icsStatus.textContent=t("icsImported").replace("{n}",fmtNum(added,0))
+        +(duplicates?" "+t("icsDuplicates").replace("{n}",fmtNum(duplicates,0)):"")
+        +(parsed.unsupported?" "+t("icsUnsupported").replace("{n}",fmtNum(parsed.unsupported,0)):"")
+        +(outside?" "+t("icsOutside").replace("{n}",fmtNum(outside,0)):"");
       runSolve(state.currentRequest);
-    }catch(_e){els.icsStatus.textContent="Could not read that .ics file.";}
+    }catch(_e){els.icsStatus.textContent=t("icsBad");}
     els.icsFile.value="";
   });
 
@@ -1402,6 +1808,12 @@ const refDt = noticeReferenceIso();
   }else{
     revealEls.forEach(el=>el.classList.add("inview"));
   }
-  addEventListener("scroll",()=>{const h=document.documentElement,p=h.scrollTop/Math.max(1,h.scrollHeight-h.clientHeight);document.querySelector(".scroll-progress")?.style.setProperty("--p",p);},{passive:true});
+  if (els.btnVerdictMiniTop) els.btnVerdictMiniTop.addEventListener("click", () => {
+    const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    els.verdictBanner.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
+  });
+  syncHeaderHeight(); updateVerdictMiniVisibility();
+  addEventListener("resize", () => { syncHeaderHeight(); updateVerdictMiniVisibility(); }, { passive: true });
+  addEventListener("scroll",()=>{const h=document.documentElement,p=h.scrollTop/Math.max(1,h.scrollHeight-h.clientHeight);document.querySelector(".scroll-progress")?.style.setProperty("--p",p);updateVerdictMiniVisibility();},{passive:true});
   document.addEventListener("DOMContentLoaded", init);
 })();

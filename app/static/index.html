@@ -4,13 +4,17 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>FeasibleWeek — Can you actually finish this week?</title>
+  <meta name="color-scheme" content="light dark">
+  <script src="/static/theme.js"></script>
   <link rel="stylesheet" href="/static/styles.css">
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="icon" href="/static/icon.svg" type="image/svg+xml">
+  <link rel="icon" href="/static/icon-192.png" sizes="192x192" type="image/png">
+  <link rel="apple-touch-icon" href="/static/icon-192.png">
   <meta name="theme-color" content="#0f4c3a">
 </head>
 <body>
-  <a class="skip-link" href="#verdict-banner">Skip to solver verdict</a>
+  <a class="skip-link" href="#verdict-banner" data-i18n="skipVerdict">Skip to solver verdict</a>
 
   <header class="ledger-header">
     <div class="header-brand">
@@ -23,8 +27,14 @@
       </p>
     </div>
 
-    <div class="header-actions" role="toolbar" aria-label="Scenario controls">
+    <div class="header-actions" role="toolbar" aria-label="Scenario controls" data-i18n-aria="scenarioControls">
       <button type="button" id="btn-lang" class="btn btn-secondary" aria-pressed="false" aria-label="Switch language / ভাষা বদলান">বাংলা</button>
+      <div class="theme-toggle" role="group" aria-label="Theme" data-i18n-aria="themeLabel">
+        <button type="button" class="theme-btn" data-theme-pref="system" aria-pressed="true" data-i18n="themeSystem">System</button>
+        <button type="button" class="theme-btn" data-theme-pref="light" aria-pressed="false" data-i18n="themeLight">Light</button>
+        <button type="button" class="theme-btn" data-theme-pref="dark" aria-pressed="false" data-i18n="themeDark">Dark</button>
+      </div>
+      <button type="button" id="btn-restore-saved" class="btn btn-secondary" data-i18n="restoreSaved" hidden>Restore my saved week</button>
       <button type="button" id="btn-reset" class="btn btn-secondary" data-i18n="reset">Reset</button>
       <button type="button" id="btn-demo-crunch" class="btn btn-secondary" data-i18n="demoCrunch">
         Try the crunch week
@@ -43,7 +53,7 @@
     </div>
   </header>
 
-  <main class="ledger-main"><div class="scroll-progress" aria-hidden="true"></div><!-- 1. VERDICT BAND FIRST (Sticky on mobile, aria-live for updates) -->
+  <main class="ledger-main"><div class="scroll-progress" aria-hidden="true"></div><!-- 1. VERDICT BAND FIRST (full card scrolls away; compact pill only when past it) -->
     <section
       id="verdict-banner"
       class="verdict-banner glass reveal"
@@ -76,14 +86,19 @@
         <p id="uncertainty-caption" class="uncertainty-caption"></p>
       </div>
     </section>
+    <div id="verdict-mini" class="verdict-mini" data-status="UNKNOWN" role="status" aria-label="Current verdict" data-i18n-aria="currentVerdict">
+      <span id="verdict-mini-status" class="verdict-mini-status">LOADING</span>
+      <span id="verdict-mini-headline" class="verdict-mini-headline">Checking your week…</span>
+      <button type="button" id="btn-verdict-mini-top" class="verdict-mini-btn" aria-label="Back to full verdict" data-i18n-aria="backVerdict">↑</button>
+    </div>
     <section class="hero hero-compact reveal"><p class="eyebrow" data-i18n="eyebrow">Student wellbeing · evidence, not another planner</p><h2 data-i18n="heroTitle">Can you actually finish this week?</h2><p data-i18n="heroBody">Other planners fill your calendar and hope. FeasibleWeek checks whether the supplied week fits under a 30-minute model without sacrificing sleep — and ranks tested single-step fixes.</p><div class="hero-chips"><span data-i18n="chipSleep">🌙 Sleep protected</span><span data-i18n="chipFix">✓ Every fix re-checked</span><span data-i18n="chipBangla">বাংলা notice supported</span></div></section>
     
 
-    <section id="guided-panel" class="panel glass guided-panel" hidden aria-live="polite" aria-labelledby="guided-title">
+    <section id="guided-panel" class="panel glass guided-panel" hidden role="dialog" aria-modal="false" aria-live="polite" aria-labelledby="guided-title" aria-describedby="guided-step">
       <h2 id="guided-title" data-i18n="guidedDemo">60-second guided demo</h2>
       <p id="guided-step" class="guided-step"></p>
       <p id="guided-timer" class="panel-sub"></p>
-      <div class="export-row"><button type="button" id="btn-guided-back" class="btn btn-secondary btn-sm">Back</button><button type="button" id="btn-guided-next" class="btn btn-primary btn-sm">Next</button><button type="button" id="btn-guided-end" class="btn btn-secondary btn-sm">End tour</button></div>
+      <div class="export-row"><button type="button" id="btn-guided-back" class="btn btn-secondary btn-sm" data-i18n="back">Back</button><button type="button" id="btn-guided-next" class="btn btn-primary btn-sm">Next</button><button type="button" id="btn-guided-end" class="btn btn-secondary btn-sm" data-i18n="endTour">End tour</button></div>
     </section>
     <!-- 2. PRIMARY LEDGER: WEEK GRID + PROOF RECEIPT & REPAIRS -->
     <div class="primary-grid">
@@ -96,7 +111,7 @@
               Sleep and classes stay fixed. Focus work moves around them.
             </p>
           </div>
-          <div class="toggle-group" role="group" aria-label="Schedule algorithm view">
+          <div class="toggle-group" role="group" aria-label="Schedule algorithm view" data-i18n-aria="scheduleView">
             <button
               type="button"
               id="btn-view-cpsat"
@@ -118,8 +133,10 @@
 
         <div id="greedy-caption" class="greedy-caption" hidden></div>
         <div id="overflow-annotation" class="overflow-annotation" role="note" hidden></div>
+        <div id="partial-plan" class="partial-plan" hidden></div>
+        <div id="slack-strip" class="slack-strip" hidden></div>
 
-        <div class="legend-row" aria-label="Grid legend">
+        <div class="legend-row" aria-label="Grid legend" data-i18n-aria="gridLegend">
           <span class="legend-item legend-sleep" data-i18n="sleepProtected">Sleep protected</span>
           <span class="legend-item legend-fixed" data-i18n="classFixed">Class / fixed</span>
           <span class="legend-item legend-focus" data-i18n="focusWork">Focus work</span>
@@ -128,14 +145,14 @@
         </div>
 
         <!-- Desktop proportional geometry grid -->
-        <div id="week-grid-desktop" class="week-grid-desktop" role="region" aria-label="Weekly schedule grid"></div>
+        <div id="week-grid-desktop" class="week-grid-desktop" role="region" aria-label="Weekly schedule grid" data-i18n-aria="weekGrid"></div>
 
         <!-- Mobile chronological day timeline -->
-        <div id="week-grid-mobile" class="week-grid-mobile" role="region" aria-label="Daily schedule timeline"></div>
+        <div id="week-grid-mobile" class="week-grid-mobile" role="region" aria-label="Daily schedule timeline" data-i18n-aria="dailyTimeline"></div>
       </section>
 
       <!-- Why this week cannot fit + Ranked Repairs -->
-      <aside class="right-rail" aria-label="Certificate and repair actions">
+      <aside class="right-rail" aria-label="Certificate and repair actions" data-i18n-aria="certRepairs">
         <section class="panel panel-proof glass reveal" aria-labelledby="proof-heading">
           <div class="panel-header">
             <h2 id="proof-heading" data-i18n="whyCantFit">Why this week cannot fit</h2>
@@ -191,7 +208,7 @@
           </label>
           <label class="field">
             <span data-i18n="maxFocus">Max focus / day (h)</span>
-            <input type="number" id="inp-daily-cap" min="0.5" max="24" step="0.5">
+            <input type="number" id="inp-daily-cap" min="0.5" max="16" step="0.5">
           </label>
           <label class="field">
             <span data-i18n="horizon">Horizon (days)</span>
@@ -230,7 +247,7 @@
             </label>
             <label class="field">
               <span data-i18n="effortH">Effort (h)</span>
-              <input type="number" id="new-effort" required min="0.5" max="100" step="0.5" value="2.0">
+              <input type="number" id="new-effort" required min="0.5" max="168" step="0.5" value="2.0">
             </label>
             <label class="field">
               <span data-i18n="earliest">Earliest start</span>
@@ -267,7 +284,7 @@
           <span id="ai-mode-status" class="mono-tag">AI: Off (Deterministic)</span>
         </div>
 
-        <div id="sample-notice-bar" class="sample-bar" role="group" aria-label="Sample notices"></div>
+        <div id="sample-notice-bar" class="sample-bar" role="group" aria-label="Sample notices" data-i18n-aria="sampleNotices"></div>
 
         <label class="field">
           <span data-i18n="pasteLabel">Paste assignment notice (max 8,000 chars / 150 lines)</span>
@@ -318,11 +335,12 @@
   </main>
 
   <footer class="app-footer">
-    <span id="app-version">FeasibleWeek v0.3.0</span>
+    <span id="app-version">FeasibleWeek v0.4.0</span>
     <span aria-hidden="true"> · </span>
-    <span>Checks the supplied workload under an explicit 30-minute model; sleep is never cut. Bangla/Banglish notice patterns are recognized for review — always confirm extracted fields.</span>
+    <span data-i18n="footerNote">Checks the supplied workload under an explicit 30-minute model; sleep is never cut. Bangla/Banglish notice patterns are recognized for review — always confirm extracted fields.</span>
   </footer>
 
+  <script src="/static/i18n.js"></script>
   <script src="/static/app.js"></script>
 </body>
 </html>
