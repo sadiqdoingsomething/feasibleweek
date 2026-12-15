@@ -208,7 +208,7 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    fetch('/api/health', { cache: 'no-store' })
+    fetch(`/api/health?ts=${Date.now()}`, { cache: 'no-store' })
       .then((r) => (r.ok ? r.json() : null))
       .then((h) => { if (h?.commit) setBuildCommit(String(h.commit)); })
       .catch(() => {});
