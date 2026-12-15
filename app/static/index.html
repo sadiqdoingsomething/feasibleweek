@@ -5,6 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>FeasibleWeek — Can you actually finish this week?</title>
   <link rel="stylesheet" href="/static/styles.css">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/static/icon.svg" type="image/svg+xml">
+  <meta name="theme-color" content="#0f4c3a">
 </head>
 <body>
   <a class="skip-link" href="#verdict-banner">Skip to solver verdict</a>
@@ -26,6 +29,8 @@
       <button type="button" id="btn-demo-crunch" class="btn btn-secondary" data-i18n="demoCrunch">
         Try the crunch week
       </button>
+      <button type="button" id="btn-guided" class="btn btn-secondary" data-i18n="guidedDemo">60-second guided demo</button>
+      <button type="button" id="btn-disruption" class="btn btn-secondary" data-i18n="disruption">Something changed</button>
       <button type="button" id="btn-demo-greedy" class="btn btn-secondary" data-i18n="demoGreedy">
         See greedy fail
       </button>
@@ -38,8 +43,7 @@
     </div>
   </header>
 
-  <main class="ledger-main"><div class="scroll-progress" aria-hidden="true"></div><section class="hero reveal"><p class="eyebrow" data-i18n="eyebrow">Student wellbeing · proof, not another planner</p><h2 data-i18n="heroTitle">Can you actually finish this week?</h2><p data-i18n="heroBody">Other planners fill your calendar and hope. FeasibleWeek proves whether the week fits without sacrificing sleep — and shows the smallest fix.</p><div class="hero-chips"><span data-i18n="chipSleep">🌙 Sleep protected</span><span data-i18n="chipFix">✓ Every fix re-checked</span><span data-i18n="chipBangla">বাংলা notice supported</span></div></section>
-    <!-- 1. VERDICT BAND FIRST (Sticky on mobile, aria-live for updates) -->
+  <main class="ledger-main"><div class="scroll-progress" aria-hidden="true"></div><!-- 1. VERDICT BAND FIRST (Sticky on mobile, aria-live for updates) -->
     <section
       id="verdict-banner"
       class="verdict-banner glass reveal"
@@ -52,11 +56,11 @@
           <span id="verdict-icon" class="verdict-icon" aria-hidden="true"></span>
           <span id="verdict-status-label" class="verdict-status-label">LOADING</span>
         </div>
-        <div id="verdict-telemetry" class="verdict-telemetry"></div>
+        <details class="telemetry-details"><summary data-i18n="techDetails">Technical details</summary><div id="verdict-telemetry" class="verdict-telemetry"></div></details>
       </div>
 
       <h2 id="verdict-headline" class="verdict-headline" data-i18n="checking">Checking your week…</h2>
-      <p id="verdict-detail" class="verdict-detail"></p>
+      <p id="verdict-detail" class="verdict-detail"></p><div class="export-row"><label class="btn btn-secondary btn-sm" for="ics-file" data-i18n="importIcs">Import calendar (.ics)</label><input type="file" id="ics-file" accept=".ics,text/calendar" hidden><span id="ics-status" class="panel-sub" role="status"></span><button type="button" id="btn-export-md" class="btn btn-secondary btn-sm" data-i18n="exportMd">Export summary (.md)</button><button type="button" id="btn-export-ics" class="btn btn-secondary btn-sm" data-i18n="exportIcs">Export calendar (.ics)</button></div>
 
       <div id="validation-errors-box" class="alert-box" role="alert" hidden></div>
 
@@ -72,7 +76,15 @@
         <p id="uncertainty-caption" class="uncertainty-caption"></p>
       </div>
     </section>
+    <section class="hero hero-compact reveal"><p class="eyebrow" data-i18n="eyebrow">Student wellbeing · evidence, not another planner</p><h2 data-i18n="heroTitle">Can you actually finish this week?</h2><p data-i18n="heroBody">Other planners fill your calendar and hope. FeasibleWeek checks whether the supplied week fits under a 30-minute model without sacrificing sleep — and ranks tested single-step fixes.</p><div class="hero-chips"><span data-i18n="chipSleep">🌙 Sleep protected</span><span data-i18n="chipFix">✓ Every fix re-checked</span><span data-i18n="chipBangla">বাংলা notice supported</span></div></section>
+    
 
+    <section id="guided-panel" class="panel glass guided-panel" hidden aria-live="polite" aria-labelledby="guided-title">
+      <h2 id="guided-title" data-i18n="guidedDemo">60-second guided demo</h2>
+      <p id="guided-step" class="guided-step"></p>
+      <p id="guided-timer" class="panel-sub"></p>
+      <div class="export-row"><button type="button" id="btn-guided-back" class="btn btn-secondary btn-sm">Back</button><button type="button" id="btn-guided-next" class="btn btn-primary btn-sm">Next</button><button type="button" id="btn-guided-end" class="btn btn-secondary btn-sm">End tour</button></div>
+    </section>
     <!-- 2. PRIMARY LEDGER: WEEK GRID + PROOF RECEIPT & REPAIRS -->
     <div class="primary-grid">
       <!-- Week Schedule Geometry -->
@@ -112,7 +124,7 @@
           <span class="legend-item legend-fixed" data-i18n="classFixed">Class / fixed</span>
           <span class="legend-item legend-focus" data-i18n="focusWork">Focus work</span>
           <span class="legend-item legend-greedy">Greedy</span>
-          <span class="legend-item legend-deadline" data-i18n="deadline">| Deadline</span>
+          <span class="legend-item legend-deadline" data-i18n="deadline">| Deadline</span><span class="legend-item legend-partial" data-i18n="partialPlaced">Partially placed (does not fit)</span><span class="legend-item legend-break" data-i18n="breakLabel">Break</span>
         </div>
 
         <!-- Desktop proportional geometry grid -->
@@ -144,7 +156,7 @@
 
         <section class="panel panel-repairs glass reveal" aria-labelledby="repairs-heading">
           <div class="panel-header">
-            <h2 id="repairs-heading" data-i18n="smallestFixes">Smallest fixes first</h2>
+            <h2 id="repairs-heading" data-i18n="smallestFixes">Ranked fixes first</h2>
           </div>
           <details id="cost-disclosure-details" class="technical-details" hidden>
             <summary data-i18n="howRanked">How repairs are ranked (technical details)</summary>
@@ -202,7 +214,14 @@
           </table>
         </div>
 
-        <form id="add-task-form" class="add-task-form">
+        <section class="fixed-blocks" aria-labelledby="fixed-heading"><h3 id="fixed-heading" data-i18n="fixedBlocks">Classes & fixed blocks</h3><div id="fixed-list" class="fixed-list"></div>
+<form id="add-fixed-form" class="add-task-form"><div class="add-task-fields">
+<label class="field"><span data-i18n="title">Title</span><input type="text" id="fixed-title" required maxlength="160"></label>
+<label class="field"><span data-i18n="starts">Starts</span><input type="datetime-local" id="fixed-start" required></label>
+<label class="field"><span data-i18n="ends">Ends</span><input type="datetime-local" id="fixed-end" required></label>
+<label class="field"><span data-i18n="kind">Kind</span><select id="fixed-kind"><option value="class">Class</option><option value="lab">Lab</option><option value="work">Work</option><option value="personal">Personal</option><option value="other">Other</option></select></label>
+</div><button type="submit" class="btn btn-secondary" data-i18n="addFixed">Add fixed block</button></form></section>
+<form id="add-task-form" class="add-task-form">
           <h3 data-i18n="addTask">Add a task</h3>
           <div class="add-task-fields">
             <label class="field">
@@ -270,6 +289,7 @@
           </button>
         </div>
 
+        <p id="notice-anchor-note" class="panel-sub" role="note" hidden></p>
         <div id="parse-error-box" class="alert-box" role="alert" hidden></div>
 
         <div id="evidence-workspace" class="evidence-workspace" hidden>
@@ -296,6 +316,12 @@
       </section>
     </div>
   </main>
+
+  <footer class="app-footer">
+    <span id="app-version">FeasibleWeek v0.3.0</span>
+    <span aria-hidden="true"> · </span>
+    <span>Checks the supplied workload under an explicit 30-minute model; sleep is never cut. Bangla/Banglish notice patterns are recognized for review — always confirm extracted fields.</span>
+  </footer>
 
   <script src="/static/app.js"></script>
 </body>

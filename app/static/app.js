@@ -76,11 +76,32 @@
     chkUseAi: document.getElementById("chk-use-ai"),
     btnParseNotice: document.getElementById("btn-parse-notice"),
     parseErrorBox: document.getElementById("parse-error-box"),
+    noticeAnchorNote: document.getElementById("notice-anchor-note"),
     evidenceWorkspace: document.getElementById("evidence-workspace"),
     sourceLinesList: document.getElementById("source-lines-list"),
     extractedTasksList: document.getElementById("extracted-tasks-list"),
     chkConfirmEvidence: document.getElementById("chk-confirm-evidence"),
     btnConfirmAdd: document.getElementById("btn-confirm-add"),
+    proofHeading: document.getElementById("proof-heading"),
+    btnExportMd: document.getElementById("btn-export-md"),
+    btnExportIcs: document.getElementById("btn-export-ics"),
+    fixedList: document.getElementById("fixed-list"),
+    addFixedForm: document.getElementById("add-fixed-form"),
+    fixedTitle: document.getElementById("fixed-title"),
+    fixedStart: document.getElementById("fixed-start"),
+    fixedEnd: document.getElementById("fixed-end"),
+    fixedKind: document.getElementById("fixed-kind"),
+    btnGuided: document.getElementById("btn-guided"),
+    btnDisruption: document.getElementById("btn-disruption"),
+    guidedPanel: document.getElementById("guided-panel"),
+    guidedStep: document.getElementById("guided-step"),
+    guidedTimer: document.getElementById("guided-timer"),
+    btnGuidedBack: document.getElementById("btn-guided-back"),
+    btnGuidedNext: document.getElementById("btn-guided-next"),
+    btnGuidedEnd: document.getElementById("btn-guided-end"),
+    icsFile: document.getElementById("ics-file"),
+    icsStatus: document.getElementById("ics-status"),
+    appVersion: document.getElementById("app-version"),
   };
 
 
@@ -88,8 +109,8 @@
   const LANG_KEY = "feasibleweek-lang";
   const REQUEST_KEY = "feasibleweek-request-v1";
   const I18N = {
-    en: {reset:"Reset",subtitle:"Your week, honestly. We check if it fits — without cutting your sleep.",demoCrunch:"Try the crunch week",demoGreedy:"See greedy fail",undoFix:"Undo fix",checkWeek:"Check my week",eyebrow:"Student wellbeing · proof, not another planner",heroTitle:"Can you actually finish this week?",heroBody:"Other planners fill your calendar and hope. FeasibleWeek proves whether the week fits without sacrificing sleep — and shows the smallest fix.",chipSleep:"🌙 Sleep protected",chipFix:"✓ Every fix re-checked",chipBangla:"বাংলা notice supported",checking:"Checking your week…",ifLonger:"If work takes longer:",weekHour:"Your week, hour by hour",scheduleSub:"Sleep and classes stay fixed. Focus work moves around them.",smartCheck:"Smart check",simpleGreedy:"Simple greedy",sleepProtected:"Sleep protected",classFixed:"Class / fixed",focusWork:"Focus work",deadline:"| Deadline",whyCantFit:"Why this week cannot fit",messageSend:"Message you can send",copyMessage:"Copy message",smallestFixes:"Smallest fixes first",howRanked:"How repairs are ranked (technical details)",tasksSleep:"Your tasks & sleep",changeCheck:"Change anything, then check again",sleepNight:"Sleep each night (hours, protected)",sleepStarts:"Sleep starts (hour 0–23)",maxFocus:"Max focus / day (h)",horizon:"Horizon (days)",task:"Task",effortH:"Effort (h)",window:"Window",flags:"Flags",action:"Action",addTask:"Add a task",title:"Title",earliest:"Earliest start",deadlinePlain:"Deadline",optional:"Optional",splittable:"Splittable (30-min blocks)",pasteNotice:"Paste a class notice",pasteLabel:"Paste assignment notice (max 8,000 chars / 150 lines)",useAi:"Use Gemini AI extraction (only if configured on server)",readNotice:"Read notice",originalLines:"Original notice lines",whatFound:"What we found — check each line",confirmEvidence:"I confirm every extracted/edited field against the highlighted source lines.",looksRight:"Looks right — add tasks",weekFits:"Week fits",noConclusion:"No conclusion yet",applyFix:"Apply fix",preview:"Preview",remove:"Remove",required:"Required",available:"Available",shortfall:"Shortfall",busyWindow:"Busy window",tasksClash:"Tasks that clash:",techDetails:"Technical details",moreFixes:"more fixes",hour:"Hour",noBlocks:"No scheduled blocks on this day.",backendFailed:"Backend request failed",low:"Low",expected:"Expected",high:"High"},
-    bn: {reset:"রিসেট",subtitle:"আপনার সপ্তাহ, সত্যভাবে। ঘুম না কেটে সপ্তাহটা ধরে কিনা আমরা যাচাই করি।",demoCrunch:"চাপের সপ্তাহ দেখুন",demoGreedy:"গ্রিডি ব্যর্থ দেখুন",undoFix:"ফিক্স বাতিল",checkWeek:"আমার সপ্তাহ যাচাই করুন",eyebrow:"শিক্ষার্থী কল্যাণ · প্রমাণ, আরেকটা প্ল্যানার নয়",heroTitle:"এই সপ্তাহটা আসলেই শেষ করতে পারবেন?",heroBody:"অন্য প্ল্যানার ক্যালেন্ডার ভরে আশা করে। FeasibleWeek প্রমাণ করে ঘুম না কেটে সপ্তাহ ধরে কিনা — আর সবচেয়ে ছোট ফিক্স দেখায়।",chipSleep:"🌙 ঘুম সুরক্ষিত",chipFix:"✓ প্রতিটি ফিক্স আবার যাচাই",chipBangla:"বাংলা নোটিশ সমর্থিত",checking:"আপনার সপ্তাহ যাচাই হচ্ছে…",ifLonger:"কাজ বেশি সময় নিলে:",weekHour:"আপনার সপ্তাহ, ঘণ্টায় ঘণ্টায়",scheduleSub:"ঘুম ও ক্লাস স্থির থাকে। মনোযোগের কাজ তার চারপাশে সরে।",smartCheck:"স্মার্ট যাচাই",simpleGreedy:"সাধারণ গ্রিডি",sleepProtected:"ঘুম সুরক্ষিত",classFixed:"ক্লাস / স্থির",focusWork:"মনোযোগের কাজ",deadline:"| শেষ সময়",whyCantFit:"কেন এই সপ্তাহ ধরছে না",messageSend:"পাঠানোর মতো বার্তা",copyMessage:"বার্তা কপি করুন",smallestFixes:"সবচেয়ে ছোট ফিক্স আগে",howRanked:"ফিক্সের ক্রম কীভাবে (কারিগরি বিবরণ)",tasksSleep:"আপনার কাজ ও ঘুম",changeCheck:"কিছু বদলে আবার যাচাই করুন",sleepNight:"প্রতি রাতে ঘুম (ঘণ্টা, সুরক্ষিত)",sleepStarts:"ঘুম শুরু (ঘণ্টা ০–২৩)",maxFocus:"দিনে সর্বোচ্চ মনোযোগ (ঘণ্টা)",horizon:"সময়সীমা (দিন)",task:"কাজ",effortH:"সময় (ঘণ্টা)",window:"সময়কাল",flags:"চিহ্ন",action:"কাজ",addTask:"কাজ যোগ করুন",title:"শিরোনাম",earliest:"সবচেয়ে আগে শুরু",deadlinePlain:"শেষ সময়",optional:"ঐচ্ছিক",splittable:"ভাগ করা যায় (৩০-মিনিট ব্লক)",pasteNotice:"ক্লাসের নোটিশ পেস্ট করুন",pasteLabel:"অ্যাসাইনমেন্ট নোটিশ পেস্ট করুন (সর্বোচ্চ ৮,০০০ অক্ষর / ১৫০ লাইন)",useAi:"Gemini AI ব্যবহার করুন (সার্ভারে থাকলে)",readNotice:"নোটিশ পড়ুন",originalLines:"মূল নোটিশের লাইন",whatFound:"যা পেয়েছি — প্রতিটি লাইন যাচাই করুন",confirmEvidence:"হাইলাইট করা লাইনের সঙ্গে প্রতিটি তথ্য যাচাই করেছি।",looksRight:"ঠিক আছে — কাজ যোগ করুন",weekFits:"সপ্তাহ ধরে",noConclusion:"এখনো সিদ্ধান্ত নয়",applyFix:"ফিক্স প্রয়োগ করুন",preview:"দেখুন",remove:"মুছুন",required:"প্রয়োজন",available:"পাওয়া যাবে",shortfall:"ঘাটতি",busyWindow:"ব্যস্ত সময়কাল",tasksClash:"যে কাজগুলো ধাক্কা খাচ্ছে:",techDetails:"কারিগরি বিবরণ",moreFixes:"আরও ফিক্স",hour:"ঘণ্টা",noBlocks:"এই দিনে কোনো ব্লক নেই।",backendFailed:"সার্ভারে অনুরোধ ব্যর্থ",low:"কম",expected:"প্রত্যাশিত",high:"বেশি"}
+    en: {reset:"Reset",subtitle:"Your week, honestly. We check if it fits — without cutting your sleep.",demoCrunch:"Try the crunch week",demoGreedy:"See greedy fail",undoFix:"Undo fix",checkWeek:"Check my week",eyebrow:"Student wellbeing · evidence, not another planner",heroTitle:"Can you actually finish this week?",heroBody:"Other planners fill your calendar and hope. FeasibleWeek checks whether the supplied week fits under a 30-minute model without sacrificing sleep — and ranks tested single-step fixes.",chipSleep:"🌙 Sleep protected",chipFix:"✓ Every fix re-checked",chipBangla:"বাংলা notice supported",checking:"Checking your week…",ifLonger:"If work takes longer:",weekHour:"Your week, hour by hour",scheduleSub:"Sleep and classes stay fixed. Focus work moves around them.",smartCheck:"Smart check",simpleGreedy:"Simple greedy",sleepProtected:"Sleep protected",classFixed:"Class / fixed",focusWork:"Focus work",deadline:"| Deadline",whyCantFit:"Why this week cannot fit",messageSend:"Message you can send",copyMessage:"Copy message",smallestFixes:"Ranked fixes first",howRanked:"How repairs are ranked (technical details)",tasksSleep:"Your tasks & sleep",changeCheck:"Change anything, then check again",sleepNight:"Sleep each night (hours, protected)",sleepStarts:"Sleep starts (hour 0–23)",maxFocus:"Max focus / day (h)",horizon:"Horizon (days)",task:"Task",effortH:"Effort (h)",window:"Window",flags:"Flags",action:"Action",addTask:"Add a task",title:"Title",earliest:"Earliest start",deadlinePlain:"Deadline",optional:"Optional",splittable:"Splittable (30-min blocks)",pasteNotice:"Paste a class notice",pasteLabel:"Paste assignment notice (max 8,000 chars / 150 lines)",useAi:"Use Gemini AI extraction (only if configured on server)",readNotice:"Read notice",originalLines:"Original notice lines",whatFound:"What we found — check each line",confirmEvidence:"I confirm every extracted/edited field against the highlighted source lines.",looksRight:"Looks right — add tasks",weekFits:"Week fits",noConclusion:"No conclusion yet",applyFix:"Apply fix",preview:"Preview",remove:"Remove",required:"Required",available:"Available",shortfall:"Shortfall",busyWindow:"Busy window",tasksClash:"Tasks that clash:",techDetails:"Technical details",moreFixes:"more fixes",hour:"Hour",noBlocks:"No scheduled blocks on this day.",backendFailed:"Backend request failed",low:"Low",expected:"Expected",high:"High",exportMd:"Export summary (.md)",exportIcs:"Export calendar (.ics)",fixedBlocks:"Classes & fixed blocks",starts:"Starts",ends:"Ends",kind:"Kind",addFixed:"Add fixed block",partialPlaced:"Partially placed (does not fit)",breakLabel:"Break",whyFits:"Why this week fits",whyUnknown:"What we know so far",clashChecked:"Clash checked by re-solving",clashUnchecked:"Clash not fully checked",noRepair:"No repair needed — this week already fits. Undo a fix to compare.",noSingleRepair:"No single-step fix found for this state.",notInNotice:"Not in the notice — add it if you know it",citedLine:"From notice line",optionalQ:"Optional?",notStated:"Not stated",yes:"Yes",no:"No",before:"Before",after:"After",dropOptional:"Drop optional task",extend24:"Extend deadline +24h",reduceScope:"Reduce scope 30%",splitTask:"Split task into smaller blocks",sleepTag:"SLEEP",fixedTag:"FIXED",focusTag:"FOCUS",greedyTag:"GREEDY",dueTag:"DUE",partialTag:"PARTIAL",save:"Save",editHint:"Edit any field, then it re-checks",noFixed:"No fixed blocks yet.",guidedDemo:"60-second guided demo",disruption:"Something changed",importIcs:"Import calendar (.ics)",anchored:"Dates are anchored to this week so they can be checked here — edit them before confirming if needed."},
+    bn: {reset:"রিসেট",subtitle:"আপনার সপ্তাহ, সত্যভাবে। ঘুম না কেটে সপ্তাহটা ধরে কিনা আমরা যাচাই করি।",demoCrunch:"চাপের সপ্তাহ দেখুন",demoGreedy:"গ্রিডি ব্যর্থ দেখুন",undoFix:"ফিক্স বাতিল",checkWeek:"আমার সপ্তাহ যাচাই করুন",eyebrow:"শিক্ষার্থী কল্যাণ · প্রমাণভিত্তিক যাচাই, আরেকটা প্ল্যানার নয়",heroTitle:"এই সপ্তাহটা আসলেই শেষ করতে পারবেন?",heroBody:"অন্য প্ল্যানার ক্যালেন্ডার ভরে আশা করে। FeasibleWeek ৩০-মিনিট মডেলে যাচাই করে ঘুম না কেটে সপ্তাহ ধরে কিনা — আর যাচাই করা এক-ধাপের ফিক্স ক্রম অনুযায়ী দেখায়।",chipSleep:"🌙 ঘুম সুরক্ষিত",chipFix:"✓ প্রতিটি ফিক্স আবার যাচাই",chipBangla:"বাংলা নোটিশ সমর্থিত",checking:"আপনার সপ্তাহ যাচাই হচ্ছে…",ifLonger:"কাজ বেশি সময় নিলে:",weekHour:"আপনার সপ্তাহ, ঘণ্টায় ঘণ্টায়",scheduleSub:"ঘুম ও ক্লাস স্থির থাকে। মনোযোগের কাজ তার চারপাশে সরে।",smartCheck:"স্মার্ট যাচাই",simpleGreedy:"সাধারণ গ্রিডি",sleepProtected:"ঘুম সুরক্ষিত",classFixed:"ক্লাস / স্থির",focusWork:"মনোযোগের কাজ",deadline:"| শেষ সময়",whyCantFit:"কেন এই সপ্তাহ ধরছে না",messageSend:"পাঠানোর মতো বার্তা",copyMessage:"বার্তা কপি করুন",smallestFixes:"ক্রম অনুযায়ী ফিক্স আগে",howRanked:"ফিক্সের ক্রম কীভাবে (কারিগরি বিবরণ)",tasksSleep:"আপনার কাজ ও ঘুম",changeCheck:"কিছু বদলে আবার যাচাই করুন",sleepNight:"প্রতি রাতে ঘুম (ঘণ্টা, সুরক্ষিত)",sleepStarts:"ঘুম শুরু (ঘণ্টা ০–২৩)",maxFocus:"দিনে সর্বোচ্চ মনোযোগ (ঘণ্টা)",horizon:"সময়সীমা (দিন)",task:"কাজ",effortH:"সময় (ঘণ্টা)",window:"সময়কাল",flags:"চিহ্ন",action:"কাজ",addTask:"কাজ যোগ করুন",title:"শিরোনাম",earliest:"সবচেয়ে আগে শুরু",deadlinePlain:"শেষ সময়",optional:"ঐচ্ছিক",splittable:"ভাগ করা যায় (৩০-মিনিট ব্লক)",pasteNotice:"ক্লাসের নোটিশ পেস্ট করুন",pasteLabel:"অ্যাসাইনমেন্ট নোটিশ পেস্ট করুন (সর্বোচ্চ ৮,০০০ অক্ষর / ১৫০ লাইন)",useAi:"Gemini AI ব্যবহার করুন (সার্ভারে থাকলে)",readNotice:"নোটিশ পড়ুন",originalLines:"মূল নোটিশের লাইন",whatFound:"যা পেয়েছি — প্রতিটি লাইন যাচাই করুন",confirmEvidence:"হাইলাইট করা লাইনের সঙ্গে প্রতিটি তথ্য যাচাই করেছি।",looksRight:"ঠিক আছে — কাজ যোগ করুন",weekFits:"সপ্তাহ ধরে",noConclusion:"এখনো সিদ্ধান্ত নয়",applyFix:"ফিক্স প্রয়োগ করুন",preview:"দেখুন",remove:"মুছুন",required:"প্রয়োজন",available:"পাওয়া যাবে",shortfall:"ঘাটতি",busyWindow:"ব্যস্ত সময়কাল",tasksClash:"যে কাজগুলো ধাক্কা খাচ্ছে:",techDetails:"কারিগরি বিবরণ",moreFixes:"আরও ফিক্স",hour:"ঘণ্টা",noBlocks:"এই দিনে কোনো ব্লক নেই।",backendFailed:"সার্ভারে অনুরোধ ব্যর্থ",low:"কম",expected:"প্রত্যাশিত",high:"বেশি",exportMd:"সারসংক্ষেপ রপ্তানি (.md)",exportIcs:"ক্যালেন্ডার রপ্তানি (.ics)",fixedBlocks:"ক্লাস ও স্থির ব্লক",starts:"শুরু",ends:"শেষ",kind:"ধরন",addFixed:"স্থির ব্লক যোগ করুন",partialPlaced:"আংশিক বসানো (ধরছে না)",breakLabel:"বিরতি",whyFits:"কেন এই সপ্তাহ ধরে",whyUnknown:"এখন পর্যন্ত যা জানি",clashChecked:"আবার সমাধান করে ধাক্কা যাচাই করা",clashUnchecked:"ধাক্কা পুরোপুরি যাচাই হয়নি",noRepair:"কোনো ফিক্স লাগবে না — এই সপ্তাহ ইতিমধ্যে ধরে। তুলনা করতে ফিক্স বাতিল করুন।",noSingleRepair:"এই অবস্থায় এক ধাপের ফিক্স পাওয়া যায়নি।",notInNotice:"নোটিশে নেই — জানলে যোগ করুন",citedLine:"নোটিশের লাইন থেকে",optionalQ:"ঐচ্ছিক?",notStated:"বলা নেই",yes:"হ্যাঁ",no:"না",before:"আগে",after:"পরে",dropOptional:"ঐচ্ছিক কাজ বাদ দিন",extend24:"শেষ সময় ২৪ ঘণ্টা বাড়ান",reduceScope:"কাজ ৩০% কমান",splitTask:"কাজ ছোট ব্লকে ভাগ করুন",sleepTag:"ঘুম",fixedTag:"স্থির",focusTag:"মনোযোগ",greedyTag:"গ্রিডি",dueTag:"শেষ",partialTag:"আংশিক",save:"সংরক্ষণ",editHint:"যেকোনো তথ্য বদলান, আবার যাচাই হবে",noFixed:"এখনো কোনো স্থির ব্লক নেই।",guidedDemo:"৬০-সেকেন্ডের গাইডেড ডেমো",disruption:"কিছু বদলে গেছে",importIcs:"ক্যালেন্ডার আমদানি (.ics)",anchored:"তারিখগুলো এই সপ্তাহে বসানো হয়েছে যাতে এখানে যাচাই করা যায় — দরকার হলে নিশ্চিত করার আগে বদলে নিন।"}
   };
   function storedLang(){try{return localStorage.getItem(LANG_KEY)==="bn"?"bn":"en";}catch(_e){return "en";}}
   state.lang = storedLang();
@@ -102,12 +123,45 @@
     document.querySelectorAll("[data-i18n]").forEach(el=>{const v=t(el.dataset.i18n);if(v)el.textContent=v;});
     if(els.btnLang){els.btnLang.textContent=state.lang==="bn"?"English":"বাংলা";els.btnLang.setAttribute("aria-pressed",String(state.lang==="bn"));}
   }
+  function validDateStr(v){
+    if(typeof v!=="string"||!v)return false;
+    const d=new Date(v);const y=d.getFullYear();
+    return !Number.isNaN(d.getTime())&&y>=2020&&y<=2100;
+  }
+  function validRequestShape(r){
+    // Persisted state is untrusted (old versions, manual edits, partial
+    // writes): validate deeply and discard anything malformed instead
+    // of restoring a broken week that fails every solve.
+    if(!r||typeof r!=="object"||Array.isArray(r))return false;
+    if(!validDateStr(r.start_datetime))return false;
+    if(!Number.isInteger(r.horizon_days)||r.horizon_days<1||r.horizon_days>14)return false;
+    if(!Number.isFinite(r.sleep_hours_per_night)||r.sleep_hours_per_night<6||r.sleep_hours_per_night>12)return false;
+    if(!Number.isInteger(r.sleep_start_hour)||r.sleep_start_hour<0||r.sleep_start_hour>23)return false;
+    if(!Number.isFinite(r.max_focus_hours_per_day)||r.max_focus_hours_per_day<=0||r.max_focus_hours_per_day>16)return false;
+    if(r.max_contiguous_focus_hours!==undefined&&(!Number.isFinite(r.max_contiguous_focus_hours)||r.max_contiguous_focus_hours<=0||r.max_contiguous_focus_hours>8))return false;
+    if(!Array.isArray(r.tasks)||r.tasks.length>50)return false;
+    if(!Array.isArray(r.fixed_blocks)||r.fixed_blocks.length>100)return false;
+    for(const t of r.tasks){
+      if(!t||typeof t.id!=="string"||!t.id||t.id.length>64)return false;
+      if(typeof t.title!=="string"||!t.title||t.title.length>160)return false;
+      if(!Number.isFinite(t.effort_hours)||t.effort_hours<=0||t.effort_hours>168)return false;
+      if(!validDateStr(t.deadline))return false;
+      if(t.earliest_start!==null&&t.earliest_start!==undefined&&!validDateStr(t.earliest_start))return false;
+    }
+    for(const b of r.fixed_blocks){
+      if(!b||typeof b.id!=="string"||!b.id||typeof b.title!=="string"||!b.title)return false;
+      if(!validDateStr(b.start)||!validDateStr(b.end))return false;
+    }
+    return true;
+  }
   function persistRequest(){
-    try{if(state.currentRequest)localStorage.setItem(REQUEST_KEY,JSON.stringify(state.currentRequest));}catch(_e){/* quota/private mode: non-fatal */}
+    try{if(state.currentRequest&&validRequestShape(state.currentRequest)){if(!validRequestShape(state.originalRequest))state.originalRequest=state.currentRequest;localStorage.setItem(REQUEST_KEY,JSON.stringify({v:2,original:state.originalRequest,current:state.currentRequest}));}}catch(_e){}
   }
   function restoreRequest(){
     try{const raw=localStorage.getItem(REQUEST_KEY);if(!raw)return null;const r=JSON.parse(raw);
-      if(r&&Array.isArray(r.tasks)&&r.start_datetime)return r;}catch(_e){/* corrupted: ignore */}
+      if(r&&r.v===2&&validRequestShape(r.current))return {v:2,original:validRequestShape(r.original)?r.original:r.current,current:r.current};
+      if(validRequestShape(r))return {v:2,original:r,current:r};
+      clearPersistedRequest();}catch(_e){clearPersistedRequest();}
     return null;
   }
   function clearPersistedRequest(){try{localStorage.removeItem(REQUEST_KEY);}catch(_e){}}
@@ -180,6 +234,74 @@
   }
   function localNowIso(){const d=new Date(),p=n=>String(n).padStart(2,"0"),off=-d.getTimezoneOffset(),sign=off>=0?"+":"-",ao=Math.abs(off);return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}${sign}${p(Math.floor(ao/60))}:${p(ao%60)}`;}
   function uid(prefix){return prefix+"_"+(crypto.randomUUID?crypto.randomUUID().slice(0,8):Date.now()+"_"+Math.random().toString(16).slice(2,8));}
+
+
+  // --- Scenario date anchoring + timezone normalization ---
+  // Parsed notices speak in "tomorrow / porshu" relative to *today*, but
+  // they are added to the week on screen (the demo week starts next
+  // Monday). Anchor relative dates to that week's start, shift any
+  // out-of-week date by whole days into the week (time of day kept),
+  // and show the shifted dates in the confirmation panel before adding.
+  function wallDate(value){
+    const m=String(value||"").match(/^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})/);
+    if(!m)return null;
+    return new Date(+m[1],+m[2]-1,+m[3],+m[4],+m[5]);
+  }
+  function wallString(d){
+    const p=n=>String(n).padStart(2,"0");
+    return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
+  }
+  function scenarioWindow(){
+    const req=state.currentRequest; if(!req)return null;
+    const start=wallDate(req.start_datetime); if(!start)return null;
+    const end=new Date(start); end.setDate(end.getDate()+(Number(req.horizon_days)||7));
+    return {start,end};
+  }
+  function noticeReferenceIso(){
+    const win=scenarioWindow(), now=new Date();
+    if(win&&win.start>now){
+      // Reference = this week's start, in the browser's timezone, so
+      // "porshu / day after tomorrow" lands inside the displayed week.
+      const p=n=>String(n).padStart(2,"0"),off=-now.getTimezoneOffset(),
+        sign=off>=0?"+":"-",ao=Math.abs(off),d=win.start;
+      return `${wallString(d)}:00${sign}${p(Math.floor(ao/60))}:${p(ao%60)}`;
+    }
+    return localNowIso();
+  }
+  function anchorParsedTaskDates(task){
+    const win=scenarioWindow(); if(!win||!task.deadline||!task.deadline.value)return false;
+    const dl=wallDate(task.deadline.value); if(!dl)return false;
+    let shifted=false, guard=0;
+    while(dl<=win.start&&guard++<370){dl.setDate(dl.getDate()+1);shifted=true;}
+    guard=0;
+    while(dl>win.end&&guard++<370){dl.setDate(dl.getDate()-1);shifted=true;}
+    if(dl<=win.start)return shifted;
+    if(shifted){
+      task.deadline.value=wallString(dl);
+      if(task.earliest_start&&task.earliest_start.value){
+        const es=wallDate(task.earliest_start.value);
+        if(es){
+          // Keep the earliest->deadline gap, clamped into the week.
+          const gapMs=wallDate(task.deadline.value)-es;
+          let nes=new Date(dl.getTime()-Math.max(0,gapMs));
+          if(nes<win.start)nes=new Date(win.start);
+          if(nes>=dl)nes=new Date(win.start);
+          task.earliest_start.value=wallString(nes);
+        }
+      }
+    }
+    return shifted;
+  }
+  function withScenarioFrame(wall){
+    // Emit the datetime in the same timezone frame as the scenario start
+    // (plain wall time for the demo, same offset/Z for aware scenarios).
+    if(!wall)return wall;
+    const start=String((state.currentRequest||{}).start_datetime||"");
+    const off=start.match(/([+-]\d{2}:\d{2})$/);
+    if(off)return wall+":00"+off[1];
+    if(/Z$/.test(start))return wall+":00Z";
+    return wall;
+  }
 
   function requestsDiffer(a, b) {
     return JSON.stringify(a) !== JSON.stringify(b);
@@ -258,6 +380,22 @@
     els.costDisclosureDetails.hidden = true; els.costDisclosure.textContent = "";
   }
 
+  function localizedHeadline(sol){
+    if(state.lang!=="bn")return sol.verdict_headline;
+    if(sol.status==="FEASIBLE")return "আপনার সপ্তাহ ধরে — ঘুম সুরক্ষিত";
+    if(sol.status==="INFEASIBLE"&&sol.certificate&&sol.certificate.shortfall_hours>0)return `এই সপ্তাহ ধরছে না — ${fmtHours(sol.certificate.shortfall_hours)} ঘাটতি`;
+    if(sol.status==="INFEASIBLE")return "কোনো বৈধ সাজানো নেই — কাজগুলো সময়ে ধাক্কা খাচ্ছে";
+    if(sol.status==="UNKNOWN")return "এখনো সিদ্ধান্ত নয় — সময় শেষ";
+    return "তথ্য ঠিক নয়";
+  }
+  function localizedDetail(sol){
+    if(state.lang!=="bn")return sol.verdict_detail;
+    const req=state.currentRequest||{};
+    if(sol.status==="FEASIBLE")return `${fmtNum((req.tasks||[]).length,0)}টি কাজ সাজানো হয়েছে, প্রতি রাতে ${fmtHours(req.sleep_hours_per_night||0)} ঘুম সুরক্ষিত রেখে।`;
+    if(sol.status==="INFEASIBLE"&&sol.certificate){const c=sol.certificate;return `${c.minimal_conflict_titles.join(", ")} কাজে ${fmtHours(c.required_hours)} লাগবে, কিন্তু ঘুম না কেটে মাত্র ${fmtHours(c.available_hours)} পাওয়া যাবে।`;}
+    if(sol.status==="UNKNOWN")return "সময়সীমার মধ্যে প্রমাণ পাওয়া যায়নি। এটাকে অসম্ভব ধরা হয়নি।";
+    return "কিছু তথ্য যাচাইয়ে ব্যর্থ হয়েছে। নিচের ভুলগুলো ঠিক করুন।";
+  }
   function renderVerdict() {
     const sol = state.currentSolution;
     if (!sol) return;
@@ -266,8 +404,8 @@
     clearNode(els.verdictIcon);
     els.verdictIcon.appendChild(makeSvgIcon(sol.status));
     els.verdictStatusLabel.textContent = sol.status;
-    els.verdictHeadline.textContent = sol.verdict_headline;
-    els.verdictDetail.textContent = sol.verdict_detail;
+    els.verdictHeadline.textContent = localizedHeadline(sol);
+    els.verdictDetail.textContent = localizedDetail(sol);
 
     clearNode(els.verdictTelemetry);
     if (sol.stats) {
@@ -293,14 +431,15 @@
     }
 
     clearNode(els.validationErrorsBox);
-    if (sol.validation_errors && sol.validation_errors.length > 0) {
+    const notes=[...(sol.validation_errors||[]),...(sol.warnings||[]).map(w=>(state.lang==="bn"?"সতর্কতা: ":"Warning: ")+w)];
+    if (notes.length > 0) {
       els.validationErrorsBox.hidden = false;
       const ul = document.createElement("ul");
       ul.style.margin = "0";
       ul.style.paddingLeft = "18px";
-      for (const e of sol.validation_errors) {
+      for (const e of notes) {
         const li = document.createElement("li");
-        li.textContent = e;
+        li.textContent = state.lang==="bn" ? `ভুল: ${e}` : e;
         ul.appendChild(li);
       }
       els.validationErrorsBox.appendChild(ul);
@@ -311,12 +450,14 @@
     if (sol.uncertainty) {
       els.uncertaintyStrip.hidden = false;
       const u = sol.uncertainty;
-      els.bandLow.textContent = `${t("low")} (${fmtHours(u.low_total_hours)}): ${u.low_status}`;
-      els.bandExpected.textContent = `${t("expected")} (${fmtHours(u.expected_total_hours)}): ${u.expected_status}`;
-      els.bandHigh.textContent = `${t("high")} (${fmtHours(u.high_total_hours)}): ${u.high_status}`;
-      els.bandVerdict.textContent = u.label.toUpperCase();
-      els.uncertaintyCaption.textContent =
-        `${u.explanation} Honesty note: CP-SAT proves feasibility only over modeled tasks, fixed blocks, sleep, and daily caps; UNKNOWN timeouts are never treated as infeasible.`;
+      const st=(x)=>state.lang==="bn"?({FEASIBLE:"ধরে",INFEASIBLE:"ধরে না",UNKNOWN:"অজানা",INVALID:"ভুল"}[x]||x):x;
+      els.bandLow.textContent = `${t("low")} (${fmtHours(u.low_total_hours)}): ${st(u.low_status)}`;
+      els.bandExpected.textContent = `${t("expected")} (${fmtHours(u.expected_total_hours)}): ${st(u.expected_status)}`;
+      els.bandHigh.textContent = `${t("high")} (${fmtHours(u.high_total_hours)}): ${st(u.high_status)}`;
+      els.bandVerdict.textContent = state.lang==="bn"?({robustly_feasible:"শক্তভাবে ধরে",fragile:"নড়বড়ে",infeasible:"ধরে না",unknown:"অজানা",invalid:"ভুল"}[u.label]||u.label):u.label.toUpperCase();
+      els.uncertaintyCaption.textContent = state.lang==="bn"
+        ? "সততা নোট: শুধু দেওয়া কাজ, স্থির ব্লক, ঘুম ও দৈনিক সীমার উপর প্রমাণ। সময় শেষ হলে অসম্ভব ধরা হয় না।"
+        : `${u.explanation} Honesty note: CP-SAT checks feasibility only over modeled tasks, fixed blocks, sleep, and daily caps; UNKNOWN timeouts are never treated as infeasible.`;
     } else {
       els.uncertaintyStrip.hidden = true;
     }
@@ -328,8 +469,8 @@
     const baseDay = new Date(start.getFullYear(), start.getMonth(), start.getDate());
     const days = [];
     for (let d = 0; d < req.horizon_days; d += 1) {
-      const dayStart = new Date(baseDay.getTime() + d * 86400000);
-      const dayEnd = new Date(dayStart.getTime() + 86400000);
+      const dayStart = new Date(baseDay.getFullYear(), baseDay.getMonth(), baseDay.getDate() + d);
+      const dayEnd = new Date(baseDay.getFullYear(), baseDay.getMonth(), baseDay.getDate() + d + 1);
       days.push({ dayStart, dayEnd });
     }
     return days;
@@ -352,8 +493,9 @@
         g.greedy_missed_tasks.length > 0
           ? ` | Greedy missed: ${g.greedy_missed_tasks.join(", ")}`
           : "";
-      els.greedyCaption.textContent =
-        `Algorithm Comparison — CP-SAT: ${g.solver_succeeded ? "FEASIBLE" : "FAILED"} | Greedy EDF: ${g.greedy_succeeded ? "FEASIBLE" : "FAILED"} (${g.greedy_scheduled_hours}h placed${missedText}). ${g.explanation}`;
+      els.greedyCaption.textContent = state.lang==="bn"
+        ? `তুলনা — স্মার্ট যাচাই: ${g.solver_succeeded?"ধরে":"ধরে না"} | গ্রিডি: ${g.greedy_succeeded?"ধরে":"ধরে না"} (${fmtHours(g.greedy_scheduled_hours)} বসানো${g.greedy_missed_tasks.length?` | বাদ: ${g.greedy_missed_tasks.join(", ")}`:""})`
+        : `Algorithm Comparison — CP-SAT: ${g.solver_succeeded ? "FEASIBLE" : "FAILED"} | Greedy EDF: ${g.greedy_succeeded ? "FEASIBLE" : "FAILED"} (${g.greedy_scheduled_hours}h placed${missedText}). ${g.explanation}`;
     } else {
       els.greedyCaption.hidden = true;
     }
@@ -362,11 +504,9 @@
     if (sol.status === "INFEASIBLE" && sol.certificate) {
       const c = sol.certificate;
       els.overflowAnnotation.hidden = false;
-      els.overflowAnnotation.textContent =
-        `No slot for ${c.shortfall_hours.toFixed(1)}h of work before ` +
-        `${formatShortDayTime(c.window_end)} — ${c.minimal_conflict_titles.join(", ")} ` +
-        `need ${c.required_hours.toFixed(1)}h but only ${c.available_hours.toFixed(1)}h ` +
-        `are free without cutting sleep. See smallest fixes.`;
+      els.overflowAnnotation.textContent = state.lang==="bn"
+        ? `${formatShortDayTime(c.window_end)} এর আগে ${fmtHours(c.shortfall_hours)} কাজের জায়গা নেই — ${c.minimal_conflict_titles.join(", ")} কাজে ${fmtHours(c.required_hours)} লাগবে, ঘুম না কেটে মাত্র ${fmtHours(c.available_hours)} খালি। ক্রম অনুযায়ী ফিক্স দেখুন।`
+        : `No slot for ${c.shortfall_hours.toFixed(1)}h of work before ${formatShortDayTime(c.window_end)} — ${c.minimal_conflict_titles.join(", ")} need ${c.required_hours.toFixed(1)}h but only ${c.available_hours.toFixed(1)}h are free without cutting sleep. See ranked fixes.`;
     } else {
       els.overflowAnnotation.hidden = true;
       els.overflowAnnotation.textContent = "";
@@ -374,11 +514,10 @@
 
     const days = buildDayList();
     const sleepBlocks = sol.sleep_windows || [];
+    const greedyBlocks=(sol.greedy_comparison&&sol.greedy_comparison.greedy_blocks)||[];
     const mainBlocks = isGreedy
-      ? (sol.scheduled_blocks || []).filter((b) => b.kind === "fixed").concat(
-          (sol.greedy_comparison && sol.greedy_comparison.greedy_blocks) || []
-        )
-      : sol.scheduled_blocks || [];
+      ? (sol.scheduled_blocks || []).filter((b) => b.kind === "fixed").concat(greedyBlocks)
+      : (sol.status==="INFEASIBLE" ? (sol.scheduled_blocks||[]).concat(greedyBlocks.map(b=>({...b,partial:true}))) : sol.scheduled_blocks || []);
 
     const allBlocks = sleepBlocks.concat(mainBlocks);
 
@@ -451,12 +590,20 @@
       }
 
       daySegments.sort((a, b) => a.startMin - b.startMin);
+      for(let i=daySegments.length-2;i>=0;i--){const a=daySegments[i],b=daySegments[i+1];
+        if(a.blk.kind===b.blk.kind&&a.blk.ref_id&&a.blk.ref_id===b.blk.ref_id&&Math.abs(a.clipEnd-b.clipStart)<60000){
+          a.clipEnd=b.clipEnd;a.durMin=(a.clipEnd-a.clipStart)/60000;daySegments.splice(i+1,1);}}
+      // break markers between focus blocks separated by 30min-3h on same day
+      const breakSegs=[];let prevFocus=null;
+      for(const seg of daySegments){if(seg.blk.kind==="task"){if(prevFocus&&seg.startMin-(prevFocus.startMin+prevFocus.durMin)>=30&&seg.startMin-(prevFocus.startMin+prevFocus.durMin)<=180)
+        breakSegs.push({startMin:prevFocus.startMin+prevFocus.durMin,durMin:seg.startMin-(prevFocus.startMin+prevFocus.durMin)});
+        prevFocus=seg;}}
 
       for (const seg of daySegments) {
         const { blk, clipStart, clipEnd, startMin, durMin } = seg;
         const box = document.createElement("div");
         const isGreedyBlk = isGreedy && blk.kind === "task";
-        const kindClass = isGreedyBlk ? "grid-block-greedy" : `grid-block-${blk.kind}`;
+        const kindClass = blk.partial ? "grid-block-partial" : isGreedyBlk ? "grid-block-greedy" : `grid-block-${blk.kind}`;
         box.className = `grid-block ${kindClass}`;
         box.style.top = `${(startMin / 1440) * 100}%`;
         box.style.height = `max(16px, ${(durMin / 1440) * 100}%)`;
@@ -471,14 +618,7 @@
           hour12: false,
         })}`;
 
-        const tagPrefix =
-          blk.kind === "sleep"
-            ? "[SLEEP]"
-            : blk.kind === "fixed"
-            ? "[FIXED]"
-            : isGreedyBlk
-            ? "[GREEDY]"
-            : "[FOCUS]";
+        const tagPrefix = "["+(blk.partial?t("partialTag"):blk.kind==="sleep"?t("sleepTag"):blk.kind==="fixed"?t("fixedTag"):isGreedyBlk?t("greedyTag"):t("focusTag"))+"]";
 
         const timeSpan = document.createElement("span");
         timeSpan.className = "grid-block-time";
@@ -503,6 +643,9 @@
         mobileList.appendChild(li);
       }
 
+      for(const br of breakSegs){const el=document.createElement("div");el.className="grid-break";
+        el.style.top=`${(br.startMin/1440)*100}%`;el.style.height=`max(10px, ${(br.durMin/1440)*100}%)`;
+        el.textContent=t("breakLabel");colBody.appendChild(el);}
       // Deadline lines on proportional geometry
       for (const task of req.tasks) {
         const dl = new Date(task.deadline);
@@ -513,7 +656,7 @@
           marker.style.top = `${(min / 1440) * 100}%`;
           const tag = document.createElement("span");
           tag.className = "deadline-marker-tag";
-          tag.textContent = `DUE ${task.id}`;
+          tag.textContent = `${t("dueTag")} ${task.title}`;
           marker.appendChild(tag);
           colBody.appendChild(marker);
         }
@@ -538,13 +681,11 @@
     const sol = state.currentSolution;
     if (!sol) return;
     clearNode(els.proofBody);
-
+    if(els.proofHeading)els.proofHeading.textContent=sol.status==="FEASIBLE"?t("whyFits"):sol.certificate?t("whyCantFit"):t("whyUnknown");
     if (sol.certificate) {
       const c = sol.certificate;
       els.proofMinimalityTag.hidden = false;
-      els.proofMinimalityTag.textContent = c.minimality_proven
-        ? "Clash checked by re-solving"
-        : "Clash not fully checked";
+      els.proofMinimalityTag.textContent = c.minimality_proven ? t("clashChecked") : t("clashUnchecked");
 
       const grid = document.createElement("div");
       grid.className = "proof-math-grid";
@@ -603,8 +744,9 @@
       els.proofMinimalityTag.hidden = true;
       const p = document.createElement("p");
       p.className = "proof-definition";
-      p.textContent =
-        sol.status === "FEASIBLE"
+      p.textContent = state.lang==="bn"
+        ? (sol.status==="FEASIBLE"?"ঘাটতি ০। ঘুম, ক্লাস, শুরুর সময়, শেষ সময় ও দৈনিক সীমা মেনে পুরো সাজানো পাওয়া গেছে।":"এই অবস্থায় প্রমাণপত্র নেই।")
+        : sol.status === "FEASIBLE"
           ? "0.0h shortfall. CP-SAT found a complete 30-min slot assignment respecting sleep, fixed commitments, earliest_start, deadlines, and daily caps."
           : "No infeasibility certificate available for current state.";
       els.proofBody.appendChild(p);
@@ -635,20 +777,12 @@
     if (!sol.repairs || sol.repairs.length === 0) {
       const p = document.createElement("p");
       p.className = "proof-definition";
-      p.textContent =
-        sol.status === "FEASIBLE"
-          ? "No repair needed — current workload is feasible. Use Revert to Original if inspecting a patched state."
-          : "No single-step candidate repairs generated for this state.";
+      p.textContent = sol.status === "FEASIBLE" ? t("noRepair") : t("noSingleRepair");
       els.repairsList.appendChild(p);
       return;
     }
 
-    const PLAIN_LABELS = {
-      drop_optional: "Drop optional task",
-      extension_24h: "Extend deadline +24h",
-      scope_minus_30: "Reduce scope 30%",
-      split: "Split task into smaller blocks",
-    };
+    const PLAIN_LABELS = {drop_optional:t("dropOptional"),extension_24h:t("extend24"),scope_minus_30:t("reduceScope"),split:t("splitTask")};
     let moreDetails = null;
     let moreBody = null;
     if (sol.repairs.length > 3) {
@@ -688,7 +822,9 @@
 
       const desc = document.createElement("p");
       desc.className = "repair-desc";
-      desc.textContent = rep.description;
+      desc.textContent = state.lang==="bn"
+        ? `${PLAIN_LABELS[rep.kind]||rep.kind}: ${rep.target_task_title} — ${rep.fixes_infeasibility?"এতে সপ্তাহ ধরবে, ঘুম একই থাকবে।":rep.remaining_shortfall_hours==null?"এখনো সিদ্ধান্ত নয়।":`তবু ${fmtHours(rep.remaining_shortfall_hours)} ঘাটতি থাকবে।`}`
+        : rep.description;
       card.appendChild(desc);
 
       const tech = document.createElement("details");
@@ -705,9 +841,9 @@
       const diff = document.createElement("div");
       diff.className = "repair-diff";
       const bef = document.createElement("span");
-      bef.textContent = `Before: ${rep.before_summary}`;
+      bef.textContent = `${t("before")}: ${rep.before_summary}`;
       const aft = document.createElement("span");
-      aft.textContent = `After:  ${rep.after_summary}`;
+      aft.textContent = `${t("after")}:  ${rep.after_summary}`;
       diff.appendChild(bef);
       diff.appendChild(aft);
       tech.appendChild(diff);
@@ -736,57 +872,59 @@
     if (!req) return;
     syncPolicyInputsFromRequest();
     clearNode(els.tasksTbody);
-
     if (req.tasks.length === 0) {
-      const tr = document.createElement("tr");
-      const td = document.createElement("td");
-      td.colSpan = 5;
-      td.textContent = "No tasks in ledger yet. Add a task below or parse a notice.";
-      tr.appendChild(td);
-      els.tasksTbody.appendChild(tr);
-      return;
+      const tr = document.createElement("tr"); const td = document.createElement("td");
+      td.colSpan = 5; td.textContent = state.lang==="bn"?"এখনো কাজ নেই। নিচে যোগ করুন বা নোটিশ পড়ুন।":"No tasks yet. Add one below or read a notice.";
+      tr.appendChild(td); els.tasksTbody.appendChild(tr); return;
     }
-
     req.tasks.forEach((task, idx) => {
       const tr = document.createElement("tr");
-
-      const tdTitle = document.createElement("td");
-      tdTitle.textContent = task.title;
-      tr.appendChild(tdTitle);
-
-      const tdEff = document.createElement("td");
-      tdEff.style.fontFamily = "var(--font-mono)";
-      tdEff.textContent = fmtHours(task.effort_hours);
-      tr.appendChild(tdEff);
-
-      const tdWin = document.createElement("td");
-      tdWin.style.fontFamily = "var(--font-mono)";
-      tdWin.style.fontSize = "12px";
-      const es = task.earliest_start ? formatShortDayTime(task.earliest_start) : "Start";
-      const dl = formatShortDayTime(task.deadline);
-      tdWin.textContent = `${es} -> ${dl}`;
-      tr.appendChild(tdWin);
-
-      const tdFlags = document.createElement("td");
-      const flags = [];
-      if (task.optional) flags.push("optional");
-      if (!task.splittable) flags.push("non-splittable");
-      tdFlags.textContent = flags.length ? flags.join(", ") : "mandatory";
-      tr.appendChild(tdFlags);
-
-      const tdAct = document.createElement("td");
-      const delBtn = document.createElement("button");
-      delBtn.type = "button";
-      delBtn.className = "btn btn-secondary btn-sm";
-      delBtn.textContent = t("remove");
-      delBtn.addEventListener("click", () => {
-        state.currentRequest.tasks.splice(idx, 1);
-        runSolve(state.currentRequest);
-      });
-      tdAct.appendChild(delBtn);
-      tr.appendChild(tdAct);
-
+      const mk=(type,val,label)=>{const i=document.createElement("input");i.type=type;i.value=val;i.setAttribute("aria-label",label);i.className="inline-edit";return i;};
+      const titleIn=mk("text",task.title,t("title")); titleIn.maxLength=160;
+      const effIn=mk("number",task.effort_hours,t("effortH")); effIn.min="0.5";effIn.step="0.5";effIn.style.width="5.5em";
+      const esIn=mk("datetime-local",toDatetimeLocalValue(task.earliest_start),t("earliest"));
+      const dlIn=mk("datetime-local",toDatetimeLocalValue(task.deadline),t("deadlinePlain"));
+      const optIn=document.createElement("input");optIn.type="checkbox";optIn.checked=!!task.optional;optIn.setAttribute("aria-label",t("optional"));
+      const splitIn=document.createElement("input");splitIn.type="checkbox";splitIn.checked=task.splittable!==false;splitIn.setAttribute("aria-label",t("splittable"));
+      const save=()=>{const nt=titleIn.value.trim(),ne=Number(effIn.value);
+        if(!nt||!dlIn.value||!(ne>0))return;
+        Object.assign(state.currentRequest.tasks[idx],{title:nt,effort_hours:ne,earliest_start:esIn.value||null,deadline:dlIn.value,optional:optIn.checked,splittable:splitIn.checked});
+        readPolicyInputsIntoRequest(); runSolve(state.currentRequest);};
+      [titleIn,effIn,esIn,dlIn,optIn,splitIn].forEach(i=>i.addEventListener("change",save));
+      const td1=document.createElement("td");td1.appendChild(titleIn);tr.appendChild(td1);
+      const td2=document.createElement("td");td2.appendChild(effIn);tr.appendChild(td2);
+      const td3=document.createElement("td");td3.append(esIn,document.createTextNode(" → "),dlIn);tr.appendChild(td3);
+      const td4=document.createElement("td");
+      const l1=document.createElement("label");l1.append(optIn,document.createTextNode(" "+t("optional")));
+      const l2=document.createElement("label");l2.append(splitIn,document.createTextNode(" "+t("splittable")));
+      td4.append(l1,document.createElement("br"),l2);tr.appendChild(td4);
+      const td5=document.createElement("td");
+      const del=document.createElement("button");del.type="button";del.className="btn btn-secondary btn-sm";del.textContent=t("remove");
+      del.addEventListener("click",()=>{state.currentRequest.tasks.splice(idx,1);runSolve(state.currentRequest);});
+      td5.appendChild(del);tr.appendChild(td5);
       els.tasksTbody.appendChild(tr);
+    });
+  }
+
+  function renderFixedBlocks(){
+    const req=state.currentRequest; if(!req||!els.fixedList)return;
+    clearNode(els.fixedList);
+    req.fixed_blocks=req.fixed_blocks||[];
+    if(!req.fixed_blocks.length){const p=document.createElement("p");p.className="proof-definition";p.textContent=t("noFixed");els.fixedList.appendChild(p);return;}
+    req.fixed_blocks.forEach((fb,idx)=>{
+      const row=document.createElement("div");row.className="fixed-row";
+      const mk=(type,val,label)=>{const i=document.createElement("input");i.type=type;i.value=val;i.setAttribute("aria-label",label);i.className="inline-edit";return i;};
+      const ti=mk("text",fb.title,t("title")), st=mk("datetime-local",toDatetimeLocalValue(fb.start),t("starts")), en=mk("datetime-local",toDatetimeLocalValue(fb.end),t("ends"));
+      const kind=document.createElement("select");kind.setAttribute("aria-label",t("kind"));
+      ["class","lab","work","personal","other"].forEach(k=>{const o=document.createElement("option");o.value=k;o.textContent=k;kind.appendChild(o);});
+      kind.value=fb.kind||"other";
+      const save=()=>{if(!ti.value.trim()||!st.value||!en.value||en.value<=st.value)return;
+        Object.assign(state.currentRequest.fixed_blocks[idx],{title:ti.value.trim(),start:st.value,end:en.value,kind:kind.value});
+        runSolve(state.currentRequest);};
+      [ti,st,en,kind].forEach(i=>i.addEventListener("change",save));
+      const del=document.createElement("button");del.type="button";del.className="btn btn-secondary btn-sm";del.textContent=t("remove");
+      del.addEventListener("click",()=>{state.currentRequest.fixed_blocks.splice(idx,1);runSolve(state.currentRequest);});
+      row.append(ti,st,en,kind,del);els.fixedList.appendChild(row);
     });
   }
 
@@ -797,6 +935,7 @@
     renderProofReceipt();
     renderRepairs();
     renderTasksTable();
+    renderFixedBlocks();
   }
 
   function loadScenario(scenarioKey) {
@@ -807,6 +946,14 @@
     state.currentRequest = JSON.parse(JSON.stringify(scenario.request));
     state.currentSolution = JSON.parse(JSON.stringify(scenario.initial_solution));
     state.viewMode = "cpsat";
+    state.lastParsed = null;
+    state.noticeAnchored = false;
+    if(els.noticeAnchorNote)els.noticeAnchorNote.hidden=true;
+    els.evidenceWorkspace.hidden = true;
+    els.parseErrorBox.hidden = true;
+    els.chkConfirmEvidence.checked = false;
+    els.btnConfirmAdd.disabled = true;
+    els.syntheticBadge.hidden = false;
 
     // Pre-fill manual task form defaults from scenario window
     els.newEarliest.value = toDatetimeLocalValue(scenario.request.start_datetime);
@@ -834,6 +981,10 @@
       return;
     }
     els.parseErrorBox.hidden = true;
+    if(els.noticeAnchorNote){
+      els.noticeAnchorNote.hidden=!state.noticeAnchored;
+      els.noticeAnchorNote.textContent=state.noticeAnchored?t("anchored"):"";
+    }
     els.evidenceWorkspace.hidden = false;
     els.chkConfirmEvidence.checked = false;
     els.btnConfirmAdd.disabled = true;
@@ -859,11 +1010,11 @@
       card.dataset.taskIndex = String(tIdx);
 
       const fieldSpecs = [
-        ["title", "Title", "text", task.title],
-        ["deadline", "Deadline (ISO)", "text", task.deadline],
-        ["effort_hours", "Effort (hours)", "number", task.effort_hours],
-        ["earliest_start", "Earliest Start (ISO)", "text", task.earliest_start],
-        ["optional", "Optional (true/false)", "text", task.optional],
+        ["title", t("title"), "text", task.title],
+        ["deadline", t("deadlinePlain"), "datetime-local", task.deadline],
+        ["effort_hours", t("effortH"), "number", task.effort_hours],
+        ["earliest_start", t("earliest"), "datetime-local", task.earliest_start],
+        ["optional", t("optionalQ"), "select", task.optional],
       ];
 
       for (const [key, label, inputType, cf] of fieldSpecs) {
@@ -878,17 +1029,21 @@
         citeTag.className = "mono-tag";
         citeTag.textContent =
           cf.source_line_index !== null && cf.source_line_index !== undefined
-            ? `Cited Line [${cf.source_line_index}]`
-            : "null (missing)";
+            ? `${t("citedLine")} ${fmtNum(cf.source_line_index+1,0)}`
+            : t("notInNotice");
         head.appendChild(lbl);
         head.appendChild(citeTag);
 
-        const input = document.createElement("input");
-        input.type = inputType;
-        if (inputType === "number") input.step = "0.5";
+        let input;
+        if(inputType==="select"){input=document.createElement("select");
+          [["",t("notStated")],["true",t("yes")],["false",t("no")]].forEach(([v,l])=>{const o=document.createElement("option");o.value=v;o.textContent=l;input.appendChild(o);});
+          input.value=cf.value===null||cf.value===undefined?"":String(cf.value);
+        }else{input=document.createElement("input");input.type=inputType;
+          if(inputType==="number"){input.step="0.5";input.min="0.5";}
+          input.value=cf.value===null||cf.value===undefined?"":(inputType==="datetime-local"?toDatetimeLocalValue(cf.value):String(cf.value));
+          input.placeholder=t("notInNotice");}
         input.dataset.fieldKey = key;
-        input.value = cf.value === null || cf.value === undefined ? "" : String(cf.value);
-        input.placeholder = "null — enter manually if needed";
+        input.setAttribute("aria-label",label);
 
         const onInspect = () => {
           highlightSourceLine(
@@ -916,6 +1071,7 @@
       if (healthResp.ok) {
         const h = await healthResp.json();
         state.aiConfigured = Boolean(h.ai_configured);
+        if(els.appVersion&&h.version)els.appVersion.textContent="FeasibleWeek v"+h.version+(h.commit?" ("+h.commit+")":"");
         els.aiModeStatus.textContent = state.aiConfigured
           ? "AI: Optional (Gemini configured)"
           : "AI: Off (Deterministic)";
@@ -946,10 +1102,10 @@
 
       const saved = restoreRequest();
       if (saved) {
-        state.originalRequest = JSON.parse(JSON.stringify(saved));
-        state.currentRequest = JSON.parse(JSON.stringify(saved));
+        state.originalRequest = JSON.parse(JSON.stringify(saved.original || saved.current));
+        state.currentRequest = JSON.parse(JSON.stringify(saved.current));
         els.syntheticBadge.hidden = true;
-        await runSolve(saved);
+        await runSolve(saved.current);
       } else {
         loadScenario("sust_crunch_week");
       }
@@ -963,7 +1119,7 @@
     state.lang = state.lang === "bn" ? "en" : "bn";
     try { localStorage.setItem(LANG_KEY, state.lang); } catch (_e) {}
     applyI18n();
-    if (state.currentSolution) renderAll();
+    if (state.currentSolution) renderAll(); if(state.lastParsed) renderParsedEvidence(state.lastParsed);
   });
   if (els.btnReset) els.btnReset.addEventListener("click", () => {
     clearPersistedRequest();
@@ -1035,7 +1191,7 @@
       els.parseErrorBox.textContent = "Paste an assignment notice before parsing.";
       return;
     }
-const refDt = localNowIso();
+const refDt = noticeReferenceIso();
     try {
       const resp = await fetch("/parse-notice", {
         method: "POST",
@@ -1047,6 +1203,13 @@ const refDt = localNowIso();
         }),
       });
       const data = await resp.json();
+      state.noticeAnchored=false;
+      if(data&&Array.isArray(data.tasks)){
+        for(const tk of data.tasks){ if(anchorParsedTaskDates(tk))state.noticeAnchored=true; }
+        // Relative dates were read against this week's start.
+        const win=scenarioWindow();
+        if(win&&win.start>new Date())state.noticeAnchored=true;
+      }
       renderParsedEvidence(data);
     } catch (_e) {
       els.parseErrorBox.hidden = false;
@@ -1064,7 +1227,7 @@ const refDt = localNowIso();
     let added = 0;
     for (const card of cards) {
       const getVal = (k) => {
-        const inp = card.querySelector(`input[data-field-key="${k}"]`);
+        const inp = card.querySelector(`[data-field-key="${k}"]`);
         return inp ? inp.value.trim() : "";
       };
       const title = getVal("title");
@@ -1072,8 +1235,9 @@ const refDt = localNowIso();
       const effort = Number(getVal("effort_hours"));
       if (!title || !deadline || !Number.isFinite(effort) || effort <= 0) {
         els.parseErrorBox.hidden = false;
-        els.parseErrorBox.textContent =
-          "Confirmed tasks require non-empty title, valid deadline (ISO), and positive effort_hours.";
+        els.parseErrorBox.textContent = state.lang==="bn"
+          ? "প্রতিটি কাজে শিরোনাম, শেষ সময় ও ধনাত্মক সময় লাগবে।"
+          : "Each task needs a title, a deadline, and positive effort hours.";
         return;
       }
       const es = getVal("earliest_start") || null;
@@ -1084,8 +1248,8 @@ const refDt = localNowIso();
         id: uid("parsed"),
         title,
         effort_hours: effort,
-        earliest_start: es,
-        deadline,
+        earliest_start: es?withScenarioFrame(es):null,
+        deadline: withScenarioFrame(deadline),
         optional,
         splittable: true,
         min_block_slots: 1,
@@ -1100,6 +1264,130 @@ const refDt = localNowIso();
       runSolve(state.currentRequest);
     }
   });
+
+  function download(name,content,type){const a=document.createElement("a");
+    a.href=URL.createObjectURL(new Blob([content],{type}));a.download=name;a.click();
+    setTimeout(()=>URL.revokeObjectURL(a.href),2000);}
+  function exportMarkdown(){const sol=state.currentSolution,req=state.currentRequest;if(!sol||!req)return;
+    const lines=[`# FeasibleWeek — ${localizedHeadline(sol)}`,"",localizedDetail(sol),"",
+      `Sleep protected: ${req.sleep_hours_per_night}h/night`,"","## Tasks"];
+    (req.tasks||[]).forEach(tk=>lines.push(`- ${tk.title} — ${tk.effort_hours}h, due ${tk.deadline}${tk.optional?" (optional)":""}`));
+    if(sol.certificate){const c=sol.certificate;lines.push("","## Why it cannot fit",
+      `Required ${c.required_hours}h, available ${c.available_hours}h, shortfall ${c.shortfall_hours}h (${c.window_start} → ${c.window_end}).`,
+      `Clashing: ${c.minimal_conflict_titles.join(", ")}`);}
+    if(sol.repairs&&sol.repairs.length){lines.push("","## Ranked fixes");
+      sol.repairs.forEach(r=>lines.push(`${r.rank}. ${r.description} [${r.resulting_status}]`));}
+    if(sol.renegotiation_draft)lines.push("","## Message you can send","",sol.renegotiation_draft);
+    download("feasibleweek-summary.md",lines.join("\n"),"text/markdown");}
+  function icsDate(iso){const d=new Date(iso);return d.toISOString().replace(/[-:]/g,"").replace(/\.\d{3}/,"");}
+  function exportIcs(){const sol=state.currentSolution;if(!sol)return;
+    const esc=x=>String(x).replace(/\\/g,"\\\\").replace(/;/g,"\\;").replace(/,/g,"\\,").replace(/\n/g,"\\n");
+    const evs=[...(sol.scheduled_blocks||[]),...(sol.sleep_windows||[])];
+    const out=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//FeasibleWeek//EN"];
+    evs.forEach((b,i)=>{out.push("BEGIN:VEVENT",`UID:fw-${i}-${Date.parse(b.start)}@feasibleweek`,
+      `DTSTAMP:${icsDate(new Date().toISOString())}`,`DTSTART:${icsDate(b.start)}`,`DTEND:${icsDate(b.end)}`,
+      `SUMMARY:${esc(b.label)} (${b.kind})`,"END:VEVENT");});
+    out.push("END:VCALENDAR");
+    download("feasibleweek.ics",out.join("\r\n"),"text/calendar");}
+  if(els.btnExportMd)els.btnExportMd.addEventListener("click",exportMarkdown);
+  if(els.btnExportIcs)els.btnExportIcs.addEventListener("click",exportIcs);
+  if(els.addFixedForm)els.addFixedForm.addEventListener("submit",(e)=>{e.preventDefault();
+    if(!state.currentRequest)return;
+    const title=els.fixedTitle.value.trim();
+    if(!title||!els.fixedStart.value||!els.fixedEnd.value||els.fixedEnd.value<=els.fixedStart.value)return;
+    state.currentRequest.fixed_blocks=state.currentRequest.fixed_blocks||[];
+    state.currentRequest.fixed_blocks.push({id:uid("fixed"),title,start:els.fixedStart.value,end:els.fixedEnd.value,kind:els.fixedKind.value});
+    els.fixedTitle.value="";runSolve(state.currentRequest);});
+
+
+  /* --- Round 5: guided demo, disruption recovery, ICS import, PWA --- */
+  const tourSteps=[
+    ["#verdict-banner","1/6 · The verdict comes first: does this week fit without cutting sleep? No planner hope — a modeled check with evidence."],
+    [".panel-proof","2/6 · Why: exact required vs available hours in the busy window, and the tasks that clash."],
+    [".panel-repairs","3/6 · Ranked fixes, each re-solved by CP-SAT. Apply one and the week is checked again; sleep never moves."],
+    [".panel-schedule","4/6 · Your week hour by hour. Compare Smart check with Simple greedy to see why a modeled check beats guessing."],
+    [".panel-evidence","5/6 · Paste a Bangla, Banglish or English notice. Every field cites its source line; you confirm before anything is added."],
+    ["#verdict-banner","6/6 · Export the summary/calendar, import your .ics timetable, or tap “Something changed” when life happens — recovery fixes are re-checked."]];
+  let tourIdx=0,tourStart=0,tourTimer=null;
+  function showTourStep(){
+    document.querySelectorAll(".tour-focus").forEach(el=>el.classList.remove("tour-focus"));
+    const [sel,text]=tourSteps[tourIdx];
+    els.guidedStep.textContent=text;
+    els.btnGuidedBack.disabled=tourIdx===0;
+    els.btnGuidedNext.textContent=tourIdx===tourSteps.length-1?"Finish":"Next";
+    const target=document.querySelector(sel);
+    if(target){target.classList.add("tour-focus");target.scrollIntoView({behavior:reducedMotion?"auto":"smooth",block:"center"});}
+  }
+  function endTour(){els.guidedPanel.hidden=true;document.querySelectorAll(".tour-focus").forEach(el=>el.classList.remove("tour-focus"));if(tourTimer)clearInterval(tourTimer);tourTimer=null;}
+  if(els.btnGuided)els.btnGuided.addEventListener("click",()=>{
+    if(state.demoBundle)loadScenario("sust_crunch_week");
+    tourIdx=0;tourStart=Date.now();els.guidedPanel.hidden=false;showTourStep();
+    if(tourTimer)clearInterval(tourTimer);
+    tourTimer=setInterval(()=>{const left=Math.max(0,60-Math.floor((Date.now()-tourStart)/1000));
+      els.guidedTimer.textContent=`Guided demo · about ${left}s left (take as long as you need)`;},500);
+  });
+  if(els.btnGuidedNext)els.btnGuidedNext.addEventListener("click",()=>{if(tourIdx>=tourSteps.length-1)endTour();else{tourIdx++;showTourStep();}});
+  if(els.btnGuidedBack)els.btnGuidedBack.addEventListener("click",()=>{tourIdx=Math.max(0,tourIdx-1);showTourStep();});
+  if(els.btnGuidedEnd)els.btnGuidedEnd.addEventListener("click",endTour);
+
+  if(els.btnDisruption)els.btnDisruption.addEventListener("click",()=>{
+    if(!state.currentRequest)return;
+    // Preserve the pre-disruption week so Undo fix recovers it.
+    state.originalRequest=JSON.parse(JSON.stringify(state.currentRequest));
+    const start=new Date(state.currentRequest.start_datetime);
+    const d=new Date(start.getFullYear(),start.getMonth(),start.getDate()+1,10,0);
+    const end=new Date(d.getTime()+2*3600000);
+    const local=x=>`${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,"0")}-${String(x.getDate()).padStart(2,"0")}T${String(x.getHours()).padStart(2,"0")}:${String(x.getMinutes()).padStart(2,"0")}`;
+    state.currentRequest.fixed_blocks=state.currentRequest.fixed_blocks||[];
+    state.currentRequest.fixed_blocks.push({id:uid("disruption"),title:"Disruption — urgent commitment (edit me)",start:local(d),end:local(end),kind:"personal"});
+    runSolve(state.currentRequest);
+    document.querySelector(".panel-repairs")?.scrollIntoView({behavior:reducedMotion?"auto":"smooth",block:"center"});
+  });
+
+  function parseIcsDate(value){
+    const v=String(value||"").trim();
+    let m=v.match(/^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})?(Z)?/);
+    if(m){const d=m[7]?new Date(Date.UTC(+m[1],+m[2]-1,+m[3],+m[4],+m[5],+(m[6]||0)))
+                      :new Date(+m[1],+m[2]-1,+m[3],+m[4],+m[5],+(m[6]||0));
+      return isNaN(d)?null:d;}
+    m=v.match(/^(\d{4})(\d{2})(\d{2})$/);
+    if(m)return new Date(+m[1],+m[2]-1,+m[3]);
+    const d=new Date(v);return isNaN(d)?null:d;
+  }
+  function parseIcs(text){
+    const unfolded=String(text).replace(/\r\n[ \t]/g,"").replace(/\n[ \t]/g,"");
+    const events=[];let cur=null;
+    for(const line of unfolded.split(/\r?\n/)){
+      if(line==="BEGIN:VEVENT")cur={};
+      else if(line==="END:VEVENT"){if(cur&&cur.start&&cur.end&&cur.end>cur.start)events.push(cur);cur=null;}
+      else if(cur){const i=line.indexOf(":");if(i<0)continue;
+        const key=line.slice(0,i).split(";")[0].toUpperCase(),val=line.slice(i+1);
+        if(key==="SUMMARY")cur.title=val.replace(/\\,/g,",").replace(/\\;/g,";").replace(/\\n/gi," ").slice(0,160);
+        if(key==="DTSTART")cur.start=parseIcsDate(val);
+        if(key==="DTEND")cur.end=parseIcsDate(val);
+        if(key==="DURATION"&&cur.start&&!cur.end){const dm=val.match(/PT(?:(\d+)H)?(?:(\d+)M)?/);
+          if(dm)cur.end=new Date(cur.start.getTime()+((+dm[1]||0)*60+(+dm[2]||0))*60000);}}}
+    return events;
+  }
+  if(els.icsFile)els.icsFile.addEventListener("change",async()=>{
+    const file=els.icsFile.files&&els.icsFile.files[0];if(!file||!state.currentRequest)return;
+    try{
+      const events=parseIcs(await file.text()).slice(0,100);
+      if(!events.length){els.icsStatus.textContent="No events found in that .ics file.";return;}
+      state.originalRequest=JSON.parse(JSON.stringify(state.currentRequest));
+      state.currentRequest.fixed_blocks=state.currentRequest.fixed_blocks||[];
+      const local=x=>`${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,"0")}-${String(x.getDate()).padStart(2,"0")}T${String(x.getHours()).padStart(2,"0")}:${String(x.getMinutes()).padStart(2,"0")}`;
+      events.forEach(ev=>state.currentRequest.fixed_blocks.push(
+        {id:uid("ics"),title:ev.title||"Imported event",start:local(ev.start),end:local(ev.end),kind:"other"}));
+      els.icsStatus.textContent=`Imported ${events.length} fixed block(s) — re-checking your week.`;
+      runSolve(state.currentRequest);
+    }catch(_e){els.icsStatus.textContent="Could not read that .ics file.";}
+    els.icsFile.value="";
+  });
+
+  if("serviceWorker" in navigator&&location.protocol.startsWith("http")){
+    addEventListener("load",()=>navigator.serviceWorker.register("/sw.js").catch(()=>{}));
+  }
 
   // Reveal is progressive enhancement: content is visible by default and
   // only hidden once we know IntersectionObserver can bring it back.
