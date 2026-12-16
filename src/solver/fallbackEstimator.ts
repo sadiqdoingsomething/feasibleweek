@@ -11,7 +11,7 @@
  * presented as an OR-Tools CP-SAT proof.
  */
 
-import { DEFAULT_MAX_CONTIGUOUS_HOURS, WEEK_DAYS } from '../data/demoWeek';
+import { DEFAULT_MAX_CONTIGUOUS_HOURS, WEEK_DAYS, WeekDayMeta } from '../data/demoWeek';
 import {
   DayIndex,
   DaySlack,
@@ -926,7 +926,8 @@ function evaluateRepairs(
   fixedBlocks: FixedBlock[],
   sleep: SleepSchedule,
   dailyCapHours: number,
-  mus: TaskItem[]
+  mus: TaskItem[],
+  weekDays: WeekDayMeta[] = WEEK_DAYS
 ): FixSuggestion[] {
   const grid = buildGridContext(fixedBlocks, sleep, dailyCapHours);
   const musIds = new Set(mus.map((m) => m.id));
@@ -988,7 +989,7 @@ function evaluateRepairs(
 
   for (const t of musOrderedForExt) {
     if (t.deadlineDay >= 6) continue;
-    const nextDay = WEEK_DAYS[t.deadlineDay + 1];
+    const nextDay = weekDays[t.deadlineDay + 1];
     candidates.push({
       kind: 'extension_24h',
       task: t,
@@ -1136,7 +1137,8 @@ export function estimateWeekFeasibilityFallback(
   tasks: TaskItem[],
   fixedBlocks: FixedBlock[],
   sleep: SleepSchedule,
-  dailyCapHours: number
+  dailyCapHours: number,
+  weekDays: WeekDayMeta[] = WEEK_DAYS
 ): SolverResult {
   const grid = buildGridContext(fixedBlocks, sleep, dailyCapHours);
   const sleepCompression = analyzeSleepCompression(sleep, fixedBlocks);
@@ -1178,7 +1180,7 @@ export function estimateWeekFeasibilityFallback(
     for (const slots of Object.values(assignment)) {
       for (const s of slots) usedPerDay[grid.slotDay[s]]++;
     }
-    const slackPerDay: DaySlack[] = WEEK_DAYS.map((d) => {
+    const slackPerDay: DaySlack[] = weekDays.map((d) => {
       const capSlots = Math.min(grid.openByDay[d.index].length, grid.dailyCapSlots);
       return {
         day: d.index,
@@ -1205,8 +1207,8 @@ export function estimateWeekFeasibilityFallback(
     const endTimeRaw = cert.wEnd % SLOTS_PER_DAY;
     const endTime = endTimeRaw === 0 ? '24:00' : slotToTime(endTimeRaw);
 
-    const sdMeta = WEEK_DAYS[startDay];
-    const edMeta = WEEK_DAYS[endDay];
+    const sdMeta = weekDays[startDay];
+    const edMeta = weekDays[endDay];
     const headroomHours = Math.max(0, Math.round((cert.availHours - cert.reqHours) * 2) / 2);
 
     return {
@@ -1232,8 +1234,8 @@ export function estimateWeekFeasibilityFallback(
         'Work is modeled in 30-minute slots; effort is rounded up to the next slot.',
         'Sleep is locked and never cut to manufacture feasibility.',
       ],
-      dailyBreakdownText: cert.perDayAvailHours.map((p) => `${WEEK_DAYS[p.day].shortEn} ${p.hours.toFixed(1)}h`).join(' + '),
-      dailyBreakdownTextBn: cert.perDayAvailHours.map((p) => `${WEEK_DAYS[p.day].shortBn} ${p.hours.toFixed(1)}h`).join(' + '),
+      dailyBreakdownText: cert.perDayAvailHours.map((p) => `${weekDays[p.day].shortEn} ${p.hours.toFixed(1)}h`).join(' + '),
+      dailyBreakdownTextBn: cert.perDayAvailHours.map((p) => `${weekDays[p.day].shortBn} ${p.hours.toFixed(1)}h`).join(' + '),
       warnings,
       sleepCompression,
       slices,
@@ -1252,7 +1254,7 @@ export function estimateWeekFeasibilityFallback(
   const cert = buildCertificateInfo(mus, grid);
   const { placedByTask, unplacedByTask, partialPlan } = runBestEffortPartial(active, grid);
   const slices = mergeSlicesFromAssignment(active, placedByTask, true);
-  const fixes = evaluateRepairs(tasks, fixedBlocks, sleep, dailyCapHours, mus);
+  const fixes = evaluateRepairs(tasks, fixedBlocks, sleep, dailyCapHours, mus, weekDays);
 
   const summaries: Record<string, TaskScheduleSummary> = {};
   for (const t of tasks) {
@@ -1277,8 +1279,8 @@ export function estimateWeekFeasibilityFallback(
   const endTimeRaw = cert.wEnd % SLOTS_PER_DAY;
   const endTime = endTimeRaw === 0 ? '24:00' : slotToTime(endTimeRaw);
 
-  const sdMeta = WEEK_DAYS[startDay];
-  const edMeta = WEEK_DAYS[endDay];
+  const sdMeta = weekDays[startDay];
+  const edMeta = weekDays[endDay];
 
   return {
     engineSource: 'ts-fallback',
@@ -1303,8 +1305,8 @@ export function estimateWeekFeasibilityFallback(
       'Work is modeled in 30-minute slots; effort is rounded up to the next slot.',
       'Sleep is locked and never cut to manufacture feasibility.',
     ],
-    dailyBreakdownText: cert.perDayAvailHours.map((p) => `${WEEK_DAYS[p.day].shortEn} ${p.hours.toFixed(1)}h`).join(' + '),
-    dailyBreakdownTextBn: cert.perDayAvailHours.map((p) => `${WEEK_DAYS[p.day].shortBn} ${p.hours.toFixed(1)}h`).join(' + '),
+    dailyBreakdownText: cert.perDayAvailHours.map((p) => `${weekDays[p.day].shortEn} ${p.hours.toFixed(1)}h`).join(' + '),
+    dailyBreakdownTextBn: cert.perDayAvailHours.map((p) => `${weekDays[p.day].shortBn} ${p.hours.toFixed(1)}h`).join(' + '),
     warnings,
     sleepCompression,
     slices,
