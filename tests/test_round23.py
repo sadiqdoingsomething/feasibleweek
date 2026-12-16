@@ -119,7 +119,7 @@ def test_readme_story_first_counts_reconciled():
     assert len(counts) == 1, counts
     assert "local" in README.lower() and "CI" in README
     # Round archaeology lives under Changelog, below the story.
-    assert README.index("## Changelog") > README.index("## Honest limitations")
+    assert README.index("## Development notes") > README.index("## Honest limitations")
     assert "Audit score" not in README
 
 
