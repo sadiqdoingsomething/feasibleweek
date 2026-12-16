@@ -14,7 +14,7 @@ def test_optional_copy_truthful():
 def test_order_and_footer_commit():
     s=(ROOT/'src/App.tsx').read_text()
     assert s.index('<VerdictHero') < s.index('<GuidedDemoBar') < s.index('<FixSuggestions') < s.index('<SleepShieldCard') < s.index('<MethodologyAndProof')
-    assert 'footer-commit' in s and "cache: 'no-store'" in s
+    assert 'footer-commit' not in s and "cache: 'no-store'" in s
 def test_counts_consistent():
     r=(ROOT/'README.md').read_text(); e=(ROOT/'TEST_EVIDENCE.md').read_text()
     assert 'tests-315%20passing' in r and '315 tests' in r and '40 Vitest' in r

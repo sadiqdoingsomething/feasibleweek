@@ -105,28 +105,6 @@ Built-in presets (`sust_crunch_week`, `greedy_counterexample`, sample English/Ba
 
 5. **Notice dates anchor to the displayed week**: relative dates ("tomorrow", "porshu", "পরশু") are read against the scenario week's start, and out-of-week dates shift by whole days into the week — always shown in the confirmation panel before anything is added.
 
-## Changelog
+## Development notes
 
-Development rounds, newest last. Full evidence in [`TEST_EVIDENCE.md`](TEST_EVIDENCE.md).
-
-Round 5: guided 60-second demo, “Something changed” disruption recovery, `.ics` import, and installable PWA shell (manifest + service worker; solve/parse POSTs are never cached).
-
-Round 6: Bangla কাল word-boundary fix (সকাল/বিকাল are times of day, not tomorrow), greedy daily-cap across split runs, `[hidden]` CSS precedence, invalid persisted-state discard, feasibility-first solve with bounded optimization slice, aggregate-capacity precheck, year bounds (2020–2100), version/commit in `/health` and page footer, bounded solve/parse concurrency (503 + `Retry-After` when busy), semantic cited-value validation for Gemini output, effort always rounded up to the next 30 minutes, and repair horizon validation.
-
-Round 9: DeepSeek + UI/UX fixes — ICS floating wall-time export and TZID/all-day import, parser negative/range/word effort and title bounds, certificate capacity-basis/model-assumption disclosure, anchoring gap preservation, Bangla guided tour and aria-labels, stale-solve abort, unified numeric bounds, PNG/maskable PWA icons, 44px touch targets, near-opaque glass contrast, deterministic prebaked first load (saved week opt-in), and progressive disclosure. Evidence: [`TEST_EVIDENCE.md`](TEST_EVIDENCE.md).
-
-Round 10: startup UI/UX + Light/Dark/System theme toggle (saved, Bangla labels, floating glass in both themes, no-flash head bootstrap), mixed non-splittable certificate capacity (break rule kept, exempt only as that one commitment), overlapping fixed-block warnings with both titles in the grid, undo snapshot preserving pre-repair edits, ICS RRULE expansion (DAILY/WEEKLY/MONTHLY/YEARLY, INTERVAL/COUNT/UNTIL/BYDAY/BYMONTHDAY, EXDATE, RECURRENCE-ID overrides, duplicate skip, unsupported-rule notice), and context-switch cost in the optimizer (block-start penalty, focus_blocks/context_switches telemetry). Version 0.4.0.
-
-Round 11 (Claude): best-effort partial plan + per-day slack for infeasible weeks, full Bangla client templates (`i18n.js`), Gemini prompt-injection fence + timeout, `/demo` rate limiting, production-hidden `/docs`, commit `dev` fallback, dark-theme token completeness, service-worker shell v8. Evidence: [`TEST_EVIDENCE.md`](TEST_EVIDENCE.md).
-
-Round 12: screenshot overlap/label/font fix — verdict pill is now a bottom dock (never over proof/grid), grid labels title-first with time only on tall blocks, lane layout for truly overlapping blocks, break markers never over fixed classes, one clean sans family (no serif/mono UI), calmer header with secondary actions in a More menu, service-worker shell v9.
-
-Round 22: formal feasibility predicate on first paint (EN/বাংলা, out-of-scope stated), progressive-disclosure Methodology & benchmarks panel (lazy `GET /methodology`: solver contract, benchmark fixtures with placed+unplaced=modeled invariant, versioned golden-v1 parser evaluation — 22 EN/Bangla/Banglish cases, per-field precision/recall, citation-valid and confirmation rates, known misses published), parser month-name/ordinal dates + `Optional: no`, SW v19. Evidence: [`TEST_EVIDENCE.md`](TEST_EVIDENCE.md).
-
-Round 23: first-viewport declutter — pitch hero, import/export, and sensitivity pills removed from the verdict card (verdict + shortfall + Apply best fix in one card; import/export re-homed to a utility row; sensitivity behind a disclosure in the proof panel), legend cut to 3 items, empty days de-emphasized with a plain note, simple-plan caption one plain line (detail in Methodology), main-flow jargon removed (`available_hours`, CP-SAT wording), partial blocks muted instead of alarm-red, visible parser-eval proof line + Print receipt, 45-second guided demo (verdict → apply best fix → feasible week → Bangla notice → print receipt, state restored on exit), README story-first with reconciled counts, SW v20. Local only, not pushed/deployed; not screenshot-verified.
-
-Round 24: polished React merge — RevealWindow reversible scroll pop-up glass windows, GuidedDemoBar, MethodologyAndProof, PrintableReceipt, `/api/*` aliases, labelled non-authoritative browser fallback, 13 Vitest tests. Local only at that point; React production serving was still pending.
-
-Round 25: one-stack production path — Dockerfile multi-stage builds React, FastAPI serves `dist/` same-origin with SPA fallback and API precedence, legacy SPA at `/legacy` (fallback shell when no build), visible Solver source indicator EN/বাংলা, fallback parity golden tests, external fonts removed for strict CSP, CI runs frontend test/lint/build. Local only, not pushed/deployed; screenshot/browser matrix still required before claiming the deployed score.
-
-Round 26: sticky header wraps/collapses at 360–1024px (nav only ≥1180px, 44px targets, anchor scroll-margin), guided-demo buttons wrap with 44px targets, and Apply-best-fix keeps the previous CP-SAT source with a pending “Re-checking with CP-SAT…” label (EN/বাংলা) during the backend re-solve — the offline fallback badge appears only after actual backend failure. Local only, not pushed/deployed.
+Built iteratively during Ryze Hacks 2026 with deterministic solver tests, Bangla parser evaluation, security hardening, guided demo, week navigation, and judge-audit fixes. Full test evidence is in [`TEST_EVIDENCE.md`](TEST_EVIDENCE.md).
