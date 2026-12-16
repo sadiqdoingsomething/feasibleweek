@@ -1,5 +1,6 @@
 import demoFallbackRaw from '../../app/static/demo-fallback.json';
-import { WEEK_DAYS } from '../data/demoWeek';
+import { WEEK_DAYS, WeekDayMeta } from '../data/demoWeek';
+import { addDaysIso, buildWeekDays, DEMO_WEEK_START_ISO, minutesFromWeekStart, WEEK_MINUTES, weekRangeLabel } from '../utils/week';
 import {
   analyzeSleepCompression,
   BASELINE_SLEEP_HOURS,
@@ -190,47 +191,51 @@ export interface DemoFallbackBundle {
 
 export const DEMO_FALLBACK_BUNDLE = demoFallbackRaw as unknown as DemoFallbackBundle;
 
-const HORIZON_START_ISO = '2026-12-21T08:00:00';
-const HORIZON_START_MS = new Date(HORIZON_START_ISO).getTime();
-const DAY_ZERO_MIDNIGHT_MS = new Date('2026-12-21T00:00:00').getTime();
+const HORIZON_START_ISO = `${DEMO_WEEK_START_ISO}T08:00:00`;
 
-function dayAndTimeToIso(day: DayIndex, time: string): string {
-  const isoDate = WEEK_DAYS[day]?.isoDate ?? WEEK_DAYS[0].isoDate;
-  if (time === '24:00') {
-    if (day < 6) {
-      return `${WEEK_DAYS[day + 1].isoDate}T00:00:00`;
-    }
-    return '2026-12-28T00:00:00';
-  }
+function dayAndTimeToIso(day: DayIndex, time: string, weekDays: WeekDayMeta[] = WEEK_DAYS): string {
+  const isoDate = weekDays[day]?.isoDate ?? weekDays[0].isoDate;
+  if (time === '24:00') return `${addDaysIso(isoDate, 1)}T00:00:00`;
   const [hRaw, mRaw] = time.split(':');
   const h = String(Math.max(0, Math.min(23, Number(hRaw) || 0))).padStart(2, '0');
   const m = String(Math.max(0, Math.min(59, Number(mRaw) || 0))).padStart(2, '0');
   return `${isoDate}T${h}:${m}:00`;
 }
 
-function isoToDayAndSlot(isoStr: string): { day: DayIndex; slotInDay: number; timeStr: string } {
-  const dt = new Date(isoStr);
-  const diffMin = Math.round((dt.getTime() - DAY_ZERO_MIDNIGHT_MS) / 60000);
-  const totalSlots = Math.max(0, Math.min(7 * 48, Math.round(diffMin / 30)));
-  const day = Math.max(0, Math.min(6, Math.floor(totalSlots / 48))) as DayIndex;
+/** Null when outside the selected week — never clamped into it. */
+function isoToDayAndSlot(
+  isoStr: string,
+  weekStartIso = DEMO_WEEK_START_ISO,
+  mode: 'floor' | 'ceil' = 'floor'
+): { day: DayIndex; slotInDay: number; timeStr: string; flooredFrom: string | null } | null {
+  const diffMin = minutesFromWeekStart(isoStr, weekStartIso);
+  if (diffMin === null || diffMin < 0 || diffMin > WEEK_MINUTES) return null;
+  const exactSlots = diffMin / 30;
+  const totalSlots = mode === 'ceil' ? Math.ceil(exactSlots) : Math.floor(exactSlots);
+  if (totalSlots > 7 * 48) return null;
+  const flooredFrom = mode === 'floor' && exactSlots !== totalSlots
+    ? isoStr.slice(11, 16) : null;
+  if (totalSlots === 7 * 48) return { day: 6, slotInDay: 48, timeStr: '24:00', flooredFrom };
+  const day = Math.floor(totalSlots / 48) as DayIndex;
   const slotInDay = totalSlots % 48;
   const hh = String(Math.floor((slotInDay * 30) / 60)).padStart(2, '0');
   const mm = String((slotInDay * 30) % 60).padStart(2, '0');
-  return { day, slotInDay, timeStr: `${hh}:${mm}` };
+  return { day, slotInDay, timeStr: `${hh}:${mm}`, flooredFrom };
 }
 
-function formatDayTimeLabel(isoStr: string, lang: 'en' | 'bn'): string {
-  const dt = new Date(isoStr);
-  const diffMin = Math.round((dt.getTime() - DAY_ZERO_MIDNIGHT_MS) / 60000);
-  const clampedSlots = Math.max(0, Math.min(7 * 48, Math.round(diffMin / 30)));
-  if (clampedSlots > 0 && clampedSlots % 48 === 0) {
-    const prevDay = Math.min(6, Math.floor((clampedSlots - 1) / 48)) as DayIndex;
-    const meta = WEEK_DAYS[prevDay];
+function formatDayTimeLabel(isoStr: string, lang: 'en' | 'bn', weekStartIso = DEMO_WEEK_START_ISO): string {
+  const weekDays = buildWeekDays(weekStartIso);
+  const diffMin = minutesFromWeekStart(isoStr, weekStartIso);
+  if (diffMin === null || diffMin < 0 || diffMin > WEEK_MINUTES) return isoStr.slice(0, 16).replace('T', ' ');
+  if (diffMin > 0 && diffMin % (24 * 60) === 0) {
+    const prevDay = (diffMin / (24 * 60) - 1) as DayIndex;
+    const meta = weekDays[prevDay];
     return `${lang === 'bn' ? meta.shortBn : meta.shortEn} ${lang === 'bn' ? meta.dateBn : meta.dateEn} 24:00`;
   }
-  const { day, timeStr } = isoToDayAndSlot(isoStr);
-  const meta = WEEK_DAYS[day];
-  return `${lang === 'bn' ? meta.shortBn : meta.shortEn} ${lang === 'bn' ? meta.dateBn : meta.dateEn} ${timeStr}`;
+  const parsed = isoToDayAndSlot(isoStr, weekStartIso);
+  if (!parsed) return isoStr.slice(0, 16).replace('T', ' ');
+  const meta = weekDays[parsed.day];
+  return `${lang === 'bn' ? meta.shortBn : meta.shortEn} ${lang === 'bn' ? meta.dateBn : meta.dateEn} ${parsed.timeStr}`;
 }
 
 export function toApiSolveRequest(
@@ -238,8 +243,10 @@ export function toApiSolveRequest(
   fixedBlocks: FixedBlock[],
   sleep: SleepSchedule,
   dailyCapHours: number,
-  horizonDays = 7
+  horizonDays = 7,
+  weekStartIso = DEMO_WEEK_START_ISO
 ): ApiSolveRequest {
+  const weekDays = buildWeekDays(weekStartIso);
   const startHr = Math.max(0, Math.min(23, Number(sleep.sleepStart.split(':')[0]) || 23));
   const activeTasks = tasks.filter((t) => !t.dropped && t.effortHours > 0);
   const enabledFixed = fixedBlocks.filter((f) => f.enabled);
@@ -251,8 +258,8 @@ export function toApiSolveRequest(
       effort_hours: t.effortHours,
       low_effort_hours: t.lowEffortHours ?? null,
       high_effort_hours: t.highEffortHours ?? null,
-      earliest_start: dayAndTimeToIso(t.earliestDay, t.earliestTime),
-      deadline: dayAndTimeToIso(t.deadlineDay, t.deadlineTime),
+      earliest_start: dayAndTimeToIso(t.earliestDay, t.earliestTime, weekDays),
+      deadline: dayAndTimeToIso(t.deadlineDay, t.deadlineTime, weekDays),
       optional: Boolean(t.optional),
       splittable: Boolean(t.splittable),
       min_block_slots: Math.max(1, Math.min(48, t.minBlockSlots ?? 1)),
@@ -260,15 +267,15 @@ export function toApiSolveRequest(
     fixed_blocks: enabledFixed.map((f) => ({
       id: f.id,
       title: f.title,
-      start: dayAndTimeToIso(f.day, f.startTime),
-      end: dayAndTimeToIso(f.day, f.endTime),
+      start: dayAndTimeToIso(f.day, f.startTime, weekDays),
+      end: dayAndTimeToIso(f.day, f.endTime, weekDays),
       kind: f.kind,
     })),
     sleep_hours_per_night: sleep.sleepHours,
     sleep_start_hour: startHr,
     max_focus_hours_per_day: dailyCapHours,
     max_contiguous_focus_hours: 3.0,
-    start_datetime: HORIZON_START_ISO,
+    start_datetime: `${weekStartIso}T08:00:00`,
     horizon_days: horizonDays,
     solver_time_limit_s: 2.0,
     include_greedy_comparison: true,
@@ -280,45 +287,35 @@ export function toApiSolveRequest(
 function mapScheduledBlocksToSlices(
   blocks: ApiScheduledBlock[],
   tasksById: Map<string, TaskItem>,
-  isPartial: boolean
+  isPartial: boolean,
+  weekStartIso = DEMO_WEEK_START_ISO
 ): ScheduledSlice[] {
   const out: ScheduledSlice[] = [];
   for (const blk of blocks) {
     if (blk.kind !== 'task' || !blk.ref_id) continue;
     const task = tasksById.get(blk.ref_id);
-    const startMs = new Date(blk.start).getTime();
-    const endMs = new Date(blk.end).getTime();
-    if (!Number.isFinite(startMs) || !Number.isFinite(endMs) || endMs <= startMs) continue;
-
-    // Split across midnight if a contiguous block crosses 00:00
-    let curMs = startMs;
-    while (curMs < endMs) {
-      const startMin = Math.round((curMs - DAY_ZERO_MIDNIGHT_MS) / 60000);
-      const dayIdx = Math.max(0, Math.min(6, Math.floor(startMin / (24 * 60)))) as DayIndex;
-      const dayMidnightMs = DAY_ZERO_MIDNIGHT_MS + dayIdx * 24 * 60 * 60 * 1000;
-      const nextDayMidnightMs = dayMidnightMs + 24 * 60 * 60 * 1000;
-      const segEndMs = Math.min(endMs, nextDayMidnightMs);
-
-      const startSlot = Math.max(0, Math.min(47, Math.round((curMs - dayMidnightMs) / (30 * 60000))));
-      const endSlot = Math.max(
-        startSlot + 1,
-        Math.min(48, Math.round((segEndMs - dayMidnightMs) / (30 * 60000)))
-      );
-
+    const startMin = minutesFromWeekStart(blk.start, weekStartIso);
+    const endMin = minutesFromWeekStart(blk.end, weekStartIso);
+    if (startMin === null || endMin === null || endMin <= startMin) continue;
+    // Outside-week segments are skipped, never clamped onto Mon/Sun.
+    let curMin = Math.max(0, startMin);
+    const clippedEnd = Math.min(WEEK_MINUTES, endMin);
+    while (curMin < clippedEnd) {
+      const dayIdx = Math.floor(curMin / (24 * 60)) as DayIndex;
+      const dayStartMin = dayIdx * 24 * 60;
+      const segEndMin = Math.min(clippedEnd, dayStartMin + 24 * 60);
+      const startSlot = Math.round((curMin - dayStartMin) / 30);
+      const endSlot = Math.max(startSlot + 1, Math.round((segEndMin - dayStartMin) / 30));
       out.push({
         id: `${blk.ref_id}-${dayIdx}-${startSlot}${isPartial ? '-p' : ''}`,
         taskId: blk.ref_id,
         code: task?.code ?? blk.ref_id.toUpperCase(),
         title: task?.title ?? blk.label.replace(/^\[Greedy\]\s*/i, ''),
-        day: dayIdx,
-        startSlot,
-        endSlot,
+        day: dayIdx, startSlot, endSlot,
         hours: (endSlot - startSlot) * 0.5,
-        optional: task?.optional ?? false,
-        isPartial,
+        optional: task?.optional ?? false, isPartial,
       });
-
-      curMs = segEndMs;
+      curMin = segEndMin;
     }
   }
   return out.sort((a, b) => a.day - b.day || a.startSlot - b.startSlot);
@@ -382,8 +379,10 @@ export function fromApiSolveResponse(
   fixedBlocks: FixedBlock[],
   sleep: SleepSchedule,
   dailyCapHours: number,
-  engineSource: Exclude<EngineSource, 'ts-fallback'>
+  engineSource: Exclude<EngineSource, 'ts-fallback'>,
+  weekStartIso = DEMO_WEEK_START_ISO
 ): SolverResult {
+  const weekDays = buildWeekDays(weekStartIso);
   const tasksById = new Map(tasks.map((t) => [t.id, t]));
   const activeTasks = tasks.filter((t) => !t.dropped && t.effortHours > 0);
   const sleepCompression = analyzeSleepCompression(sleep, fixedBlocks);
@@ -398,16 +397,16 @@ export function fromApiSolveResponse(
       ? partialBlocks
       : [];
 
-  let slices = mapScheduledBlocksToSlices(rawTaskBlocks, tasksById, !feasible);
+  let slices = mapScheduledBlocksToSlices(rawTaskBlocks, tasksById, !feasible, weekStartIso);
 
   // If prebaked/backend infeasible response had no partial_plan.blocks (e.g. legacy JSON),
   // compute visual slice placement via fallback helper ONLY for grid display while keeping CP-SAT metrics untouched
-  const fallbackMetrics = estimateWeekFeasibilityFallback(tasks, fixedBlocks, sleep, dailyCapHours);
+  const fallbackMetrics = estimateWeekFeasibilityFallback(tasks, fixedBlocks, sleep, dailyCapHours, weekDays);
   if (!feasible && slices.length === 0) {
     slices = fallbackMetrics.slices;
   }
 
-  const slackPerDay: DaySlack[] = WEEK_DAYS.map((wd) => {
+  const slackPerDay: DaySlack[] = weekDays.map((wd) => {
     const found = rawSlackPerDay.find((s) => s.date === wd.isoDate);
     if (found) {
       return {
@@ -434,21 +433,19 @@ export function fromApiSolveResponse(
   let bEndTime = fallbackMetrics.bottleneckTime;
 
   if (cert) {
-    const startParsed = isoToDayAndSlot(cert.window_start);
-    const endMs = new Date(cert.window_end).getTime();
-    const endParsed = isoToDayAndSlot(new Date(Math.max(HORIZON_START_MS, endMs - 1)).toISOString());
-    bStartDay = startParsed.day;
-    bStartTime = startParsed.timeStr;
-    bEndDay = endParsed.day;
-    const rawEndMod = isoToDayAndSlot(cert.window_end);
-    bEndTime = rawEndMod.slotInDay === 0 && endMs > DAY_ZERO_MIDNIGHT_MS ? '24:00' : rawEndMod.timeStr;
+    const startParsed = isoToDayAndSlot(cert.window_start, weekStartIso);
+    const endMin = minutesFromWeekStart(cert.window_end, weekStartIso);
+    const endParsed = endMin !== null && endMin > 0
+      ? isoToDayAndSlot(cert.window_end, weekStartIso) : null;
+    if (startParsed) { bStartDay = startParsed.day; bStartTime = startParsed.timeStr; }
+    if (endParsed) { bEndDay = endParsed.day; bEndTime = endParsed.timeStr; }
   }
 
   const busyWindowLabel = cert
-    ? `${formatDayTimeLabel(cert.window_start, 'en')}–${formatDayTimeLabel(cert.window_end, 'en')}`
+    ? `${formatDayTimeLabel(cert.window_start, 'en', weekStartIso)}–${formatDayTimeLabel(cert.window_end, 'en', weekStartIso)}`
     : fallbackMetrics.busyWindowLabel;
   const busyWindowLabelBn = cert
-    ? `${formatDayTimeLabel(cert.window_start, 'bn')}–${formatDayTimeLabel(cert.window_end, 'bn')}`
+    ? `${formatDayTimeLabel(cert.window_start, 'bn', weekStartIso)}–${formatDayTimeLabel(cert.window_end, 'bn', weekStartIso)}`
     : fallbackMetrics.busyWindowLabelBn;
 
   // Build task summaries
@@ -527,7 +524,8 @@ export function fromApiSolveResponse(
         greedySlices: mapScheduledBlocksToSlices(
           apiRes.greedy_comparison.greedy_blocks ?? [],
           tasksById,
-          false
+          false,
+          weekStartIso
         ),
         solverSucceeded: apiRes.greedy_comparison.solver_succeeded,
         explanation: apiRes.greedy_comparison.explanation,
@@ -646,6 +644,7 @@ function stableRequestSignature(req: ApiSolveRequest): string {
     sleep_start_hour: req.sleep_start_hour,
     max_focus_hours_per_day: req.max_focus_hours_per_day,
     max_contiguous_focus_hours: req.max_contiguous_focus_hours,
+    start_datetime: req.start_datetime,
   });
 }
 
@@ -653,9 +652,10 @@ export function matchPrebakedDemoSolution(
   tasks: TaskItem[],
   fixedBlocks: FixedBlock[],
   sleep: SleepSchedule,
-  dailyCapHours: number
+  dailyCapHours: number,
+  weekStartIso = DEMO_WEEK_START_ISO
 ): SolverResult | null {
-  const currentReq = toApiSolveRequest(tasks, fixedBlocks, sleep, dailyCapHours);
+  const currentReq = toApiSolveRequest(tasks, fixedBlocks, sleep, dailyCapHours, 7, weekStartIso);
   const currentSig = stableRequestSignature(currentReq);
 
   const scenarios = [
@@ -671,7 +671,8 @@ export function matchPrebakedDemoSolution(
         fixedBlocks,
         sleep,
         dailyCapHours,
-        'prebaked-cpsat-demo'
+        'prebaked-cpsat-demo',
+        weekStartIso
       );
     }
     // Also match applied rank-1..rank-N prebaked CP-SAT repairs on SUST crunch week
@@ -695,11 +696,12 @@ export function getImmediateInitialResult(
   tasks: TaskItem[],
   fixedBlocks: FixedBlock[],
   sleep: SleepSchedule,
-  dailyCapHours: number
+  dailyCapHours: number,
+  weekStartIso = DEMO_WEEK_START_ISO
 ): SolverResult {
-  const prebaked = matchPrebakedDemoSolution(tasks, fixedBlocks, sleep, dailyCapHours);
+  const prebaked = matchPrebakedDemoSolution(tasks, fixedBlocks, sleep, dailyCapHours, weekStartIso);
   if (prebaked) return prebaked;
-  return estimateWeekFeasibilityFallback(tasks, fixedBlocks, sleep, dailyCapHours);
+  return estimateWeekFeasibilityFallback(tasks, fixedBlocks, sleep, dailyCapHours, buildWeekDays(weekStartIso));
 }
 
 export async function checkBackendHealth(signal?: AbortSignal): Promise<{
@@ -728,9 +730,10 @@ export async function solveViaBackendOrFallback(
   fixedBlocks: FixedBlock[],
   sleep: SleepSchedule,
   dailyCapHours: number,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  weekStartIso = DEMO_WEEK_START_ISO
 ): Promise<{ result: SolverResult; backendOnline: boolean }> {
-  const payload = toApiSolveRequest(tasks, fixedBlocks, sleep, dailyCapHours);
+  const payload = toApiSolveRequest(tasks, fixedBlocks, sleep, dailyCapHours, 7, weekStartIso);
 
   try {
     const res = await fetch('/api/solve', {
@@ -751,7 +754,8 @@ export async function solveViaBackendOrFallback(
             fixedBlocks,
             sleep,
             dailyCapHours,
-            'cpsat-backend'
+            'cpsat-backend',
+            weekStartIso
           ),
           backendOnline: true,
         };
@@ -763,13 +767,13 @@ export async function solveViaBackendOrFallback(
     }
   }
 
-  const prebaked = matchPrebakedDemoSolution(tasks, fixedBlocks, sleep, dailyCapHours);
+  const prebaked = matchPrebakedDemoSolution(tasks, fixedBlocks, sleep, dailyCapHours, weekStartIso);
   if (prebaked) {
     return { result: prebaked, backendOnline: false };
   }
 
   return {
-    result: estimateWeekFeasibilityFallback(tasks, fixedBlocks, sleep, dailyCapHours),
+    result: estimateWeekFeasibilityFallback(tasks, fixedBlocks, sleep, dailyCapHours, buildWeekDays(weekStartIso)),
     backendOnline: false,
   };
 }
@@ -792,7 +796,8 @@ interface ApiParseNoticeResponse {
 
 export async function parseNoticeViaApiOrFallback(
   rawText: string,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  weekStartIso = DEMO_WEEK_START_ISO
 ): Promise<NoticeParseOutput> {
   if (!rawText.trim()) {
     return {
@@ -811,7 +816,9 @@ export async function parseNoticeViaApiOrFallback(
       body: JSON.stringify({
         notice_text: rawText,
         use_ai: false,
-        reference_datetime: HORIZON_START_ISO,
+        reference_datetime: `${weekStartIso}T08:00:00`,
+        horizon_start_datetime: `${weekStartIso}T00:00:00`,
+        horizon_days: 7,
       }),
       signal,
     });
@@ -819,6 +826,7 @@ export async function parseNoticeViaApiOrFallback(
     if (res.ok) {
       const data = (await res.json()) as ApiParseNoticeResponse;
       if (data && Array.isArray(data.source_lines) && Array.isArray(data.tasks)) {
+        const parseWarnings: string[] = [...(data.warnings ?? [])];
         const items: ParsedNoticeTask[] = data.tasks.map((t, idx) => {
           let deadlineDay: CitedField<DayIndex> = {
             value: null,
@@ -831,7 +839,11 @@ export async function parseNoticeViaApiOrFallback(
             sourceLineText: t.deadline.source_line_text,
           };
           if (typeof t.deadline.value === 'string') {
-            const parsed = isoToDayAndSlot(t.deadline.value);
+            const parsed = isoToDayAndSlot(t.deadline.value, weekStartIso, 'floor');
+            if (!parsed) {
+              parseWarnings.push(`Deadline ${t.deadline.value.slice(0, 16).replace('T', ' ')} is outside the selected week (${weekRangeLabel(weekStartIso, 'en')}); it was left blank, not clamped.`);
+            } else {
+              if (parsed.flooredFrom) parseWarnings.push(`Deadline ${parsed.flooredFrom} was floored to ${parsed.timeStr} for the 30-minute model.`);
             deadlineDay = {
               value: parsed.day,
               sourceLineIndex: t.deadline.source_line_index,
@@ -842,6 +854,7 @@ export async function parseNoticeViaApiOrFallback(
               sourceLineIndex: t.deadline.source_line_index,
               sourceLineText: t.deadline.source_line_text,
             };
+            }
           }
 
           let earliestDay: CitedField<DayIndex> = {
@@ -855,7 +868,10 @@ export async function parseNoticeViaApiOrFallback(
             sourceLineText: t.earliest_start.source_line_text,
           };
           if (typeof t.earliest_start.value === 'string') {
-            const parsed = isoToDayAndSlot(t.earliest_start.value);
+            const parsed = isoToDayAndSlot(t.earliest_start.value, weekStartIso, 'ceil');
+            if (!parsed) {
+              parseWarnings.push(`Earliest start ${t.earliest_start.value.slice(0, 16).replace('T', ' ')} is outside the selected week (${weekRangeLabel(weekStartIso, 'en')}); it was left blank, not clamped.`);
+            } else {
             earliestDay = {
               value: parsed.day,
               sourceLineIndex: t.earliest_start.source_line_index,
@@ -866,6 +882,7 @@ export async function parseNoticeViaApiOrFallback(
               sourceLineIndex: t.earliest_start.source_line_index,
               sourceLineText: t.earliest_start.source_line_text,
             };
+            }
           }
 
           return {
@@ -893,7 +910,7 @@ export async function parseNoticeViaApiOrFallback(
               sourceLineIndex: t.optional.source_line_index,
               sourceLineText: t.optional.source_line_text,
             },
-            missingFields: t.missing_fields ?? [],
+            missingFields: Array.from(new Set([...(t.missing_fields ?? []), ...(deadlineDay.value === null ? ['deadline'] : [])])),
             selected: true,
           };
         });
@@ -903,7 +920,7 @@ export async function parseNoticeViaApiOrFallback(
           sourceLines: data.source_lines,
           items,
           errors: data.errors ?? [],
-          warnings: data.warnings ?? [],
+          warnings: Array.from(new Set(parseWarnings)),
         };
       }
     }
@@ -913,5 +930,5 @@ export async function parseNoticeViaApiOrFallback(
     }
   }
 
-  return parseClassNotice(rawText);
+  return parseClassNotice(rawText, weekStartIso);
 }
