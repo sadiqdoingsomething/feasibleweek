@@ -1,6 +1,7 @@
 import { Calendar, Check, Download, FileText, Info, Plus, Upload } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { NOTICE_SAMPLES, WEEK_DAYS } from '../data/demoWeek';
+import { NOTICE_SAMPLES, WEEK_DAYS, WeekDayMeta } from '../data/demoWeek';
+import { DEMO_WEEK_START_ISO } from '../utils/week';
 import { CopyBundle, fmtHours } from '../i18n/translations';
 import {
   DayIndex,
@@ -27,6 +28,8 @@ interface NoticeAndExportPanelProps {
   onAddParsedItems: (newTasks: TaskItem[], newFixed: FixedBlock[]) => void;
   lang: Language;
   copy: CopyBundle['noticePanel'];
+  weekDays?: WeekDayMeta[];
+  weekStartIso?: string;
 }
 
 function downloadBlob(filename: string, content: string, mime: string) {
@@ -48,10 +51,12 @@ export function NoticeAndExportPanel({
   onAddParsedItems,
   lang,
   copy,
+  weekDays = WEEK_DAYS,
+  weekStartIso = DEMO_WEEK_START_ISO,
 }: NoticeAndExportPanelProps) {
   const [noticeText, setNoticeText] = useState(NOTICE_SAMPLES.en);
   const [parseOutput, setParseOutput] = useState<NoticeParseOutput>(() =>
-    parseClassNotice(NOTICE_SAMPLES.en)
+    parseClassNotice(NOTICE_SAMPLES.en, weekStartIso)
   );
   const [confirmed, setConfirmed] = useState(false);
   const [parserPending, setParserPending] = useState(true);
@@ -61,9 +66,9 @@ export function NoticeAndExportPanel({
   const runParse = async (raw: string) => {
     setConfirmed(false);
     setParserPending(true);
-    setParseOutput(parseClassNotice(raw));
+    setParseOutput(parseClassNotice(raw, weekStartIso));
     try {
-      const apiOut = await parseNoticeViaApiOrFallback(raw);
+      const apiOut = await parseNoticeViaApiOrFallback(raw, undefined, weekStartIso);
       setParseOutput(apiOut);
     } catch {
       // Keep accurate local-privacy-labelled result if request aborts/fails
@@ -179,10 +184,14 @@ export function NoticeAndExportPanel({
     const file = e.target.files?.[0];
     if (!file) return;
     const text = await file.text();
-    const { tasks: impTasks, fixed: impFixed } = importFromIcsOrMd(text);
+    const { tasks: impTasks, fixed: impFixed, skippedOutside } = importFromIcsOrMd(text, weekStartIso);
+    if (skippedOutside > 0 && impTasks.length === 0 && impFixed.length === 0) {
+      setImportFeedback(`${skippedOutside} event(s) outside the selected week were skipped, not moved into this week.`);
+      setTimeout(() => setImportFeedback(null), 5000);
+    }
     if (impTasks.length > 0 || impFixed.length > 0) {
       onAddParsedItems(impTasks, impFixed);
-      setImportFeedback(`${copy.importSuccess} (+${impTasks.length} tasks, +${impFixed.length} blocks)`);
+      setImportFeedback(`${copy.importSuccess} (+${impTasks.length} tasks, +${impFixed.length} blocks)${skippedOutside ? ` · ${skippedOutside} outside selected week skipped, not moved` : ''}`);
       setTimeout(() => setImportFeedback(null), 3500);
     }
     e.target.value = '';
@@ -280,6 +289,11 @@ export function NoticeAndExportPanel({
             </button>
           </div>
 
+          {parseOutput.warnings.length > 0 && (
+            <div data-testid="parser-warnings" role="alert" className="rounded-xl border border-amber-600/40 bg-amber-50 dark:bg-amber-950/40 px-4 py-3 text-sm text-amber-900 dark:text-amber-100 space-y-1">
+              {parseOutput.warnings.map((w) => <p key={w}>{w}</p>)}
+            </div>
+          )}
           {parseOutput.items.length > 0 ? (
             <div className="pt-4 border-t border-[#0B3B3C]/10 dark:border-teal-200/12 space-y-4">
               {/* Highlighted 0-based source lines */}
@@ -381,7 +395,7 @@ export function NoticeAndExportPanel({
                               }
                               className="min-h-[40px] w-full rounded-lg border border-[#0B3B3C]/16 dark:border-teal-200/18 bg-[#FFFDF9] dark:bg-[#0B2527] px-2 text-[#0B3B3C] dark:text-white"
                             >
-                              {WEEK_DAYS.map((d) => (
+                              {weekDays.map((d) => (
                                 <option key={d.index} value={d.index}>
                                   {lang === 'bn' ? `${d.shortBn} ${d.dateBn}` : `${d.shortEn} ${d.dateEn}`}
                                 </option>
@@ -453,7 +467,7 @@ export function NoticeAndExportPanel({
                               }`}
                             >
                               <option value="">{copy.notInNotice}</option>
-                              {WEEK_DAYS.map((d) => (
+                              {weekDays.map((d) => (
                                 <option key={d.index} value={d.index}>
                                   {lang === 'bn' ? `${d.shortBn} ${d.dateBn}` : `${d.shortEn} ${d.dateEn}`}
                                 </option>
@@ -596,7 +610,7 @@ export function NoticeAndExportPanel({
                 onClick={() =>
                   downloadBlob(
                     'feasibleweek-schedule.ics',
-                    exportWeekAsIcs(fixedBlocks, result),
+                    exportWeekAsIcs(fixedBlocks, result, weekDays),
                     'text/calendar;charset=utf-8'
                   )
                 }
@@ -612,7 +626,7 @@ export function NoticeAndExportPanel({
                 onClick={() =>
                   downloadBlob(
                     'feasibleweek-report.md',
-                    exportWeekAsMarkdown(tasks, fixedBlocks, result),
+                    exportWeekAsMarkdown(tasks, fixedBlocks, result, weekDays),
                     'text/markdown;charset=utf-8'
                   )
                 }

@@ -1,7 +1,8 @@
 import { AnimatedWords } from './AnimatedWords';
 import { Flag, Lock, Moon } from 'lucide-react';
 import { motion } from 'motion/react';
-import { WEEK_DAYS } from '../data/demoWeek';
+import { WEEK_DAYS, WeekDayMeta } from '../data/demoWeek';
+import { timezoneLabel, weekRangeLabel } from '../utils/week';
 import { CopyBundle, fmtHours, fmtNum } from '../i18n/translations';
 import { slotToTime, timeToSlot } from '../solver/fallbackEstimator';
 import { DaySlack, FixedBlock, Language, ScheduledSlice, SleepSchedule, TaskItem } from '../types/planner';
@@ -22,9 +23,10 @@ interface WeekGridProps {
   lang: Language;
   copy: CopyBundle['grid'];
   heroCopy: CopyBundle['hero'];
+  weekDays?: WeekDayMeta[];
 }
 
-const SLOT_PX = 20; // waking 30 minutes = 20px
+const SLOT_PX = 24; // waking 30 minutes = 24px so a 30-min label fits one line
 const SLEEP_SLOT_PX = 7; // sleep slots compressed so waking blocks get room
 const HOURS = Array.from({ length: 24 }, (_, i) => i);
 
@@ -85,6 +87,7 @@ export function WeekGrid({
   lang,
   copy,
   heroCopy,
+  weekDays = WEEK_DAYS,
 }: WeekGridProps) {
   const sleepStartSlot = timeToSlot(sleep.sleepStart);
   const sleepEndSlot = timeToSlot(sleep.sleepEnd);
@@ -104,14 +107,14 @@ export function WeekGrid({
   const hasPartialSlices = displaySlices.some((s) => s.isPartial);
 
   // Compute scheduled study hours per day
-  const studyHoursByDay = WEEK_DAYS.map((d) =>
+  const studyHoursByDay = weekDays.map((d) =>
     displaySlices
       .filter((s) => s.day === d.index)
       .reduce((acc, s) => acc + s.hours, 0)
   );
 
   // Deadlines grouped by day for the dedicated deadline pin gutter
-  const deadlinesByDay = WEEK_DAYS.map((d) =>
+  const deadlinesByDay = weekDays.map((d) =>
     activeTasks
       .filter((t) => t.deadlineDay === d.index)
       .sort((a, b) => timeToSlot(a.deadlineTime) - timeToSlot(b.deadlineTime))
@@ -128,7 +131,7 @@ export function WeekGrid({
             <AnimatedWords text={copy.sectionTitle} lang={lang} />
           </h2>
           <p className="mt-1 text-sm text-[#456968] dark:text-[#9EC0BA]">
-            {copy.sectionSubtitle}
+            {lang === 'bn' ? '৩০-মিনিটের স্লট' : '30-minute slots'} · {weekRangeLabel(weekDays[0].isoDate, lang)} · {timezoneLabel()}
           </p>
         </div>
 
@@ -210,7 +213,7 @@ export function WeekGrid({
                 <span className="text-[10px] opacity-80">{copy.deadlineGutterLabel}</span>
               </div>
 
-              {WEEK_DAYS.map((day, idx) => {
+              {weekDays.map((day, idx) => {
                 const dayDeadlines = deadlinesByDay[idx];
                 const isBottleneckDay = !feasible && idx === bottleneckDay;
                 return (
@@ -229,8 +232,8 @@ export function WeekGrid({
                           {lang === 'bn' ? day.dateBn : day.dateEn}
                         </span>
                       </div>
-                      <span className="font-mono text-[11px] tabular-nums text-[#0F4C4D] dark:text-teal-300 shrink-0">
-                        {fmtHours(studyHoursByDay[idx], lang)}
+                      <span data-testid={`focus-total-${idx}`} title={`${copy.dayTotalStudy}: ${fmtHours(studyHoursByDay[idx], lang)}`} aria-label={`${copy.dayTotalStudy}: ${fmtHours(studyHoursByDay[idx], lang)}`} className="font-mono text-[11px] tabular-nums text-[#0F4C4D] dark:text-teal-300 shrink-0">
+                        {fmtHours(studyHoursByDay[idx], lang)} {copy.dayTotalStudy}
                       </span>
                     </div>
 
@@ -266,6 +269,11 @@ export function WeekGrid({
             >
               {/* Left Time Axis Column */}
               <div className="relative border-r border-[#0B3B3C]/12 dark:border-teal-200/14 bg-[#FAF6EE]/60 dark:bg-[#071D1E]/60">
+                {HOURS.filter((hr) => !isSleepSlot(hr * 2 + 1)).map((hr) => (
+                  <div key={`half-${hr}`} aria-hidden="true" className="absolute inset-x-0 px-1.5 text-right font-mono text-[9px] tabular-nums text-[#456968]/70 dark:text-[#8FB4AE]/70 -translate-y-1.5" style={{ top: `${slotY(hr * 2 + 1)}px` }}>
+                    {String(hr).padStart(2, '0')}:30
+                  </div>
+                ))}
                 {HOURS.filter((hr) => !isSleepSlot(hr * 2) || hr * 2 === sleepEndSlot || hr * 2 === sleepStartSlot).map((hr) => (
                   <div
                     key={hr}
@@ -347,7 +355,7 @@ export function WeekGrid({
               )}
 
               {/* 7 Day Columns with Fixed Blocks, Scheduled Study Slices, and Exact Deadline Lines */}
-              {WEEK_DAYS.map((day, dayIdx) => {
+              {weekDays.map((day, dayIdx) => {
                 const dayFixed = layoutFixedLanes(enabledFixed.filter((f) => f.day === day.index));
                 const daySlices = displaySlices.filter((s) => s.day === day.index);
                 const dayDeadlines = deadlinesByDay[dayIdx];
@@ -396,7 +404,7 @@ export function WeekGrid({
                           initial={{ opacity: 0, y: 6 }}
                           animate={{ opacity: 1, y: 0 }}
                           transition={{ duration: 0.28, delay: dayIdx * 0.04 }}
-                          className="absolute z-20 rounded-lg border border-[#0B3B3C]/18 dark:border-teal-200/20 bg-[#EAE2D3] dark:bg-[#153A3C] px-2 py-1 overflow-hidden flex flex-col justify-between"
+                          className="absolute z-20 rounded-lg border border-[#0B3B3C]/18 dark:border-teal-200/20 bg-[#EAE2D3] dark:bg-[#153A3C] px-2 py-0.5 overflow-hidden flex flex-col justify-center" title={`${lang === 'bn' ? fb.titleBn ?? fb.title : fb.title} ${fb.startTime}–${fb.endTime}`} aria-label={`${lang === 'bn' ? fb.titleBn ?? fb.title : fb.title} ${fb.startTime}–${fb.endTime}`}
                           style={{
                             top: `${slotY(startSlot) + 1}px`,
                             height: `${heightPx}px`,
@@ -405,7 +413,7 @@ export function WeekGrid({
                           }}
                         >
                           <div className="flex items-start justify-between gap-1">
-                            <span className="text-[11px] font-semibold leading-tight text-[#0B3B3C] dark:text-[#E7F2EF] break-words">
+                            <span className="text-[11px] font-semibold leading-[18px] text-[#0B3B3C] dark:text-[#E7F2EF] truncate">
                               {lang === 'bn' ? fb.titleBn ?? fb.title : fb.title}
                             </span>
                             <Lock className="w-2.5 h-2.5 shrink-0 text-[#456968] dark:text-[#9EC0BA] mt-0.5" aria-hidden="true" />
@@ -451,13 +459,13 @@ export function WeekGrid({
                             damping: 26,
                             delay: 0.05 + dayIdx * 0.045,
                           }}
-                          className={`absolute inset-x-1 z-20 rounded-lg px-2 py-1 overflow-hidden flex flex-col justify-between ${sliceStyleClass}`}
+                          className={`absolute inset-x-1 z-20 rounded-lg px-2 py-0.5 overflow-hidden flex flex-col justify-center ${sliceStyleClass}`} title={`${sl.title} ${startStr}–${endStr}`} aria-label={`${sl.title} ${startStr}–${endStr}`}
                           style={{
                             top: `${slotY(sl.startSlot) + 1}px`,
                             height: `${heightPx}px`,
                           }}
                         >
-                          <div className="text-[11px] font-semibold leading-tight break-words">
+                          <div className="text-[11px] font-semibold leading-[18px] truncate">
                             {sl.title}
                           </div>
                           {heightPx >= 34 && (
@@ -489,7 +497,7 @@ export function WeekGrid({
           </span>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 font-mono text-xs tabular-nums">
             {slackPerDay.map((ds) => {
-              const d = WEEK_DAYS[ds.day];
+              const d = weekDays[ds.day];
               return (
                 <span key={ds.day} className="text-[#0B3B3C] dark:text-[#DCECE8]">
                   <span className="text-[#456968] dark:text-[#8FB4AE]">
@@ -507,7 +515,7 @@ export function WeekGrid({
 
       {/* MOBILE: STACKED DAYS (< 768px, e.g. 390px) */}
       <div className="md:hidden space-y-3">
-        {WEEK_DAYS.map((day, dayIdx) => {
+        {weekDays.map((day, dayIdx) => {
           const dayFixed = enabledFixed.filter((f) => f.day === day.index);
           const daySlices = displaySlices.filter((s) => s.day === day.index);
           const dayDeadlines = deadlinesByDay[dayIdx];

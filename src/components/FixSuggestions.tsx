@@ -2,6 +2,7 @@ import { AnimatedWords } from './AnimatedWords';
 import { ArrowRight, Check, CheckCircle2, ChevronDown, ChevronUp, Copy, Eye } from 'lucide-react';
 import { motion, useReducedMotion } from 'motion/react';
 import { useState } from 'react';
+import { WEEK_DAYS, WeekDayMeta } from '../data/demoWeek';
 import { CopyBundle } from '../i18n/translations';
 import { FixSuggestion, Language, SolverResult, TaskItem } from '../types/planner';
 import { buildExtensionMessage } from '../utils/noticeParser';
@@ -16,6 +17,7 @@ interface FixSuggestionsProps {
   tasks: TaskItem[];
   lang: Language;
   copy: CopyBundle['fixes'];
+  weekDays?: WeekDayMeta[];
 }
 
 export function FixSuggestions({
@@ -27,6 +29,7 @@ export function FixSuggestions({
   tasks,
   lang,
   copy,
+  weekDays = WEEK_DAYS,
 }: FixSuggestionsProps) {
   const reducedMotion = useReducedMotion();
   const defaultExtTask =
@@ -39,7 +42,7 @@ export function FixSuggestions({
   const [showAllFixes, setShowAllFixes] = useState(false);
 
   const activeExtTask = tasks.find((t) => t.id === selectedExtTaskId) ?? defaultExtTask;
-  const messageText = activeExtTask ? buildExtensionMessage(activeExtTask, result, lang) : '';
+  const messageText = activeExtTask ? buildExtensionMessage(activeExtTask, result, lang, weekDays) : '';
 
   const topFixes = fixes.slice(0, 3);
   const extraFixes = fixes.slice(3);

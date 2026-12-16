@@ -1,6 +1,6 @@
 import { AlertTriangle, CheckCircle2, Minus, Plus, RotateCcw, Trash2 } from 'lucide-react';
 import { useState } from 'react';
-import { WEEK_DAYS } from '../data/demoWeek';
+import { WEEK_DAYS, WeekDayMeta } from '../data/demoWeek';
 import { CopyBundle, fmtHours } from '../i18n/translations';
 import { DayIndex, FixedBlock, Language, TaskItem, TaskScheduleSummary } from '../types/planner';
 import { RevealWindow } from './RevealWindow';
@@ -18,6 +18,7 @@ interface TasksAndFixedPanelProps {
   onRemoveFixed: (id: string) => void;
   lang: Language;
   copy: CopyBundle['tasksPanel'];
+  weekDays?: WeekDayMeta[];
 }
 
 
@@ -44,6 +45,7 @@ export function TasksAndFixedPanel({
   onRemoveFixed,
   lang,
   copy,
+  weekDays = WEEK_DAYS,
 }: TasksAndFixedPanelProps) {
   const [newTaskTitle, setNewTaskTitle] = useState('');
   const [newTaskEffort, setNewTaskEffort] = useState(2.0);
@@ -262,7 +264,7 @@ export function TasksAndFixedPanel({
                       }
                       className="min-h-[44px] rounded-xl border border-[#0B3B3C]/16 dark:border-teal-200/18 bg-[#FAF6EE] dark:bg-[#061A1B] px-2.5 text-xs font-medium text-[#0B3B3C] dark:text-[#E7F2EF]"
                     >
-                      {WEEK_DAYS.map((d) => (
+                      {weekDays.map((d) => (
                         <option key={d.index} value={d.index}>
                           {lang === 'bn' ? `${d.shortBn} ${d.dateBn}` : `${d.shortEn} ${d.dateEn}`}
                         </option>
@@ -347,7 +349,7 @@ export function TasksAndFixedPanel({
             onChange={(e) => setNewTaskDay(Number(e.target.value) as DayIndex)}
             className="min-h-[44px] rounded-xl border border-[#0B3B3C]/18 dark:border-teal-200/18 bg-[#FFFDF9] dark:bg-[#0B2527] px-2.5 text-xs text-[#0B3B3C] dark:text-white"
           >
-            {WEEK_DAYS.map((d) => (
+            {weekDays.map((d) => (
               <option key={d.index} value={d.index}>
                 {lang === 'bn' ? d.shortBn : d.shortEn}
               </option>
@@ -383,7 +385,7 @@ export function TasksAndFixedPanel({
 
         <div className="rounded-2xl border border-[#0B3B3C]/14 dark:border-teal-200/14 bg-[#FFFDF9] dark:bg-[#0B2527] divide-y divide-[#0B3B3C]/10 dark:divide-teal-200/12">
           {fixedBlocks.map((fb) => {
-            const day = WEEK_DAYS[fb.day];
+            const day = weekDays[fb.day];
             const isRemovable = !CORE_DEMO_FIXED_IDS.has(fb.id);
             return (
               <div
@@ -464,7 +466,7 @@ export function TasksAndFixedPanel({
               onChange={(e) => setNewFixedDay(Number(e.target.value) as DayIndex)}
               className="min-h-[44px] rounded-xl border border-[#0B3B3C]/18 dark:border-teal-200/18 bg-[#FFFDF9] dark:bg-[#0B2527] px-2.5 text-xs text-[#0B3B3C] dark:text-white"
             >
-              {WEEK_DAYS.map((d) => (
+              {weekDays.map((d) => (
                 <option key={d.index} value={d.index}>
                   {lang === 'bn' ? d.shortBn : d.shortEn}
                 </option>

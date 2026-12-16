@@ -8,7 +8,8 @@ import {
 } from 'lucide-react';
 import { motion, useReducedMotion } from 'motion/react';
 import { AnimatedWords } from './AnimatedWords';
-import { WEEK_DAYS } from '../data/demoWeek';
+import { WEEK_DAYS, WeekDayMeta } from '../data/demoWeek';
+import { weekRangeLabel } from '../utils/week';
 import { CopyBundle, fmtHours, fmtNum } from '../i18n/translations';
 import {
   AppliedFixRecord,
@@ -47,6 +48,7 @@ interface VerdictHeroProps {
   onResetDemo: () => void;
   isModified: boolean;
   solveTick: number;
+  weekDays?: WeekDayMeta[];
 }
 
 export function VerdictHero({
@@ -77,6 +79,7 @@ export function VerdictHero({
   onResetDemo,
   isModified,
   solveTick,
+  weekDays = WEEK_DAYS,
 }: VerdictHeroProps) {
   const reducedMotion = useReducedMotion();
   const deltaTarget = result.feasible ? result.headroomHours : result.shortfallHours;
@@ -193,7 +196,7 @@ export function VerdictHero({
       {/* Kicker, Status Label, and Scenario Preset Switcher */}
       <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
         <div className="flex flex-wrap items-center gap-3 text-xs sm:text-sm font-medium text-[#456968] dark:text-[#9EC0BA]">
-          <span>{copy.kicker}</span>
+          <span>{lang === 'bn' ? 'সম্ভাব্যতা যাচাই' : 'Feasibility Verdict'} · {weekRangeLabel(weekDays[0].isoDate, lang)}</span>
           <span aria-hidden="true">·</span>
           <span
             className={`inline-flex items-center gap-1.5 font-semibold ${
@@ -393,7 +396,7 @@ export function VerdictHero({
             {activeTasks.map((task) => {
               const summary = result.taskSummaries[task.id];
               const fits = summary ? summary.fits : true;
-              const d = WEEK_DAYS[task.deadlineDay];
+              const d = weekDays[task.deadlineDay];
               return (
                 <button
                   key={task.id}

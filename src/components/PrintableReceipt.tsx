@@ -1,5 +1,6 @@
 import { Printer } from 'lucide-react';
-import { WEEK_DAYS } from '../data/demoWeek';
+import { WEEK_DAYS, WeekDayMeta } from '../data/demoWeek';
+import { timezoneLabel, weekRangeLabel } from '../utils/week';
 import { CopyBundle, fmtHours } from '../i18n/translations';
 import {
   AppliedFixRecord,
@@ -24,6 +25,7 @@ interface PrintableReceiptProps {
   engineCopy: CopyBundle['engine'];
   displayedEngineSource?: EngineSource;
   solvePending?: boolean;
+  weekDays?: WeekDayMeta[];
 }
 
 export function PrintableReceipt({
@@ -38,6 +40,7 @@ export function PrintableReceipt({
   engineCopy,
   displayedEngineSource,
   solvePending = false,
+  weekDays = WEEK_DAYS,
 }: PrintableReceiptProps) {
   const shownSource = displayedEngineSource ?? result.engineSource;
   const engineLabel = solvePending
@@ -65,7 +68,7 @@ export function PrintableReceipt({
           >
             {copy.sectionTitle}
           </h2>
-          <p className="mt-1 text-sm text-[#456968] dark:text-[#9EC0BA]">{copy.sectionSubtitle}</p>
+          <p className="mt-1 text-sm text-[#456968] dark:text-[#9EC0BA]">{copy.sectionSubtitle} · {weekRangeLabel(weekDays[0].isoDate, lang)} · {timezoneLabel()}</p>
         </div>
 
         <button
@@ -141,7 +144,7 @@ export function PrintableReceipt({
           </div>
           <ul className="space-y-1 font-mono text-[11px] text-[#254A4B] dark:text-[#C4DDD8]">
             {activeTasks.map((t) => {
-              const d = WEEK_DAYS[t.deadlineDay];
+              const d = weekDays[t.deadlineDay];
               return (
                 <li key={t.id}>
                   · {t.title} — {fmtHours(t.effortHours, lang)} ({lang === 'bn' ? 'জমা' : 'due'} {lang === 'bn' ? d.shortBn : d.shortEn} {t.deadlineTime})
@@ -150,7 +153,7 @@ export function PrintableReceipt({
               );
             })}
             {enabledFixed.map((fb) => {
-              const d = WEEK_DAYS[fb.day];
+              const d = weekDays[fb.day];
               return (
                 <li key={fb.id} className="text-[#456968] dark:text-[#8FB4AE]">
                   · [{lang === 'bn' ? 'স্থির' : 'fixed'}] {fb.title} ({lang === 'bn' ? d.shortBn : d.shortEn} {fb.startTime}–{fb.endTime})

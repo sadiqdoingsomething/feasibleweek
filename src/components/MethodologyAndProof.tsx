@@ -1,7 +1,7 @@
 import { AnimatedWords } from './AnimatedWords';
 import { FileSearch, ShieldAlert } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { NOTICE_SAMPLES, WEEK_DAYS } from '../data/demoWeek';
+import { NOTICE_SAMPLES, WEEK_DAYS, WeekDayMeta } from '../data/demoWeek';
 import { CopyBundle, fmtHours } from '../i18n/translations';
 import { Language } from '../types/planner';
 import { parseClassNotice } from '../utils/noticeParser';
@@ -11,6 +11,7 @@ interface MethodologyAndProofProps {
   lang: Language;
   copy: CopyBundle['proof'];
   noticeCopy: CopyBundle['noticePanel'];
+  weekDays?: WeekDayMeta[];
 }
 
 export const TRAP_NOTICE_SAMPLE = `Task: Physics Assignment
@@ -39,7 +40,7 @@ interface GreedyBenchmark {
   limits: string;
 }
 
-export function MethodologyAndProof({ lang, copy, noticeCopy }: MethodologyAndProofProps) {
+export function MethodologyAndProof({ lang, copy, noticeCopy, weekDays = WEEK_DAYS }: MethodologyAndProofProps) {
   const [sampleKey, setSampleKey] = useState<ProofSampleKey>('en');
   const [benchmark, setBenchmark] = useState<GreedyBenchmark | null>(null);
 
@@ -65,7 +66,7 @@ export function MethodologyAndProof({ lang, copy, noticeCopy }: MethodologyAndPr
 
   const deadlineText =
     firstItem && firstItem.deadlineDay.value !== null
-      ? `${lang === 'bn' ? WEEK_DAYS[firstItem.deadlineDay.value].shortBn : WEEK_DAYS[firstItem.deadlineDay.value].shortEn} ${firstItem.deadlineTime.value ?? ''}`
+      ? `${lang === 'bn' ? weekDays[firstItem.deadlineDay.value].shortBn : weekDays[firstItem.deadlineDay.value].shortEn} ${firstItem.deadlineTime.value ?? ''}`
       : copy.nullValueLabel;
 
   const effortText =
