@@ -732,7 +732,6 @@ export default function App() {
         {lang === 'bn'
           ? 'FeasibleWeek — ঘুম না কমিয়ে আপনার সপ্তাহ ধরে কিনা যাচাই করে। নোটিশ থেকে পাওয়া তথ্য সবসময় নিজে মিলিয়ে নিন।'
           : 'FeasibleWeek — checks whether your week fits without cutting sleep. Always confirm anything read from a notice.'}
-        <span data-testid="footer-commit" className="block mt-1">Build {buildCommit}</span>
       </footer>
     </div>
   );
