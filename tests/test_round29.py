@@ -17,5 +17,5 @@ def test_order_and_footer_commit():
     assert 'footer-commit' in s and "cache: 'no-store'" in s
 def test_counts_consistent():
     r=(ROOT/'README.md').read_text(); e=(ROOT/'TEST_EVIDENCE.md').read_text()
-    assert 'tests-309%20passing' in r and '309 tests' in r and '36 Vitest' in r
-    assert 'Round 29' in e and '309' in e and '36 Vitest' in e
+    assert 'tests-315%20passing' in r and '315 tests' in r and '40 Vitest' in r
+    assert 'Round 31' in e and '315' in e and '40 Vitest' in e
