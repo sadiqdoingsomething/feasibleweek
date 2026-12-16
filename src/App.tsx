@@ -22,6 +22,7 @@ import {
   SLEEP_PRESETS,
 } from './data/demoWeek';
 import { COPY } from './i18n/translations';
+import { addDaysIso, buildWeekDays, DEMO_WEEK_START_ISO, mondayIsoForDate, parseIsoDate, timezoneLabel, weekRangeLabel } from './utils/week';
 import {
   applyFixAction,
   BASELINE_SLEEP_HOURS,
@@ -52,6 +53,7 @@ interface SavedState {
   lang: Language;
   themePref: ThemePref;
   scenarioMode: 'crunch' | 'greedy';
+  weekStartIso?: string;
 }
 
 interface UndoSnapshot {
@@ -95,6 +97,7 @@ function loadInitialState(): SavedState {
         lang,
         themePref,
         scenarioMode: parsed.scenarioMode === 'greedy' ? 'greedy' : 'crunch',
+        weekStartIso: parsed.weekStartIso && parseIsoDate(parsed.weekStartIso) !== null ? parsed.weekStartIso : DEMO_WEEK_START_ISO,
       };
       const differs =
         JSON.stringify(candidate.tasks) !== JSON.stringify(INITIAL_TASKS) ||
@@ -102,7 +105,7 @@ function loadInitialState(): SavedState {
         candidate.sleepId !== SLEEP_PRESETS[0].id ||
         candidate.sleepHours !== BASELINE_SLEEP_HOURS ||
         candidate.dailyCapHours !== DEFAULT_DAILY_CAP_HOURS ||
-        candidate.scenarioMode !== 'crunch';
+        candidate.scenarioMode !== 'crunch' || candidate.weekStartIso !== DEMO_WEEK_START_ISO;
       if (differs) savedWeek = candidate;
     }
   } catch {
@@ -117,6 +120,7 @@ function loadInitialState(): SavedState {
     lang,
     themePref,
     scenarioMode: 'crunch',
+    weekStartIso: DEMO_WEEK_START_ISO,
     savedWeek,
   };
 }
@@ -143,6 +147,8 @@ export default function App() {
   const [themePref, setThemePref] = useState<ThemePref>(initial.themePref);
   const [scenarioMode, setScenarioMode] = useState<'crunch' | 'greedy'>(initial.scenarioMode);
   const [gridViewMode, setGridViewMode] = useState<'exact' | 'greedy'>('exact');
+  const [weekStartIso, setWeekStartIso] = useState<string>(initial.weekStartIso ?? DEMO_WEEK_START_ISO);
+  const weekDays = useMemo(() => buildWeekDays(weekStartIso), [weekStartIso]);
 
   const [previewFix, setPreviewFix] = useState<FixSuggestion | null>(null);
   const [undoSnapshot, setUndoSnapshot] = useState<UndoSnapshot | null>(null);
@@ -163,7 +169,8 @@ export default function App() {
       initial.tasks,
       initial.fixedBlocks,
       buildSleepFromSaved(initial.sleepId, initial.sleepHours),
-      initial.dailyCapHours
+      initial.dailyCapHours,
+      initial.weekStartIso ?? DEMO_WEEK_START_ISO
     )
   );
   const [previewResult, setPreviewResult] = useState<SolverResult | null>(null);
@@ -243,18 +250,19 @@ export default function App() {
         lang,
         themePref,
         scenarioMode,
+        weekStartIso,
       };
       localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
     } catch {
       // Ignore storage quota errors
     }
-  }, [tasks, fixedBlocks, sleep.id, sleep.sleepHours, dailyCapHours, lang, themePref, scenarioMode, savedWeekBanner]);
+  }, [tasks, fixedBlocks, sleep.id, sleep.sleepHours, dailyCapHours, lang, themePref, scenarioMode, weekStartIso, savedWeekBanner]);
 
   // Single source of truth: solve via FastAPI OR-Tools CP-SAT backend whenever inputs change;
   // immediately renders pre-solved demo snapshot or labeled non-authoritative fallback until resolved.
   useEffect(() => {
     const controller = new AbortController();
-    const immediate = getImmediateInitialResult(tasks, fixedBlocks, sleep, dailyCapHours);
+    const immediate = getImmediateInitialResult(tasks, fixedBlocks, sleep, dailyCapHours, weekStartIso);
     // Keep previous CP-SAT/prebaked verdict + capacity math during re-solve;
     // fallback numbers only replace it after actual backend failure.
     if (immediate.engineSource !== 'ts-fallback' || displayedEngineSourceRef.current === 'ts-fallback') {
@@ -267,7 +275,7 @@ export default function App() {
       setDisplayedSource(immediate.engineSource);
     }
 
-    solveViaBackendOrFallback(tasks, fixedBlocks, sleep, dailyCapHours, controller.signal)
+    solveViaBackendOrFallback(tasks, fixedBlocks, sleep, dailyCapHours, controller.signal, weekStartIso)
       .then(({ result, backendOnline }) => {
         if (controller.signal.aborted) return;
         setBackendHealth(backendOnline ? 'online' : 'offline');
@@ -280,7 +288,7 @@ export default function App() {
       });
 
     return () => controller.abort();
-  }, [tasks, fixedBlocks, sleep, dailyCapHours]);
+  }, [tasks, fixedBlocks, sleep, dailyCapHours, weekStartIso]);
 
   // Solve preview fix symmetrically without mutating user state
   useEffect(() => {
@@ -291,11 +299,11 @@ export default function App() {
     }
     const controller = new AbortController();
     const next = applyFixAction(tasks, dailyCapHours, previewFix.action);
-    const immediate = getImmediateInitialResult(next.tasks, fixedBlocks, sleep, next.dailyCapHours);
+    const immediate = getImmediateInitialResult(next.tasks, fixedBlocks, sleep, next.dailyCapHours, weekStartIso);
     if (immediate.engineSource !== 'ts-fallback' || displayedEngineSourceRef.current === 'ts-fallback') setPreviewResult(immediate);
     setPreviewPending(true);
 
-    solveViaBackendOrFallback(next.tasks, fixedBlocks, sleep, next.dailyCapHours, controller.signal)
+    solveViaBackendOrFallback(next.tasks, fixedBlocks, sleep, next.dailyCapHours, controller.signal, weekStartIso)
       .then(({ result }) => {
         if (controller.signal.aborted) return;
         setPreviewResult(result);
@@ -307,7 +315,7 @@ export default function App() {
       });
 
     return () => controller.abort();
-  }, [previewFix, tasks, fixedBlocks, sleep, dailyCapHours]);
+  }, [previewFix, tasks, fixedBlocks, sleep, dailyCapHours, weekStartIso]);
 
   const effectiveScenario = useMemo(() => {
     if (!previewFix || !previewResult) {
@@ -326,9 +334,10 @@ export default function App() {
       JSON.stringify(fixedBlocks) !== JSON.stringify(INITIAL_FIXED_BLOCKS) ||
       sleep.id !== SLEEP_PRESETS[0].id ||
       sleep.sleepHours !== BASELINE_SLEEP_HOURS ||
-      dailyCapHours !== DEFAULT_DAILY_CAP_HOURS
+      dailyCapHours !== DEFAULT_DAILY_CAP_HOURS ||
+      weekStartIso !== DEMO_WEEK_START_ISO
     );
-  }, [scenarioMode, tasks, fixedBlocks, sleep.id, sleep.sleepHours, dailyCapHours]);
+  }, [scenarioMode, tasks, fixedBlocks, sleep.id, sleep.sleepHours, dailyCapHours, weekStartIso]);
 
   const copy = COPY[lang];
 
@@ -368,7 +377,8 @@ export default function App() {
       next.tasks,
       fixedBlocks,
       sleep,
-      next.dailyCapHours
+      next.dailyCapHours,
+      weekStartIso
     );
 
     const record: AppliedFixRecord = {
@@ -414,6 +424,7 @@ export default function App() {
   };
 
   const handleSwitchScenario = (mode: 'crunch' | 'greedy') => {
+    setWeekStartIso(DEMO_WEEK_START_ISO);
     setScenarioMode(mode);
     setPreviewFix(null);
     setUndoSnapshot(null);
@@ -532,7 +543,7 @@ export default function App() {
           <div data-testid="saved-week-banner" role="status" className="no-print flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#0F4C4D]/25 bg-[#ECF7F4] dark:bg-[#0A2E30] px-4 py-3 text-sm">
             <span>{lang === 'bn' ? 'ডেমো সপ্তাহ দেখানো হচ্ছে। আপনার সংরক্ষিত সপ্তাহ পাওয়া গেছে।' : 'Showing the deterministic demo week. A saved week was found on this device.'}</span>
             <span className="flex gap-2">
-              <button type="button" className="min-h-[44px] px-3 rounded-lg font-semibold bg-[#0B3B3C] text-[#FAF6EE] dark:bg-teal-300 dark:text-[#041718] cursor-pointer" onClick={() => { const w = savedWeekBanner; setSavedWeekBanner(null); setTasks(w.tasks); setFixedBlocks(w.fixedBlocks); setSleep(buildSleepFromSaved(w.sleepId, w.sleepHours)); setDailyCapHours(w.dailyCapHours); setScenarioMode(w.scenarioMode); }}>
+              <button type="button" className="min-h-[44px] px-3 rounded-lg font-semibold bg-[#0B3B3C] text-[#FAF6EE] dark:bg-teal-300 dark:text-[#041718] cursor-pointer" onClick={() => { const w = savedWeekBanner; setSavedWeekBanner(null); setTasks(w.tasks); setFixedBlocks(w.fixedBlocks); setSleep(buildSleepFromSaved(w.sleepId, w.sleepHours)); setDailyCapHours(w.dailyCapHours); setScenarioMode(w.scenarioMode); setWeekStartIso(w.weekStartIso ?? DEMO_WEEK_START_ISO); }}>
                 {lang === 'bn' ? 'সংরক্ষিত সপ্তাহ ফেরান' : 'Restore saved week'}
               </button>
               <button type="button" className="min-h-[44px] px-3 rounded-lg font-medium cursor-pointer" onClick={() => setSavedWeekBanner(null)}>
@@ -541,6 +552,18 @@ export default function App() {
             </span>
           </div>
         )}
+
+        <div data-testid="week-bar" className="no-print flex flex-wrap items-center gap-2 rounded-2xl border border-[#0B3B3C]/14 dark:border-teal-200/16 bg-[#FFFDF9] dark:bg-[#0B2527] px-3 py-2">
+          <button type="button" data-testid="week-prev" aria-label={lang === 'bn' ? 'আগের সপ্তাহ' : 'Previous week'} className="min-h-[44px] min-w-[44px] px-3 rounded-lg font-semibold cursor-pointer hover:bg-[#0B3B3C]/6 dark:hover:bg-teal-200/10" onClick={() => { setPreviewFix(null); setWeekStartIso((w) => addDaysIso(w, -7)); }}>‹ {lang === 'bn' ? 'আগের' : 'Prev'}</button>
+          <span data-testid="week-range" className="font-semibold text-sm">{weekRangeLabel(weekStartIso, lang)}</span>
+          <span data-testid="week-tz-chip" className="inline-flex items-center rounded-full border border-[#0B3B3C]/16 dark:border-teal-200/20 px-2.5 py-1 text-xs font-medium">{weekStartIso.slice(0, 4)} · {timezoneLabel()}</span>
+          {weekStartIso === DEMO_WEEK_START_ISO && <span className="text-xs font-medium text-[#456968] dark:text-[#9EC0BA]">{lang === 'bn' ? 'ডেমো সপ্তাহ' : 'Demo week'}</span>}
+          <span className="flex flex-wrap gap-2 ml-auto">
+            <button type="button" data-testid="week-today" className="min-h-[44px] px-3 rounded-lg font-medium cursor-pointer hover:bg-[#0B3B3C]/6 dark:hover:bg-teal-200/10" onClick={() => { setPreviewFix(null); setWeekStartIso(mondayIsoForDate()); }}>{lang === 'bn' ? 'এই সপ্তাহ' : 'Today'}</button>
+            <button type="button" data-testid="week-demo" className="min-h-[44px] px-3 rounded-lg font-medium cursor-pointer hover:bg-[#0B3B3C]/6 dark:hover:bg-teal-200/10" onClick={() => { setPreviewFix(null); setWeekStartIso(DEMO_WEEK_START_ISO); }}>{lang === 'bn' ? 'ডেমো' : 'Demo preset'}</button>
+            <button type="button" data-testid="week-next" aria-label={lang === 'bn' ? 'পরের সপ্তাহ' : 'Next week'} className="min-h-[44px] min-w-[44px] px-3 rounded-lg font-semibold cursor-pointer hover:bg-[#0B3B3C]/6 dark:hover:bg-teal-200/10" onClick={() => { setPreviewFix(null); setWeekStartIso((w) => addDaysIso(w, 7)); }}>{lang === 'bn' ? 'পরের' : 'Next'} ›</button>
+          </span>
+        </div>
 
         {/* Verdict first, then guided demo and ranked fixes before sleep/proof */}
         <div>
@@ -574,6 +597,7 @@ export default function App() {
               onResetDemo={handleResetDemo}
               isModified={isModified}
               solveTick={solveTick}
+              weekDays={weekDays}
             />
         </div>
 
@@ -605,6 +629,7 @@ export default function App() {
           tasks={tasks}
           lang={lang}
           copy={copy.fixes}
+          weekDays={weekDays}
         />
 
         {/* Sleep Shield after ranked fixes */}
@@ -647,6 +672,7 @@ export default function App() {
           lang={lang}
           copy={copy.grid}
           heroCopy={copy.hero}
+          weekDays={weekDays}
         />
 
         {/* Editable Task Cards & Fixed Classes/Breaks */}
@@ -663,6 +689,7 @@ export default function App() {
           onRemoveFixed={handleRemoveFixed}
           lang={lang}
           copy={copy.tasksPanel}
+          weekDays={weekDays}
         />
 
         {/* Class Notice Parser (English / Banglish / বাংলা) + .ics/.md + Honesty Note */}
@@ -673,6 +700,8 @@ export default function App() {
           onAddParsedItems={handleAddParsedItems}
           lang={lang}
           copy={copy.noticePanel}
+          weekDays={weekDays}
+          weekStartIso={weekStartIso}
         />
 
         {/* Methodology & Live Parser Proof */}
@@ -680,6 +709,7 @@ export default function App() {
           lang={lang}
           copy={copy.proof}
           noticeCopy={copy.noticePanel}
+          weekDays={weekDays}
         />
 
         {/* Printable Feasibility Receipt */}
@@ -695,6 +725,7 @@ export default function App() {
           engineCopy={copy.engine}
           displayedEngineSource={displayedEngineSource}
           solvePending={solvePending}
+          weekDays={weekDays}
         />
       </main>
       <footer className="no-print mx-auto max-w-[1280px] px-4 pb-10 pt-2 text-center text-xs text-[#456968] dark:text-[#8FB4AE]">

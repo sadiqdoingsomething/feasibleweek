@@ -375,14 +375,20 @@
    land below it instead of sliding under the header/guided-demo controls. */
 /* Sticky TopBar wraps to two rows below 1180px (nav hidden, controls wrap),
    so anchor targets need the taller offset there; single row above it. */
+html { scroll-padding-top: 10.5rem; }
 :where(section, div, aside, article, h1, h2, h3)[id] {
   scroll-margin-top: 10.5rem;
+}
+:focus-visible {
+  scroll-margin-top: calc(10.5rem + 8px);
+  scroll-margin-bottom: 24px;
 }
 @media (min-width: 1180px) {
   html { scroll-padding-top: 6rem; }
   :where(section, div, aside, article, h1, h2, h3)[id] {
     scroll-margin-top: 6rem;
   }
+  :focus-visible { scroll-margin-top: calc(6rem + 8px); }
 }
 
 @keyframes logo-pop{from{opacity:0;transform:scale(.92) translateY(4px)}to{opacity:1;transform:scale(1) translateY(0)}}.logo-pop{display:inline-block;animation:logo-pop .45s cubic-bezier(.16,1,.3,1) both;transform-origin:left center}@media (prefers-reduced-motion:reduce){.logo-pop{animation:none}}
