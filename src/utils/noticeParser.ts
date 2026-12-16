@@ -1,4 +1,5 @@
-import { WEEK_DAYS } from '../data/demoWeek';
+import { WEEK_DAYS, WeekDayMeta } from '../data/demoWeek';
+import { DEMO_WEEK_START_ISO, parseIsoDate, weekRangeLabel } from './week';
 import { ceilHalfHour } from '../solver/fallbackEstimator';
 import {
   CitedField,
@@ -42,7 +43,7 @@ const WEEKDAY_MAP: { day: DayIndex; pattern: RegExp }[] = [
   { day: 6, pattern: /\b(sunday|sun|robibar)\b|রবিবার|রবি/i },
 ];
 
-function extractTimeFromLine(normLine: string): string | null {
+function extractTimeRaw(normLine: string): string | null {
   const lower = normLine.toLowerCase();
 
   // 12h with am/pm
@@ -90,17 +91,49 @@ function extractTimeFromLine(normLine: string): string | null {
   return null;
 }
 
-function extractDayFromLine(normLine: string): DayIndex | null {
+function extractTimeResult(normLine: string): { time: string | null; flooredFrom: string | null } {
+  const time = extractTimeRaw(normLine);
+  if (!time) return { time, flooredFrom: null };
+  const m = normLine.toLowerCase().match(/\b(\d{1,2})[:.](\d{2})\s*(am|pm)?\b/);
+  if (m && Number(m[2]) % 30 !== 0) {
+    let hr = Number(m[1]);
+    if (m[3] === 'pm' && hr < 12) hr += 12;
+    if (m[3] === 'am' && hr === 12) hr = 0;
+    return { time, flooredFrom: `${String(hr).padStart(2, '0')}:${m[2]}` };
+  }
+  return { time, flooredFrom: null };
+}
+function extractTimeFromLine(normLine: string): string | null { return extractTimeResult(normLine).time; }
+
+const MONTHS: Record<string, number> = { jan:0,feb:1,mar:2,apr:3,may:4,jun:5,jul:6,aug:7,sep:8,sept:8,oct:9,nov:10,dec:11,january:0,february:1,march:2,april:3,june:5,july:6,august:7,september:8,october:9,november:10,december:11 };
+function explicitDateIso(normLine: string, weekStartIso: string): string | null {
+  const lower = normLine.toLowerCase();
+  const iso = lower.match(/\b(\d{4})-(\d{1,2})-(\d{1,2})\b/);
+  if (iso) return `${iso[1]}-${iso[2].padStart(2,'0')}-${iso[3].padStart(2,'0')}`;
+  const dmy = lower.match(/\b(\d{1,2})(?:st|nd|rd|th)?\s+(january|february|march|april|may|june|july|august|september|october|november|december|jan|feb|mar|apr|jun|jul|aug|sept|sep|oct|nov|dec)\b(?:\s*,?\s*(\d{4}))?/);
+  const mdy = lower.match(/\b(january|february|march|april|may|june|july|august|september|october|november|december|jan|feb|mar|apr|jun|jul|aug|sept|sep|oct|nov|dec)\s+(\d{1,2})(?:st|nd|rd|th)?\b(?:\s*,?\s*(\d{4}))?/);
+  const day = dmy ? Number(dmy[1]) : mdy ? Number(mdy[2]) : null;
+  const mon = dmy ? MONTHS[dmy[2]] : mdy ? MONTHS[mdy[1]] : null;
+  const year = Number((dmy?.[3] ?? mdy?.[3]) ?? weekStartIso.slice(0, 4));
+  if (day === null || mon === null || mon === undefined) return null;
+  return `${year}-${String(mon + 1).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
+}
+function extractDayResult(normLine: string, weekStartIso = DEMO_WEEK_START_ISO): { day: DayIndex | null; outsideIso: string | null } {
+  const explicit = explicitDateIso(normLine, weekStartIso);
+  if (explicit) {
+    const diff = ((parseIsoDate(explicit) ?? 0) - (parseIsoDate(weekStartIso) ?? 0)) / 86400000;
+    return diff >= 0 && diff <= 6 ? { day: diff as DayIndex, outsideIso: null } : { day: null, outsideIso: explicit };
+  }
+  return { day: extractDayFromLine(normLine, weekStartIso), outsideIso: null };
+}
+function extractDayFromLine(normLine: string, weekStartIso = DEMO_WEEK_START_ISO): DayIndex | null {
   const lower = normLine.toLowerCase();
 
-  // ISO YYYY-MM-DD anchored to Mon 21..Sun 27 Dec 2026 (or mapped mod 7 into scenario week)
-  const mIso = lower.match(/\b(\d{4})-(\d{1,2})-(\d{1,2})\b/);
-  if (mIso) {
-    const dt = new Date(Number(mIso[1]), Number(mIso[2]) - 1, Number(mIso[3]));
-    if (!Number.isNaN(dt.getTime())) {
-      const jsDay = dt.getDay(); // 0=Sun..6=Sat
-      return ((jsDay + 6) % 7) as DayIndex;
-    }
+  // Explicit dates are never weekday-mapped/clamped into the selected week.
+  const explicit = explicitDateIso(normLine, weekStartIso);
+  if (explicit) {
+    const diff = ((parseIsoDate(explicit) ?? 0) - (parseIsoDate(weekStartIso) ?? 0)) / 86400000;
+    return diff >= 0 && diff <= 6 ? (diff as DayIndex) : null;
   }
 
   // Relative days relative to scenario Monday (day 0):
@@ -250,7 +283,7 @@ function splitNoticeBlocks(lines: string[]): { idx: number; raw: string }[][] {
   return finalBlocks;
 }
 
-export function parseClassNotice(rawText: string): NoticeParseOutput {
+export function parseClassNotice(rawText: string, weekStartIso = DEMO_WEEK_START_ISO): NoticeParseOutput {
   const text = rawText.normalize('NFC');
   const sourceLines = text.split(/\r?\n/);
 
@@ -260,6 +293,7 @@ export function parseClassNotice(rawText: string): NoticeParseOutput {
 
   const blocks = splitNoticeBlocks(sourceLines);
   const items: ParsedNoticeTask[] = [];
+  const warnings: string[] = [];
   const metaLineRe = /^\s*(?:deadline|due|submit|submission|effort|estimated|mandatory|optional|required|earliest|starts?|release|শেষ|জমা|সময় লাগবে|কমপক্ষে|বাধ্যতামূলক|ঐচ্ছিক)\b/i;
 
   blocks.forEach((blk, blkIdx) => {
@@ -268,7 +302,9 @@ export function parseClassNotice(rawText: string): NoticeParseOutput {
     if (rangeLine && blk.length === 1) {
       const norm = normDigits(rangeLine.raw);
       const rm = norm.match(/(\d{1,2})[:.](\d{2})\s*[-–]\s*(\d{1,2})[:.](\d{2})/)!;
-      const day = extractDayFromLine(norm) ?? 3;
+      const dayResult = extractDayResult(norm, weekStartIso);
+      if (dayResult.outsideIso) warnings.push(`Date ${dayResult.outsideIso} is outside the selected week (${weekRangeLabel(weekStartIso, 'en')}); it was not moved into this week.`);
+      const day = dayResult.day ?? 3;
       const st = `${String(Number(rm[1])).padStart(2, '0')}:${Number(rm[2]) >= 30 ? '30' : '00'}`;
       const en = `${String(Number(rm[3])).padStart(2, '0')}:${Number(rm[4]) >= 30 ? '30' : '00'}`;
       const cleanTitle = rangeLine.raw
@@ -288,8 +324,8 @@ export function parseClassNotice(rawText: string): NoticeParseOutput {
         optional: emptyCited<boolean>(),
         startTime: { value: st, sourceLineIndex: rangeLine.idx, sourceLineText: rangeLine.raw },
         endTime: { value: en, sourceLineIndex: rangeLine.idx, sourceLineText: rangeLine.raw },
-        missingFields: [],
-        selected: true,
+        missingFields: dayResult.outsideIso ? ['deadline'] : [],
+        selected: !dayResult.outsideIso,
       });
       return;
     }
@@ -322,9 +358,15 @@ export function parseClassNotice(rawText: string): NoticeParseOutput {
         !/\b(deadline|due|submit|joma)\b|জমা|শেষ/.test(lower);
 
       if (!isEventLine && deadlineDay.value === null) {
-        const d = extractDayFromLine(norm);
+        const dayResult = extractDayResult(norm, weekStartIso);
+        if (dayResult.outsideIso) {
+          warnings.push(`Deadline ${dayResult.outsideIso} is outside the selected week (${weekRangeLabel(weekStartIso, 'en')}); it was left blank, not clamped. Move the week or edit the date.`);
+        }
+        const d = dayResult.day;
         if (d !== null) {
-          const t = extractTimeFromLine(norm) ?? '23:30';
+          const timeResult = extractTimeResult(norm);
+          const t = timeResult.time ?? '23:30';
+          if (timeResult.flooredFrom) warnings.push(`Deadline ${timeResult.flooredFrom} was floored to ${t} for the 30-minute model.`);
           if (/\b(start|starts|earliest|release|shuru)\b|শুরু/.test(lower) && !/\b(deadline|due|submit|joma)\b|জমা|শেষ/.test(lower)) {
             earliestDay = { value: d, sourceLineIndex: idx, sourceLineText: raw };
             earliestTime = { value: t, sourceLineIndex: idx, sourceLineText: raw };
@@ -384,12 +426,12 @@ export function parseClassNotice(rawText: string): NoticeParseOutput {
     });
   });
 
-  return { parserSource: 'client-fallback', sourceLines, items, errors: [], warnings: [] };
+  return { parserSource: 'client-fallback', sourceLines, items, errors: [], warnings: Array.from(new Set(warnings)) };
 }
 
-export function buildExtensionMessage(task: TaskItem, result: SolverResult, lang: Language): string {
-  const currDay = WEEK_DAYS[task.deadlineDay];
-  const nextDay = WEEK_DAYS[Math.min(6, task.deadlineDay + 1)];
+export function buildExtensionMessage(task: TaskItem, result: SolverResult, lang: Language, weekDays: WeekDayMeta[] = WEEK_DAYS): string {
+  const currDay = weekDays[task.deadlineDay];
+  const nextDay = weekDays[Math.min(6, task.deadlineDay + 1)];
   const clashList =
     result.minimalConflictTitles.length > 0
       ? result.minimalConflictTitles.join(', ')
@@ -418,7 +460,7 @@ Would a 24-hour extension on ${task.title} (from ${currDay.shortEn} ${currDay.da
 Thank you.`;
 }
 
-export function exportWeekAsIcs(fixedBlocks: FixedBlock[], result: SolverResult): string {
+export function exportWeekAsIcs(fixedBlocks: FixedBlock[], result: SolverResult, weekDays: WeekDayMeta[] = WEEK_DAYS): string {
   const lines = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
@@ -433,7 +475,7 @@ export function exportWeekAsIcs(fixedBlocks: FixedBlock[], result: SolverResult)
   };
 
   for (const fb of fixedBlocks.filter((f) => f.enabled)) {
-    const date = WEEK_DAYS[fb.day].isoDate;
+    const date = weekDays[fb.day].isoDate;
     lines.push(
       'BEGIN:VEVENT',
       `UID:${fb.id}@feasibleweek.local`,
@@ -445,7 +487,7 @@ export function exportWeekAsIcs(fixedBlocks: FixedBlock[], result: SolverResult)
   }
 
   for (const sl of result.slices) {
-    const date = WEEK_DAYS[sl.day].isoDate;
+    const date = weekDays[sl.day].isoDate;
     const startH = Math.floor((sl.startSlot * 30) / 60);
     const startM = (sl.startSlot * 30) % 60;
     const endH = Math.floor((sl.endSlot * 30) / 60);
@@ -466,14 +508,14 @@ export function exportWeekAsIcs(fixedBlocks: FixedBlock[], result: SolverResult)
   return lines.join('\r\n');
 }
 
-export function exportWeekAsMarkdown(tasks: TaskItem[], fixedBlocks: FixedBlock[], result: SolverResult): string {
+export function exportWeekAsMarkdown(tasks: TaskItem[], fixedBlocks: FixedBlock[], result: SolverResult, weekDays: WeekDayMeta[] = WEEK_DAYS): string {
   const verdict = result.feasible
     ? `Week fits — ${result.headroomHours.toFixed(1)}h headroom`
     : `This week doesn't fit — short by ${result.shortfallHours.toFixed(1)} hours`;
 
   const taskRows = tasks
     .map((t) => {
-      const day = WEEK_DAYS[t.deadlineDay];
+      const day = weekDays[t.deadlineDay];
       const status = t.dropped ? 'Dropped' : result.taskSummaries[t.id]?.fits ? 'Fits' : 'Short';
       return `- [${status}] **${t.title}** — ${t.effortHours.toFixed(1)}h (Due ${day.shortEn} ${day.dateEn} ${t.deadlineTime})${t.optional ? ' [Optional]' : ''}`;
     })
@@ -482,21 +524,22 @@ export function exportWeekAsMarkdown(tasks: TaskItem[], fixedBlocks: FixedBlock[
   const fixedRows = fixedBlocks
     .filter((f) => f.enabled)
     .map((f) => {
-      const day = WEEK_DAYS[f.day];
+      const day = weekDays[f.day];
       return `- **${f.title}**: ${day.shortEn} ${day.dateEn} ${f.startTime}–${f.endTime}`;
     })
     .join('\n');
 
   const assumptions = result.modelAssumptions.map((a) => `- ${a}`).join('\n');
 
-  return `# FeasibleWeek Report (Mon 21 Dec – Sun 27 Dec)\n\n## Verdict\n**${verdict}**\n- Tightest window: ${result.busyWindowLabel}\n- Required vs Available: ${result.requiredHours.toFixed(1)}h vs ${result.availableHours.toFixed(1)}h\n- Capacity basis: ${result.capacityBasis}\n\n## Model Assumptions\n${assumptions}\n\n## Tasks\n${taskRows}\n\n## Fixed Classes & Breaks\n${fixedRows}\n`;
+  return `# FeasibleWeek Report (${weekRangeLabel(weekDays[0].isoDate, 'en')})\n\n## Verdict\n**${verdict}**\n- Tightest window: ${result.busyWindowLabel}\n- Required vs Available: ${result.requiredHours.toFixed(1)}h vs ${result.availableHours.toFixed(1)}h\n- Capacity basis: ${result.capacityBasis}\n\n## Model Assumptions\n${assumptions}\n\n## Tasks\n${taskRows}\n\n## Fixed Classes & Breaks\n${fixedRows}\n`;
 }
 
-export function importFromIcsOrMd(content: string): { tasks: TaskItem[]; fixed: FixedBlock[] } {
+export function importFromIcsOrMd(content: string, weekStartIso = DEMO_WEEK_START_ISO): { tasks: TaskItem[]; fixed: FixedBlock[]; skippedOutside: number } {
   // Unfold RFC 5545 folded lines
   const unfolded = content.replace(/\r?\n[ \t]/g, '');
   const importedTasks: TaskItem[] = [];
   const importedFixed: FixedBlock[] = [];
+  let skippedOutside = 0;
 
   if (unfolded.includes('BEGIN:VEVENT')) {
     const blocks = unfolded.split('BEGIN:VEVENT').slice(1);
@@ -506,8 +549,10 @@ export function importFromIcsOrMd(content: string): { tasks: TaskItem[]; fixed: 
       const dtStart = b.match(/DTSTART[^:]*:(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2}))?/);
       const dtEnd = b.match(/DTEND[^:]*:(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2}))?/);
       if (dtStart) {
-        const dt = new Date(Number(dtStart[1]), Number(dtStart[2]) - 1, Number(dtStart[3]));
-        const mappedDay = ((dt.getDay() + 6) % 7) as DayIndex;
+        const iso = `${dtStart[1]}-${dtStart[2]}-${dtStart[3]}`;
+        const diff = ((parseIsoDate(iso) ?? 0) - (parseIsoDate(weekStartIso) ?? 0)) / 86400000;
+        if (diff < 0 || diff > 6) { skippedOutside += 1; return; }
+        const mappedDay = diff as DayIndex;
         const st = dtStart[4] ? `${dtStart[4]}:${dtStart[5]}` : '09:00';
         const en = dtEnd?.[4] ? `${dtEnd[4]}:${dtEnd[5]}` : '11:00';
         importedFixed.push({
@@ -521,7 +566,7 @@ export function importFromIcsOrMd(content: string): { tasks: TaskItem[]; fixed: 
         });
       }
     });
-    return { tasks: importedTasks, fixed: importedFixed };
+    return { tasks: importedTasks, fixed: importedFixed, skippedOutside };
   }
 
   // Markdown task line parser
@@ -547,5 +592,5 @@ export function importFromIcsOrMd(content: string): { tasks: TaskItem[]; fixed: 
     }
   });
 
-  return { tasks: importedTasks, fixed: importedFixed };
+  return { tasks: importedTasks, fixed: importedFixed, skippedOutside };
 }
