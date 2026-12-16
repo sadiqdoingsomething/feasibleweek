@@ -307,6 +307,8 @@ class ParseNoticeRequest(StrictModel):
     notice_text: str = Field(..., min_length=1, max_length=8000)
     use_ai: bool = False
     reference_datetime: datetime | None = None
+    horizon_start_datetime: datetime | None = None
+    horizon_days: int = Field(default=7, ge=1, le=14)
 
 
 class ParseNoticeResponse(BaseModel):

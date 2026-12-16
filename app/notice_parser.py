@@ -795,6 +795,45 @@ def _call_gemini_parser(
     return parsed
 
 
+def _apply_horizon_and_floor(tasks, req):
+    """Reject (blank + warn) dates outside the selected week; floor deadlines
+    to the 30-minute model with a warning. Never clamp into the week."""
+    warnings = []
+    if req.horizon_start_datetime is None:
+        return warnings
+    start = req.horizon_start_datetime.replace(hour=0, minute=0, second=0, microsecond=0)
+    end = start + timedelta(days=req.horizon_days)
+    label = f"{start.date().isoformat()} to {(end - timedelta(days=1)).date().isoformat()}"
+    for task in tasks:
+        for name in ("deadline", "earliest_start"):
+            field = getattr(task, name)
+            if not isinstance(field.value, str):
+                continue
+            try:
+                dt = datetime.fromisoformat(field.value)
+            except ValueError:
+                continue
+            cmp_dt = dt
+            if (cmp_dt.tzinfo is None) != (start.tzinfo is None):
+                cmp_dt = cmp_dt.replace(tzinfo=start.tzinfo)
+            if cmp_dt < start or cmp_dt > end:
+                warnings.append(
+                    f"{name.replace('_', ' ').title()} {field.value[:16].replace('T', ' ')} is outside "
+                    f"the selected week ({label}); it was left blank, not clamped."
+                )
+                field.value = None
+                if name not in task.missing_fields:
+                    task.missing_fields.append(name)
+                continue
+            if name == "deadline" and (dt.minute % 30 or dt.second):
+                floored = dt.replace(minute=(dt.minute // 30) * 30, second=0, microsecond=0)
+                warnings.append(
+                    f"Deadline {dt:%H:%M} was floored to {floored:%H:%M} for the 30-minute model."
+                )
+                field.value = floored.isoformat()
+    return warnings
+
+
 def parse_assignment_notice(req: ParseNoticeRequest) -> ParseNoticeResponse:
     """Parse an assignment notice and enforce exact source-line citation rules."""
     text = unicodedata.normalize("NFC", req.notice_text or "")
@@ -845,6 +884,8 @@ def parse_assignment_notice(req: ParseNoticeRequest) -> ParseNoticeResponse:
         try:
             tasks = _call_gemini_parser(source_lines, ref_dt)
             ok, errors = validate_parsed_tasks(source_lines, tasks, ref_dt)
+            if ok:
+                warnings.extend(_apply_horizon_and_floor(tasks, req))
             return ParseNoticeResponse(
                 mode="ai_gemini",
                 valid=ok,
@@ -869,6 +910,8 @@ def parse_assignment_notice(req: ParseNoticeRequest) -> ParseNoticeResponse:
 
     tasks = _parse_offline_deterministic(source_lines, ref_dt)
     ok, errors = validate_parsed_tasks(source_lines, tasks, ref_dt)
+    if ok:
+        warnings.extend(_apply_horizon_and_floor(tasks, req))
     return ParseNoticeResponse(
         mode="deterministic_offline",
         valid=ok,
