@@ -3,12 +3,12 @@
 [![CI](https://github.com/sadiqdoingsomething/feasibleweek/actions/workflows/ci.yml/badge.svg)](https://github.com/sadiqdoingsomething/feasibleweek/actions/workflows/ci.yml)
 ![Python 3.12](https://img.shields.io/badge/python-3.12-blue)
 ![FastAPI](https://img.shields.io/badge/FastAPI-CP--SAT-0F4C3A)
-![Tests](https://img.shields.io/badge/tests-309%20passing-brightgreen)
+![Tests](https://img.shields.io/badge/tests-315%20passing-brightgreen)
 ![License: MIT](https://img.shields.io/badge/license-MIT-lightgrey)
 
 **Live demo:** https://feasibleweek.onrender.com · **API help:** https://feasibleweek.onrender.com/docs
 
-**Can you actually finish this week — without cutting sleep?** FeasibleWeek checks whether a student's supplied assignments, fixed classes, daily focus cap, and protected sleep fit under an explicit 30-minute model. If they do not fit, it shows the exact shortfall, the tasks that clash, and ranked tested single-step fixes, each re-solved before being offered. English/বাংলা UI, AI-off by default — 309 tests passing in the local suite (CI runs the same suite on every push; the live deploy can lag local rounds until redeployed).
+**Can you actually finish this week — without cutting sleep?** FeasibleWeek checks whether a student's supplied assignments, fixed classes, daily focus cap, and protected sleep fit under an explicit 30-minute model. If they do not fit, it shows the exact shortfall, the tasks that clash, and ranked tested single-step fixes, each re-solved before being offered. English/বাংলা UI, AI-off by default — 315 tests passing in the local suite (CI runs the same suite on every push; the live deploy can lag local rounds until redeployed).
 
 FeasibleWeek is **not** an AI study planner. Scheduling, infeasibility checks, shortfall math, repair ranking, and uncertainty bands are computed deterministically with Google OR-Tools CP-SAT. Gemini is optional and only extracts structured fields from pasted notices under line-citation validation.
 
@@ -67,12 +67,12 @@ python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 
-# Run full test suite (309 tests)
+# Run full test suite (315 tests)
 pytest -q
 node --check app/static/app.js
 node --check app/static/sw.js
 
-# Frontend (separate count): 36 Vitest tests
+# Frontend (separate count): 40 Vitest tests
 npm install
 npm test
 npm run lint
@@ -84,7 +84,7 @@ uvicorn app.main:app --host 127.0.0.1 --port 8000
 # Without dist/, / serves the legacy SPA (also at /legacy)
 ```
 
-Open `http://127.0.0.1:8000/`. The 309 tests are the local suite result; GitHub Actions CI runs the same suite on push (badge above shows the last pushed commit, which may lag local-only rounds).
+Open `http://127.0.0.1:8000/`. The 315 tests are the local suite result; GitHub Actions CI runs the same suite on push (badge above shows the last pushed commit, which may lag local-only rounds).
 
 ### Render / Docker Deployment
 

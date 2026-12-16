@@ -126,3 +126,5 @@ Round 23: **272 passed** (`pytest -q`), node --check clean app.js/sw.js. Local-o
 - Round 28: feasible heading (Why it fits / কেন ধরছে), +0.5h capacity headroom min-width no-clip, sensitivity relabelled/explained (Low/Expected/High estimates, Expected matches verdict), sticky-nav scroll-margin 10.5rem below 1180px / 6rem above, reload lands at top on deterministic demo (manual scroll restoration, stale hash stripped). Python suite: 301 passed; frontend: 36 Vitest passed; lint (tsc) clean; Vite build passes (chunk-size warning only). Not screenshot-verified locally.
 
 - Round 29: no-store health/root HTML, footer build commit, verdict→guided demo→ranked fixes→sleep/proof order, optional/required copy truthful. Python suite: 309 tests; frontend: 36 Vitest tests.
+
+- Round 31: week state prev/next/today/demo preset with year/timezone chip; parser (Python + client + ICS import) rejects/warns outside selected horizon, never clamps; deadline floored to 30-min with warning; focus totals labelled; sticky scroll-padding/focus margin; 30-min axis labels and one-line block labels. Python suite: 315 tests; frontend: 40 Vitest tests.
